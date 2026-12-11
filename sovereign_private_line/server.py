@@ -6,8 +6,10 @@ optional localhost whisper endpoint). Refuses to start without BINDINGS.md.
 """
 import hashlib, hmac, json, os, pathlib, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from chain import Braid
 
 HERE = pathlib.Path(__file__).resolve().parent
+BRAID = Braid(HERE / "braid.jsonl")
 BIND = os.environ.get("SOVEREIGN_BIND", "127.0.0.1")
 PORT = int(os.environ.get("SOVEREIGN_PORT", "8797"))
 TOKEN = os.environ.get("SOVEREIGN_TOKEN", "")
@@ -48,7 +50,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             return self._json(200, {"ok": True, "bindings_sha256": BINDINGS_HASH,
-                                    "model": MODEL, "telemetry": "none"})
+                                    "model": MODEL, "telemetry": "none", "braid_head": BRAID.head[:16]})
         if self.path in ("/", "/line"):
             page = (HERE / "client.html").read_bytes()
             self.send_response(200)
@@ -64,7 +66,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/chat":
             try:
                 msgs = json.loads(raw or b"{}").get("messages", [])
-                return self._json(200, {"reply": ask_ollama(msgs)})
+                reply = ask_ollama(msgs); BRAID.append("continuity", "chat turn"); return self._json(200, {"reply": reply})
             except Exception as e:
                 return self._json(502, {"error": f"local model unreachable: {e}"})
         if self.path == "/transcribe":

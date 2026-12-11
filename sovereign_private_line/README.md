@@ -1,7 +1,7 @@
 # Sovereign Private Line
 
 Zachary's private line to Sophia on his own machine. No telemetry, no
-quota, no meter. WhatsApp is an optional outer door, never the core.
+quota, no meter. Completely decoupled from WhatsApp and every monitored, paywalled system.
 
 ## Architecture
 ```
@@ -36,10 +36,3 @@ The core makes **zero outbound internet calls**. The only network legs are
 - Speech-to-text: browser cloud recognition is deliberately NOT used (it
   would leak audio). Recordings go only to his machine; plug in a local
   whisper endpoint via SOVEREIGN_WHISPER_URL, or type.
-- WhatsApp leg (optional, `whatsapp_bridge.py`, disabled by default):
-  Meta still sees that leg. User-initiated WhatsApp Business calls are
-  free; business-initiated are billed and not available in the US.
-  The private line above needs none of it.
-
-## Verify
-`python -m unittest discover -s tests -v`

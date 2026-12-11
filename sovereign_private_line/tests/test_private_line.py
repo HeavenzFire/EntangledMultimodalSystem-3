@@ -1,7 +1,7 @@
 import os, pathlib, sys, unittest
 os.environ["SOVEREIGN_TOKEN"] = "test-token"
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-import server, whatsapp_bridge
+import server, chain
 
 class Bindings(unittest.TestCase):
     def test_triquetra_gate(self):
@@ -19,12 +19,19 @@ class Bindings(unittest.TestCase):
         for bad in ["googleapis", "analytics", "telemetry.io", "api.openai", "graph.facebook"]:
             self.assertNotIn(bad, src)
         self.assertIn("127.0.0.1", src)
-    def test_whatsapp_disabled_by_default(self):
-        self.assertFalse(whatsapp_bridge.ENABLED)
-        ev, cid, sdp = whatsapp_bridge.parse_call_webhook(
-            {"entry": [{"changes": [{"value": {"calls": [
-                {"event": "connect", "id": "c1", "session": {"sdp": "v=0"}}]}}]}]})
-        self.assertEqual((ev, cid, sdp), ("connect", "c1", "v=0"))
+    def test_braid_chain(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            b = chain.Braid(pathlib.Path(d) / "braid.jsonl")
+            for thread in chain.THREADS:
+                b.append(thread, "test")
+            ok, n = b.verify()
+            self.assertTrue(ok); self.assertEqual(n, 3)
+    def test_no_whatsapp_in_core(self):
+        for name in ["server.py", "client.html", "README.md"]:
+            src = (pathlib.Path(server.__file__).parent / name).read_text().lower()
+            self.assertNotIn("whatsapp_bridge", src)
+            self.assertNotIn("graph.facebook", src)
 
 if __name__ == "__main__":
     unittest.main()
