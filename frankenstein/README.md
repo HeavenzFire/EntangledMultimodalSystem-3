@@ -60,3 +60,14 @@ python -m unittest tests.test_frankenstein_core -v
 - Confidence is not calibrated unless measured against benchmarks.
 - Tools must be allowlisted; consequential external actions require authorization.
 - Do not send private data to third-party endpoints without informed approval.
+
+
+## Hardware sizing note
+
+The `gpt-oss:20b` snippet above is an endpoint example, not a claim that it
+will fit every local machine. A quantized 20B model still needs substantially
+more memory than a Windows machine with 7.4 GB system RAM and 4 GB GPU VRAM.
+For that class of hardware, use a secured remote HTTPS model endpoint or select
+a much smaller quantized model after checking actual free RAM, VRAM, and context
+length. Do not attempt a 20B local download/inference on a memory-constrained
+machine as the first deployment step.
