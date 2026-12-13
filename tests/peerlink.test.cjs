@@ -86,7 +86,7 @@ test('concurrent sends preserve sequence order on the data channel',async()=>{
   const entry=await transport.createConnection('peer-d','d'.repeat(64));
   const sent=[];
   entry.ready=true;
-  entry.channel={readyState:'open',send:frame=>sent.push(JSON.parse(frame).order)};
+  entry.channel={readyState:'open',send:frame=>sent.push(JSON.parse(frame).order),close(){}};
   entry.secure={encrypt:async value=>{
     await new Promise(resolve=>setTimeout(resolve,value.order===1?10:0));
     return {order:value.order};
