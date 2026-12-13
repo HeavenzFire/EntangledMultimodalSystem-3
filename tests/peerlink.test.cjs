@@ -90,7 +90,7 @@ test('concurrent sends preserve sequence order on the data channel',async()=>{
   entry.secure={encrypt:async value=>{
     await new Promise(resolve=>setTimeout(resolve,value.order===1?10:0));
     return {order:value.order};
-  }};
+  },close(){}};
   await Promise.all([transport.send('peer-d',{order:1}),transport.send('peer-d',{order:2})]);
   assert.deepEqual(sent,[1,2]);
   transport.close();
