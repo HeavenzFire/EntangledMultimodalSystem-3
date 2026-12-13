@@ -76,6 +76,16 @@ test('context eviction drops a complete user-assistant turn group', () => {
   assert.deepEqual(result.messages.map((message) => message.content), ['new user message']);
 });
 
+test('context manager refuses to split an oversized newest logical turn group', () => {
+  const manager = new ContextWindowManager({ maxTokens: 128, reserveTokens: 60, estimator: (s) => String(s).length });
+  assert.throws(() => manager.fit({
+    turns: [
+      { id: 'new-user', turnId: 'new-turn', role: 'user', content: 'U'.repeat(50) },
+      { id: 'new-assistant', turnId: 'new-turn', role: 'assistant', content: 'A'.repeat(50) }
+    ]
+  }), { code: 'CONTEXT_GROUP_OVERFLOW' });
+});
+
 test('protected context overflow fails closed', () => {
   const manager = new ContextWindowManager({ maxTokens: 128, reserveTokens: 10, estimator: (s) => String(s).length });
   assert.throws(() => manager.fit({ system: 's'.repeat(200) }), { code: 'CONTEXT_PROTECTED_OVERFLOW' });
