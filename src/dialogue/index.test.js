@@ -150,6 +150,41 @@ test('engine invokes generator with bounded context and abort signal', async () 
   assert.equal(result.persona, 'sophia');
 });
 
+test('persistent ledger resumes sequence and hash head after process restart', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dialogue-ledger-resume-'));
+  const sink = new JsonlTranscriptSink(path.join(dir, 'transcript.jsonl'));
+  const firstProcess = new TranscriptLedger({ sink });
+  await firstProcess.append({ type: 'turn.user', content: 'one' });
+  const secondProcess = new TranscriptLedger({ sink });
+  await secondProcess.append({ type: 'turn.user', content: 'two' });
+  assert.deepEqual((await sink.readAll()).map((entry) => entry.sequence), [1, 2]);
+  assert.equal((await secondProcess.verifySink()).valid, true);
+  await fs.rm(dir, { recursive: true, force: true });
+});
+
+test('ledger fails closed when an existing persisted chain is corrupt', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dialogue-ledger-corrupt-'));
+  const file = path.join(dir, 'transcript.jsonl');
+  const sink = new JsonlTranscriptSink(file);
+  const ledger = new TranscriptLedger({ sink });
+  await ledger.append({ type: 'turn.user', content: 'original' });
+  const entry = (await sink.readAll())[0];
+  entry.content = 'tampered';
+  await fs.writeFile(file, JSON.stringify(entry) + '\\n', 'utf8');
+  const restarted = new TranscriptLedger({ sink });
+  await assert.rejects(restarted.append({ type: 'turn.user', content: 'must not append' }), { code: 'LEDGER_INTEGRITY_FAILURE' });
+  await fs.rm(dir, { recursive: true, force: true });
+});
+
+test('ledger reserves sequence and hash-chain fields against event payload overrides', async () => {
+  const ledger = new TranscriptLedger({ clock: () => 'trusted-time' });
+  const entry = await ledger.append({ type: 'test', sequence: 900, timestamp: 'attacker-time', previousHash: 'attacker-hash' });
+  assert.equal(entry.sequence, 1);
+  assert.equal(entry.timestamp, 'trusted-time');
+  assert.equal(entry.previousHash, '0'.repeat(64));
+  assert.equal(TranscriptLedger.verify(ledger.snapshot()).valid, true);
+});
+
 test('ledger rejects tampering, reordering and sequence gaps', () => {
   const first = { sequence: 1, timestamp: 't', previousHash: '0'.repeat(64), type: 'x' };
   const second = { sequence: 2, timestamp: 't', previousHash: 'bad', type: 'y' };
