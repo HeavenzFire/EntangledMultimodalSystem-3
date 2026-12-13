@@ -85,8 +85,8 @@ class MusicRoomTests(unittest.TestCase):
             self.room.set_seat(Seat(azimuth_degrees=91))
 
     def test_missing_source_blocks_playback(self):
-        self.track_path.unlink()
         self.room.load_queue([self.track.track_id])
+        self.track_path.unlink()
         with self.assertRaises(TrackNotFound):
             self.room.play()
 
