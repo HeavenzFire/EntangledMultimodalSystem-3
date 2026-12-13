@@ -7,7 +7,6 @@ No network access, telemetry, remote media resolution, or file copying is perfor
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 import os
 import sqlite3
@@ -210,7 +209,7 @@ class MusicRoom:
                         track_id = prior["track_id"] if prior else str(uuid.uuid4())
                         with self._connect() as db:
                             db.execute("""
-                                INSERT INTO tracks VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+                                INSERT INTO tracks VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
                                 ON CONFLICT(path) DO UPDATE SET
                                 title=excluded.title, artist=excluded.artist, album=excluded.album,
                                 duration_seconds=excluded.duration_seconds, sha256=excluded.sha256,
