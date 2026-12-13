@@ -54,3 +54,33 @@ describe("local adapter boundary", () => {
     expect(assertLocalAdapter({ local: true, endpoint: "http://127.0.0.1:5000", start() {} }, "test")).toBeTruthy();
   });
 });
+
+const { VoiceController } = require("../voice-controller");
+
+describe("VoiceController lifecycle", () => {
+  test("requests audio only and verifies every microphone track is stopped", async () => {
+    const track = { readyState: "live", stop() { this.readyState = "ended"; } };
+    const stream = { getTracks: () => [track] };
+    const mediaDevices = { getUserMedia: jest.fn(async constraints => {
+      expect(constraints.audio).toBeTruthy();
+      expect(constraints.video).toBe(false);
+      return stream;
+    }) };
+    class MockAudioContext {
+      constructor() { this.sampleRate = 48000; this.state = "running"; }
+      createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
+      createAnalyser() { return { fftSize: 0, getFloatTimeDomainData(a) { a.fill(0); }, disconnect() {} }; }
+      async resume() {}
+      async close() { this.state = "closed"; }
+    }
+    const scheduler = { requestAnimationFrame: () => 1, cancelAnimationFrame: jest.fn() };
+    const controller = new VoiceController({ mediaDevices, AudioContextCtor: MockAudioContext, frameScheduler: scheduler });
+    await controller.start();
+    expect(controller.state).toBe(STATES.READY);
+    const result = await controller.stop();
+    expect(result).toEqual({ stopped: true, tracksStopped: true, trackCount: 1 });
+    expect(track.readyState).toBe("ended");
+    expect(controller.state).toBe(STATES.IDLE);
+    expect(scheduler.cancelAnimationFrame).toHaveBeenCalledWith(1);
+  });
+});
