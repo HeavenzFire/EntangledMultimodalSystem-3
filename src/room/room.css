@@ -1,0 +1,13 @@
+* { box-sizing: border-box; }
+html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #090d17; color: #edf3ff; font: 14px/1.4 system-ui, sans-serif; }
+#viewport { position: absolute; inset: 0; }
+canvas { display: block; width: 100%; height: 100%; }
+.hud { position: absolute; z-index: 2; inset: 18px 20px auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; pointer-events: none; text-shadow: 0 2px 8px #000; }
+.hud strong, .hud span { display: block; letter-spacing: .16em; }
+.hud span, .hud p { color: #b9c8dc; font-size: 11px; }
+.hud p { width: 100%; margin: -8px 0 0; }
+.controls { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+button { border: 1px solid #7188ad; border-radius: 6px; padding: 9px 13px; color: #f4f7ff; background: #17243a; cursor: pointer; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.privacy { position: absolute; z-index: 2; bottom: 14px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 28px); padding: 8px 12px; border: 1px solid #40516a; border-radius: 6px; background: #0b1424dd; color: #c6d5e9; font-size: 11px; text-align: center; }
+@media (max-width: 680px) { .hud { inset: 12px; } .controls { flex-wrap: wrap; } .hud p { margin-top: 0; } }

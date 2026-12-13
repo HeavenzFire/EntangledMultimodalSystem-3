@@ -1,0 +1,29 @@
+name: Sophia Room Milestone 001
+on:
+  push:
+    paths:
+      - 'sophia-room.html'
+      - 'src/room/**'
+      - 'src/avatar/**'
+      - 'src/webcam/**'
+      - 'src/main.js'
+      - 'tests/**'
+      - '.github/workflows/sophia-room.yml'
+  pull_request:
+    paths:
+      - 'sophia-room.html'
+      - 'src/room/**'
+      - 'src/avatar/**'
+      - 'src/webcam/**'
+      - 'src/main.js'
+      - 'tests/**'
+jobs:
+  source-policy-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx jest tests/room-security.test.js --runInBand

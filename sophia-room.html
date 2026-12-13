@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sophia's Room — HeavenzFire</title>
+  <link rel="stylesheet" href="./src/room/room.css">
+  <script type="importmap">
+    { "imports": { "three": "./node_modules/three/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <main id="app">
+    <section class="hud" aria-label="Room controls">
+      <div><strong>SOPHIA'S ROOM</strong><span>LOCAL SESSION · MILESTONE 001</span></div>
+      <div class="controls">
+        <button id="camera-start" type="button">Enable webcam</button>
+        <button id="camera-stop" type="button" disabled>Stop webcam</button>
+        <span id="camera-status" role="status">Camera off</span>
+      </div>
+      <p>Move with WASD · Look with mouse · Click the room to capture pointer · Esc releases pointer</p>
+    </section>
+    <div id="viewport" aria-label="Interactive 3D room"></div>
+    <video id="local-camera" autoplay muted playsinline hidden></video>
+    <section class="privacy" aria-live="polite">Camera is off. Video is displayed locally in this room only; this app contains no recording or upload implementation.</section>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

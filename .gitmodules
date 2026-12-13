@@ -1,3 +1,0 @@
-[submodule "external/n8n"]
-	path = external/n8n
-	url = https://github.com/n8n-io/n8n.git
