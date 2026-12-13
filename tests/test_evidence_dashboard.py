@@ -1,4 +1,5 @@
 """Evidence ledger tests included in the repository's standard pytest suite."""
+
 import sqlite3
 from typing import Any, Dict
 
@@ -9,22 +10,35 @@ from src.evidence_dashboard.ledger import (
     evaluate,
 )
 
+
 def record(measured=10.0, **overrides):
-    fields: Dict[str, Any] = dict(component_id="router", component_name="Router", metric="latency",
-                  claimed=10.0, measured=measured, unit="ms", tolerance=0.5,
-                  test_id="ci-test", environment="pytest", source="test-fixture",
-                  raw={"samples": [9.9, 10.1]})
+    fields: Dict[str, Any] = dict(
+        component_id="router",
+        component_name="Router",
+        metric="latency",
+        claimed=10.0,
+        measured=measured,
+        unit="ms",
+        tolerance=0.5,
+        test_id="ci-test",
+        environment="pytest",
+        source="test-fixture",
+        raw={"samples": [9.9, 10.1]},
+    )
     fields.update(overrides)
     return EvidenceRecord(**fields)
+
 
 def test_claimed_measured_tolerance_and_abstention():
     assert evaluate(record(10.5))[0] == Verdict.PASS
     assert evaluate(record(11.0))[0] == Verdict.FAIL
     assert evaluate(record(None))[0] == Verdict.ABSTAIN
 
+
 def test_directional_metrics():
     assert evaluate(record(9.4, direction="higher"))[0] == Verdict.FAIL
     assert evaluate(record(10.4, direction="lower"))[0] == Verdict.PASS
+
 
 def test_reject_nonfinite_values_and_negative_tolerance():
     try:
@@ -38,6 +52,7 @@ def test_reject_nonfinite_values_and_negative_tolerance():
     except ValueError:
         pass
 
+
 def test_append_history_raw_payload_and_hash_chain(tmp_path):
     ledger = EvidenceLedger(tmp_path / "evidence.sqlite3")
     first = ledger.append(record(10))
@@ -45,9 +60,13 @@ def test_append_history_raw_payload_and_hash_chain(tmp_path):
     assert first["verdict"] == "PASS"
     assert second["verdict"] == "FAIL"
     assert ledger.components()[0]["observations"] == 2
-    assert ledger.get_evidence(first["evidence_id"])["payload"]["raw"]["samples"] == [9.9, 10.1]
+    assert ledger.get_evidence(first["evidence_id"])["payload"]["raw"]["samples"] == [
+        9.9,
+        10.1,
+    ]
     assert len(ledger.history("router")) == 2
     assert ledger.verify_chain()["valid"] is True
+
 
 def test_append_only_and_tamper_detection(tmp_path):
     path = tmp_path / "evidence.sqlite3"
@@ -64,10 +83,12 @@ def test_append_only_and_tamper_detection(tmp_path):
     assert ledger.verify_chain()["valid"] is False
     assert ledger.verify_chain()["broken_at"] == 1
 
+
 def test_empty_ledger_is_valid(tmp_path):
     ledger = EvidenceLedger(tmp_path / "empty.sqlite3")
     assert ledger.components() == []
     assert ledger.verify_chain()["valid"] is True
+
 
 def test_registry_includes_unmeasured_components_as_abstentions(tmp_path):
     ledger = EvidenceLedger(tmp_path / "registry.sqlite3")
