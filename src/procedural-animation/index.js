@@ -140,7 +140,7 @@ class ProceduralAnimationController {
     this.gaze = new THREE.Vector3(0, 1.55, 2);
     this.leftPlant = new FootPlant();
     this.rightPlant = new FootPlant();
-    this.lastBalance = { x: 0, z: 0, appliedX: 0, appliedZ: 0, supportMargin: 0 };
+    this.lastBalance = { x: 0, z: 0, appliedOffset: new THREE.Vector3(), supportMargin: 0 };
     for (const clip of clips) this.registerClip(clip);
     this._validateRig();
   }
@@ -267,18 +267,18 @@ class ProceduralAnimationController {
     const z = clamp(error.dot(frame.forward) * this.config.balanceGain,
       -this.config.maxPelvisShift, this.config.maxPelvisShift);
     const hips = this.bones.hips;
+    const appliedOffset = new THREE.Vector3();
     if (hips) {
       const weight = clamp(this.config.proceduralWeight, 0, 1);
-      // Apply the delta from the previous frame, avoiding cumulative pelvis drift.
-      hips.position.x += x * weight - this.lastBalance.appliedX;
-      hips.position.z += z * weight - this.lastBalance.appliedZ;
-      this.lastBalance.appliedX = x * weight;
-      this.lastBalance.appliedZ = z * weight;
+      const worldCorrection = frame.right.clone().multiplyScalar(x)
+        .addScaledVector(frame.forward, z);
+      const parentQ = new THREE.Quaternion();
+      if (hips.parent) hips.parent.getWorldQuaternion(parentQ);
+      appliedOffset.copy(worldCorrection.applyQuaternion(parentQ.invert()).multiplyScalar(weight));
+      hips.position.add(appliedOffset);
     }
     this.lastBalance = {
-      x, z,
-      appliedX: this.lastBalance.appliedX,
-      appliedZ: this.lastBalance.appliedZ,
+      x, z, appliedOffset,
       supportMargin: support.length ? Math.max(0, this.config.hipWidth - Math.abs(error.dot(frame.right))) : 0,
       supportContacts: support.length
     };
@@ -290,6 +290,11 @@ class ProceduralAnimationController {
     if (dt < 0 || dt > 0.25) throw new RangeError('dt must be in [0, 0.25] seconds');
     if (options.speed !== undefined || options.heading !== undefined) this.setLocomotion(options);
     if (options.gazeTarget !== undefined) this.setGazeTarget(options.gazeTarget);
+    // Remove last frame's procedural pelvis offset before the authored mixer
+    // evaluates, then apply this frame's correction on top of the new clip pose.
+    if (this.bones.hips && this.lastBalance.appliedOffset) {
+      this.bones.hips.position.sub(this.lastBalance.appliedOffset);
+    }
     if (this.mixer) this.mixer.update(dt);
 
     const moving = this.speed > 1e-4;
