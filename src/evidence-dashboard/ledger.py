@@ -99,6 +99,17 @@ class EvidenceLedger:
         db.execute("PRAGMA busy_timeout=10000")
         return db
 
+    def register_component(self, component_id: str, name: str):
+        """Register an expected component before any observations exist."""
+        if not isinstance(component_id, str) or not component_id.strip():
+            raise ValueError("component_id must be non-empty")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("component name must be non-empty")
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as db:
+            db.execute("INSERT INTO components VALUES(?,?,?) ON CONFLICT(component_id) DO UPDATE SET name=excluded.name",
+                       (component_id, name, now))
+
     def append(self, record: EvidenceRecord):
         record.validate()
         payload=asdict(record); payload["raw"]=record.raw or {}
