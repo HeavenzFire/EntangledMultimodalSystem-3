@@ -53,7 +53,10 @@ class ComfortLocomotion {
     const before = { x: this.rig.position.x, z: this.rig.position.z };
     const candidate = { x: before.x + worldX, z: before.z + worldZ };
     let next = candidate;
-    if (this.guardian && this.guardian.available) next = this.guardian.constrain(candidate).position;
+    if (this.guardian && this.guardian.available) {
+      const constrained = this.guardian.constrain(candidate);
+      next = constrained.blocked ? before : constrained.position;
+    }
     this.rig.position.x = next.x;
     this.rig.position.z = next.z;
 
