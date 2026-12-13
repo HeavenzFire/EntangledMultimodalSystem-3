@@ -8,14 +8,14 @@ from typing import Iterable, Mapping, Optional, Sequence
 class ReleaseError(RuntimeError):
     """Release evidence is incomplete or invalid."""
 
-@dataclass(frozen=True, order=True)
+@dataclass(frozen=True)
 class SemanticVersion:
     major: int
     minor: int
     patch: int
     prerelease: Optional[str] = None
     build: Optional[str] = None
-    _PATTERN = re.compile(r"^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-([0-9A-Za-z.-]+))?(?:\\+([0-9A-Za-z.-]+))?$")
+    _PATTERN = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?$")
 
     @classmethod
     def parse(cls, value: str) -> "SemanticVersion":
@@ -36,7 +36,7 @@ class SemanticVersion:
         if level=="patch": return SemanticVersion(self.major,self.minor,self.patch+1)
         raise ReleaseError(f"Unsupported bump level: {level}")
 
-_CONVENTIONAL = re.compile(r"^(?P<type>[a-z][a-z0-9-]*)(?:\\((?P<scope>[^)]+)\\))?(?P<breaking>!)?:\\s+(?P<subject>.+)$")
+_CONVENTIONAL = re.compile(r"^(?P<type>[a-z][a-z0-9-]*)(?:\((?P<scope>[^)]+)\))?(?P<breaking>!)?:\s+(?P<subject>.+)$")
 
 def classify_bump(messages: Iterable[str]) -> str:
     level="none"
@@ -56,7 +56,7 @@ def _git(root: Path, *args: str) -> str:
 def git_commit_messages(root: Path, from_ref: str, to_ref: str="HEAD") -> list[str]:
     if not from_ref or from_ref.startswith("-") or to_ref.startswith("-"): raise ReleaseError("Git refs must be explicit revision names.")
     raw=_git(root,"log","--format=%B%x00",f"{from_ref}..{to_ref}")
-    return [x.strip() for x in raw.split("\\x00") if x.strip()]
+    return [x.strip() for x in raw.split("\x00") if x.strip()]
 
 def build_changelog(messages: Iterable[str], version: str) -> str:
     SemanticVersion.parse(version)
@@ -74,7 +74,7 @@ def build_changelog(messages: Iterable[str], version: str) -> str:
     for title,items in groups.items():
         if items: out.extend([f"## {title}",*sorted(set(items)),""])
     if len(out)==2: out.extend(["No commit evidence supplied.",""])
-    return "\\n".join(out).rstrip()+"\\n"
+    return "\n".join(out).rstrip()+"\n"
 
 @dataclass(frozen=True)
 class ArtifactRecord:
@@ -84,10 +84,12 @@ class ArtifactRecord:
 
 def _safe(root: Path, item: Path):
     root=root.resolve()
-    candidate=(root/item).resolve() if not item.is_absolute() else item.resolve()
+    raw=(root/item) if not item.is_absolute() else item
+    if raw.is_symlink(): raise ReleaseError(f"Artifact must not be a symlink: {item}")
+    candidate=raw.resolve()
     try: relative=candidate.relative_to(root)
     except ValueError as e: raise ReleaseError(f"Artifact escapes release root: {item}") from e
-    if candidate.is_symlink() or not candidate.is_file(): raise ReleaseError(f"Artifact must be a regular non-symlink file: {item}")
+    if not candidate.is_file(): raise ReleaseError(f"Artifact must be a regular file: {item}")
     return candidate,relative.as_posix()
 
 def build_manifest(root: Path, artifacts: Sequence[Path], version: str, commit: str, source_date_epoch: Optional[int]=None) -> dict:
@@ -107,7 +109,7 @@ def build_manifest(root: Path, artifacts: Sequence[Path], version: str, commit: 
     return {"schema":"heavenzfire.release-manifest/v1","version":version,"commit":commit.lower(),"source_date_epoch":int(epoch),"artifacts":sorted(records,key=lambda x:x["path"])}
 
 def canonical_json(value: Mapping) -> bytes:
-    return (json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False)+"\\n").encode()
+    return (json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False)+"\n").encode()
 
 def verify_manifest(root: Path, manifest: Mapping) -> list[str]:
     if manifest.get("schema")!="heavenzfire.release-manifest/v1": raise ReleaseError("Unsupported manifest schema.")
@@ -116,6 +118,9 @@ def verify_manifest(root: Path, manifest: Mapping) -> list[str]:
     if not isinstance(records,list) or not records: raise ReleaseError("Manifest has no artifact records.")
     errors=[]
     for r in records:
+        if not isinstance(r,dict):
+            errors.append("Malformed artifact record")
+            continue
         try:
             path,rel=_safe(root,Path(str(r["path"])))
             if rel!=r["path"]: raise ReleaseError("Artifact path is not canonical.")
@@ -137,4 +142,4 @@ def rollback_plan(previous_tag: str, failed_tag: str, migrations: str) -> str:
     if not previous_tag or not failed_tag or previous_tag==failed_tag: raise ReleaseError("Rollback requires distinct tags.")
     actions={"none":"No database action required.","backward-compatible":"Keep schema; redeploy previous application artifact.","reversible":"Run reviewed down-migration only after backup and approval.","irreversible":"STOP: rollback may be unsafe; restore a tested backup or forward-fix."}
     if migrations not in actions: raise ReleaseError("Unknown database migration classification.")
-    return "\\n".join([f"# Rollback: {failed_tag} -> {previous_tag}","","1. Freeze deployments; preserve failed-release logs and evidence.",f"2. Verify immutable previous artifact and signature for {previous_tag}.","3. Confirm runtime configuration and external API compatibility.",f"4. Database: {migrations}. {actions[migrations]}","5. Deploy previous artifact using the approved platform procedure.","6. Run health, data-integrity, and critical-path smoke tests.","7. Record operator, time, digest, outcome, and incident follow-up.","8. Retain failed artifact; never overwrite release tags.",""])
+    return "\n".join([f"# Rollback: {failed_tag} -> {previous_tag}","","1. Freeze deployments; preserve failed-release logs and evidence.",f"2. Verify immutable previous artifact and signature for {previous_tag}.","3. Confirm runtime configuration and external API compatibility.",f"4. Database: {migrations}. {actions[migrations]}","5. Deploy previous artifact using the approved platform procedure.","6. Run health, data-integrity, and critical-path smoke tests.","7. Record operator, time, digest, outcome, and incident follow-up.","8. Retain failed artifact; never overwrite release tags.",""])
