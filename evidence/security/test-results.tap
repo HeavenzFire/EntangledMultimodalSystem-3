@@ -1,0 +1,72 @@
+TAP version 13
+# Subtest: default deny, exact origin and method
+ok 1 - default deny, exact origin and method
+  ---
+  duration_ms: 4.3307
+  type: 'test'
+  ...
+# Subtest: fetch guard blocks before transport and restores
+ok 2 - fetch guard blocks before transport and restores
+  ---
+  duration_ms: 8.3074
+  type: 'test'
+  ...
+# Subtest: audit entries form a verifiable hash chain
+ok 3 - audit entries form a verifiable hash chain
+  ---
+  duration_ms: 100.1466
+  type: 'test'
+  ...
+# Subtest: media guardian explicitly requests and verifies track shutdown
+ok 4 - media guardian explicitly requests and verifies track shutdown
+  ---
+  duration_ms: 7.0678
+  type: 'test'
+  ...
+# Subtest: media permission denial is surfaced
+ok 5 - media permission denial is surfaced
+  ---
+  duration_ms: 8.1814
+  type: 'test'
+  ...
+# Subtest: AES-256-GCM rejects tampering and wrong passphrase
+ok 6 - AES-256-GCM rejects tampering and wrong passphrase
+  ---
+  duration_ms: 740.8512
+  type: 'test'
+  ...
+# Subtest: vault stores encrypted JSON locally
+ok 7 - vault stores encrypted JSON locally
+  ---
+  duration_ms: 460.9493
+  type: 'test'
+  ...
+# Subtest: resource audit reports every observed undeclared origin
+ok 8 - resource audit reports every observed undeclared origin
+  ---
+  duration_ms: 3.4386
+  type: 'test'
+  ...
+# Subtest: fetch guard disables automatic redirects to prevent allowlist escape
+ok 9 - fetch guard disables automatic redirects to prevent allowlist escape
+  ---
+  duration_ms: 2.2772
+  type: 'test'
+  ...
+# Subtest: URL credentials cannot borrow an allowlisted origin
+ok 10 - URL credentials cannot borrow an allowlisted origin
+  ---
+  duration_ms: 2.9334
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1856.1452
+
+[executed on device: ZDH (abdeb9bd-0f47-4f7f-bb39-37b9c1f443b5)]
