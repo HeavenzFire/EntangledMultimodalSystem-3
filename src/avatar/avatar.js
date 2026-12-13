@@ -26,12 +26,21 @@ export function createAvatar(scene, camera, canvas) {
     const forward = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
     const strafe = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
     avatar.position.x += (Math.sin(yaw) * forward + Math.cos(yaw) * strafe) * speed;
-    avatar.position.z += (Math.cos(yaw) * forward - Math.sin(yaw) * strafe) * speed;
+    avatar.position.z += (-Math.cos(yaw) * forward + Math.sin(yaw) * strafe) * speed;
     avatar.position.x = THREE.MathUtils.clamp(avatar.position.x, -6.8, 6.8);
     avatar.position.z = THREE.MathUtils.clamp(avatar.position.z, -5.8, 5.8);
     avatar.rotation.y = yaw;
-    camera.position.set(avatar.position.x, 1.65, avatar.position.z + 0.0);
-    camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
+    // Third-person follow camera keeps Sophia's avatar visible while she moves.
+    camera.position.set(
+      avatar.position.x - Math.sin(yaw) * 4.2,
+      2.8 + Math.sin(pitch) * 1.5,
+      avatar.position.z + Math.cos(yaw) * 4.2
+    );
+    camera.lookAt(
+      avatar.position.x + Math.sin(yaw) * 8,
+      1.25 + Math.sin(pitch) * 8,
+      avatar.position.z - Math.cos(yaw) * 8
+    );
   };
   return { avatar, update, dispose() {
     canvas.removeEventListener('click', lock); document.removeEventListener('keydown', down);
