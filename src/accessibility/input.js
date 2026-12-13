@@ -17,6 +17,7 @@ class InputRouter {
     this.onAction = onAction;
     this.keyMap = { ...keyMap };
     this.disposers = new Set();
+    this.gamepadButtons = new Map();
     this.closed = false;
   }
   dispatch(action, detail = {}) {
@@ -44,9 +45,19 @@ class InputRouter {
     if (y > 0) this.dispatch('move.backward', { source: 'gamepad', value: y });
     if (x < 0) this.dispatch('move.left', { source: 'gamepad', value: x });
     if (x > 0) this.dispatch('move.right', { source: 'gamepad', value: x });
-    if (gamepad.buttons[0]?.pressed) this.dispatch('activate', { source: 'gamepad', value: 1 });
-    if (gamepad.buttons[1]?.pressed) this.dispatch('cancel', { source: 'gamepad', value: 1 });
+    const padId = gamepad.index ?? gamepad.id ?? 'default';
+    [0, 1].forEach((index) => {
+      const key = String(padId) + ':' + index;
+      const pressed = Boolean(gamepad.buttons[index]?.pressed);
+      const wasPressed = this.gamepadButtons.get(key) || false;
+      if (pressed && !wasPressed) this.dispatch(index === 0 ? 'activate' : 'cancel', { source: 'gamepad', value: 1 });
+      this.gamepadButtons.set(key, pressed);
+    });
     return true;
+  }
+  resetGamepad(gamepadIndex) {
+    const prefix = String(gamepadIndex) + ':';
+    for (const key of this.gamepadButtons.keys()) if (key.startsWith(prefix)) this.gamepadButtons.delete(key);
   }
   /** Switch scanning and other assistive devices call this semantic bridge. */
   attachSwitch(subscribe) {
@@ -83,6 +94,7 @@ class InputRouter {
   dispose() {
     if (this.closed) return;
     this.closed = true;
+    this.gamepadButtons.clear();
     for (const dispose of [...this.disposers]) dispose();
   }
 }
