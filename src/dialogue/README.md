@@ -9,7 +9,7 @@ Dependency-free CommonJS runtime for deterministic dialogue orchestration. No ne
 - `ContextWindowManager`: protects system/persona instructions, retains the newest complete turns, reports dropped turn IDs, and tail-truncates only when the newest turn alone exceeds the budget.
 - `PersonaConsistencyGuard`: deterministic required-phrase and forbidden-pattern checks. This is a policy gate, not a semantic proof of identity.
 - `TranscriptLedger`: serialized append operations, sequence numbers, SHA-256 hash chain, tamper/reorder/gap verification.
-- `JsonlTranscriptSink`: optional local JSONL persistence with restrictive file mode. No cloud sink is supplied.
+- `JsonlTranscriptSink`: optional local JSONL persistence. The sink requests mode `0600` on creation where supported; Windows relies on the parent directory's ACLs. No cloud sink is supplied.
 
 ## Example
 
