@@ -50,6 +50,19 @@ test('oversized newest input outranks stale short history', () => {
   assert.ok(result.estimatedTokens <= result.budget);
 });
 
+test('context eviction never splices older messages around an oversized middle turn', () => {
+  const manager = new ContextWindowManager({ maxTokens: 128, reserveTokens: 60, estimator: (s) => String(s).length });
+  const result = manager.fit({
+    turns: [
+      { id: 'old', role: 'user', content: 'old' },
+      { id: 'middle', role: 'user', content: 'M'.repeat(100) },
+      { id: 'newest', role: 'user', content: 'newest' }
+    ]
+  });
+  assert.deepEqual(result.messages.map((message) => message.content), ['newest']);
+  assert.deepEqual(result.droppedTurnIds, ['old', 'middle']);
+});
+
 test('context eviction drops a complete user-assistant turn group', () => {
   const manager = new ContextWindowManager({ maxTokens: 128, reserveTokens: 60, estimator: (s) => String(s).length });
   const result = manager.fit({
