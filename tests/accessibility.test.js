@@ -54,6 +54,9 @@ describe('Agent 18 accessibility primitives', () => {
     const allowed = new InputRouter({ onAction: e => actions.push(e.action) });
     allowed.attachGaze(fn => { callback = fn; return () => {}; }, { consent: true, dwellMs: 100, now: () => time });
     callback({ confidence: 0.9, targetAction: 'activate' });
+    time += 50; callback({ confidence: 0.9, targetAction: 'cancel' });
+    time += 51; callback({ confidence: 0.9, targetAction: 'activate' });
+    expect(actions).toEqual([]);
     time += 101; callback({ confidence: 0.9, targetAction: 'activate' });
     expect(actions).toEqual(['activate']);
   });
