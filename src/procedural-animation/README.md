@@ -14,8 +14,10 @@ Three.js skeletal animation layer for embodied HeavenzFire agents.
 Pass a Three.js `Object3D` root and a `bones` map containing:
 `hips`, `leftUpperLeg`, `leftLowerLeg`, `leftFoot`,
 `rightUpperLeg`, `rightLowerLeg`, `rightFoot`.
-Optional: `neck`, `head`. The character uses +Y up and +Z forward.
-Feet are solved in world space. Configure `groundHeight` to match the floor plane.
+Optional: `neck`, `head`, `leftEye`, `rightEye`. The character uses +Y up and +Z forward.
+Feet are solved in world space. Configure `groundHeight` and `footGroundOffset` to match
+the floor plane and ankle-to-sole distance. The host owns root translation; gait phase drives
+the foot cycle but does not move the character root.
 
 ## Example
 ```js
