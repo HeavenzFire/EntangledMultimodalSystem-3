@@ -5,7 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import (
+    BaseHTTPRequestHandler,
+    SimpleHTTPRequestHandler,
+    ThreadingHTTPServer,
+)
 from pathlib import Path
 from typing import Any, Type
 from urllib.parse import parse_qs, urlparse
@@ -21,9 +25,9 @@ def handler_for(ledger: EvidenceLedger) -> Type[BaseHTTPRequestHandler]:
             super().__init__(*args, directory=str(HERE / "ui"), **kwargs)
 
         def respond(self, value: Any, status: int = 200) -> None:
-            body = json.dumps(
-                value, ensure_ascii=False, allow_nan=False
-            ).encode("utf-8")
+            body = json.dumps(value, ensure_ascii=False, allow_nan=False).encode(
+                "utf-8"
+            )
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -36,9 +40,7 @@ def handler_for(ledger: EvidenceLedger) -> Type[BaseHTTPRequestHandler]:
             params = parse_qs(parsed.query)
 
             if parsed.path == "/api/health":
-                return self.respond(
-                    {"ok": True, "chain": ledger.verify_chain()}
-                )
+                return self.respond({"ok": True, "chain": ledger.verify_chain()})
             if parsed.path == "/api/components":
                 return self.respond(
                     {
@@ -55,12 +57,8 @@ def handler_for(ledger: EvidenceLedger) -> Type[BaseHTTPRequestHandler]:
             if parsed.path == "/api/history":
                 component = params.get("component_id", [None])[0]
                 if not component:
-                    return self.respond(
-                        {"error": "component_id is required"}, 400
-                    )
-                return self.respond(
-                    {"history": ledger.history(component)}
-                )
+                    return self.respond({"error": "component_id is required"}, 400)
+                return self.respond({"history": ledger.history(component)})
             return super().do_GET()
 
     return Handler
@@ -72,9 +70,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--db",
-        default=os.environ.get(
-            "HF_EVIDENCE_DB", "data/evidence.sqlite3"
-        ),
+        default=os.environ.get("HF_EVIDENCE_DB", "data/evidence.sqlite3"),
     )
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
@@ -84,13 +80,8 @@ def main() -> None:
         parser.error("Loopback binding only.")
 
     ledger = EvidenceLedger(args.db)
-    server = ThreadingHTTPServer(
-        (args.host, args.port), handler_for(ledger)
-    )
-    print(
-        "Agent 29 Evidence Dashboard: "
-        f"http://{args.host}:{args.port}"
-    )
+    server = ThreadingHTTPServer((args.host, args.port), handler_for(ledger))
+    print("Agent 29 Evidence Dashboard: " f"http://{args.host}:{args.port}")
     print(f"Evidence database: {Path(args.db).resolve()}")
     server.serve_forever()
 
