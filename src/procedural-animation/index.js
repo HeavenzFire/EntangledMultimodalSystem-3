@@ -122,6 +122,7 @@ class ProceduralAnimationController {
       cadence: 1.8,
       stanceFraction: 0.62,
       footLift: 0.13,
+      footGroundOffset: 0.08,
       hipWidth: 0.18,
       legLength: 0.9,
       proceduralWeight: 1,
@@ -207,7 +208,7 @@ class ProceduralAnimationController {
     const plant = side === 'left' ? this.leftPlant : this.rightPlant;
     const groundY = this.config.groundHeight ?? 0;
     const predicted = trajectory.foot.clone();
-    predicted.y = groundY;
+    predicted.y = groundY + this.config.footGroundOffset;
     const target = plant.update(phase, this.config.stanceFraction, predicted, trajectory.foot);
     const pole = rootPosition.clone().addScaledVector(frame.right, side === 'left' ? -0.65 : 0.65)
       .add(new THREE.Vector3(0, 0.1, 0));
@@ -249,6 +250,13 @@ class ProceduralAnimationController {
     if (head) {
       const q = worldToLocalQuaternion(head, limited);
       head.quaternion.slerp(q, alpha * 0.65);
+    }
+    // Eye bones are optional; their smaller correction keeps gaze legible
+    // without forcing a particular eye-rig topology.
+    for (const eye of [this.bones.leftEye, this.bones.rightEye]) {
+      if (!eye) continue;
+      const q = worldToLocalQuaternion(eye, desiredWorld);
+      eye.quaternion.slerp(q, alpha * 0.45);
     }
   }
 
