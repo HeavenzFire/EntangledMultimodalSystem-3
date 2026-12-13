@@ -14,13 +14,13 @@ class VoiceController {
     AudioContextCtor = globalThis.AudioContext || globalThis.webkitAudioContext,
     vad = new EnergyVAD(),
     visemes = new VisemeDriver(),
-    onSpeechStart = () => {}, onSpeechEnd = () => {}, onError = () => {},
-    onLevel = () => {}, frameScheduler = globalThis
+    onSpeechStart = () => {}, onSpeechEnd = () => {}, onTranscript = () => {}, onError = () => {},
+    onLevel = () => {}, speechInput = null, speechOutput = null, frameScheduler = globalThis
   } = {}) {
     this.mediaDevices = mediaDevices; this.AudioContextCtor = AudioContextCtor;
     this.vad = vad; this.visemes = visemes;
-    this.onSpeechStart = onSpeechStart; this.onSpeechEnd = onSpeechEnd;
-    this.onError = onError; this.onLevel = onLevel; this.frameScheduler = frameScheduler;
+    this.onSpeechStart = onSpeechStart; this.onSpeechEnd = onSpeechEnd; this.onTranscript = onTranscript;
+    this.speechInput = speechInput; this.speechOutput = speechOutput; this.onError = onError; this.onLevel = onLevel; this.frameScheduler = frameScheduler;
     this.machine = new VoiceStateMachine();
     this.stream = null; this.context = null; this.source = null; this.analyser = null;
     this.samples = null; this.raf = null; this.pushToTalk = false; this.vadEnabled = true;
@@ -57,7 +57,7 @@ class VoiceController {
   }
   setPushToTalk(pressed) {
     this.pushToTalk = Boolean(pressed);
-    if (!this.pushToTalk) { this.vad.reset(); this.onSpeechEnd({ reason: "release" }); }
+    if (!this.pushToTalk) { this.vad.reset(); this.speechInput?.stop?.(); this.onSpeechEnd({ reason: "release" }); }
   }
   setVADEnabled(enabled) { this.vadEnabled = Boolean(enabled); this.vad.reset(); }
   _tick(generation) {
@@ -69,20 +69,31 @@ class VoiceController {
     const speaking = this.pushToTalk && (!this.vadEnabled || result.active);
     if (speaking && this.state === STATES.READY) {
       this.machine.transition(STATES.LISTENING); this.onSpeechStart({ source: "microphone", rms: result.rms });
+      this.speechInput?.start({ onText: text => this.onTranscript(text), onPartial: text => this.onTranscript(text, { partial: true }) });
     } else if (!speaking && this.state === STATES.LISTENING) {
-      this.machine.transition(STATES.READY); this.onSpeechEnd({ reason: "vad-or-ptt" });
+      this.machine.transition(STATES.READY); this.speechInput?.stop?.(); this.onSpeechEnd({ reason: "vad-or-ptt" });
     }
     this.raf = this.frameScheduler.requestAnimationFrame(() => this._tick(generation));
+  }
+  async speak(text, options = {}) {
+    if (!this.speechOutput || typeof text !== "string" || !text.trim()) throw new Error("A local speech output adapter and non-empty text are required");
+    if (!this.machine.is(STATES.READY, STATES.LISTENING)) throw new Error(`Cannot speak from ${this.state}`);
+    this.speechInput?.stop?.();
+    this.machine.transition(STATES.SPEAKING);
+    try { return await this.speechOutput.start(text, { ...options, onViseme: frame => this.visemes.onViseme(frame) }); }
+    finally { if (this.state === STATES.SPEAKING) this.machine.transition(STATES.READY); }
   }
   async stop() {
     if (this.state === STATES.IDLE) return { stopped: true, tracksStopped: true };
     ++this.generation;
     if (this.state !== STATES.STOPPING) this.machine.transition(STATES.STOPPING);
     this.pushToTalk = false;
+    this.speechInput?.stop?.(); this.speechOutput?.stop?.();
+    const tracks = this.stream?.getTracks?.() || [];
     await this._releaseResources();
     this.vad.reset(); this.visemes.reset();
     this.machine.transition(STATES.IDLE);
-    return { stopped: true, tracksStopped: !this.stream || this.stream.getTracks().every(t => t.readyState === "ended") };
+    return { stopped: true, tracksStopped: tracks.every(t => t.readyState === "ended"), trackCount: tracks.length };
   }
   _stopTracks() {
     for (const track of this.stream?.getTracks?.() || []) track.stop();
