@@ -14,6 +14,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 if ($Endpoint.Scheme -ne 'https') { throw 'Cloud endpoint must use HTTPS.' }
+if ($Endpoint.Port -ne 443) { throw 'Cloud endpoint must use the standard HTTPS port 443.' }
 if (-not [string]::IsNullOrEmpty($Endpoint.UserInfo)) { throw 'Endpoint must not embed credentials.' }
 if (-not [string]::IsNullOrEmpty($Endpoint.Query) -or -not [string]::IsNullOrEmpty($Endpoint.Fragment)) {
     throw 'Endpoint must not include query parameters or fragments.'
