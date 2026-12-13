@@ -17,7 +17,9 @@ class PresenceRegistry {
     const now=this.clock(); this.local={state,capabilities:[...new Set(capabilities)],updatedAt:now,expiresAt:now+ttlMs}; this.sequence++;
     const event={type:'local',presence:this.snapshotLocal(),sequence:this.sequence}; this.emit(event); return event;
   }
-  snapshotLocal() {\n    if(this.local.expiresAt&&this.local.expiresAt<=this.clock()) this.local={state:'offline',capabilities:[],updatedAt:this.clock()};\n    return {...this.local,capabilities:[...this.local.capabilities],consent:this.consent};\n  }
+  snapshotLocal() {
+    if(this.local.expiresAt&&this.local.expiresAt<=this.clock()) this.local={state:'offline',capabilities:[],updatedAt:this.clock()};
+    return {...this.local,capabilities:[...this.local.capabilities],consent:this.consent};\n  }
   ingest(peerId,presence,sequence) {
     if(typeof peerId!=='string'||!peerId||peerId.length>128) throw new TypeError('Invalid peer id');
     if(!Number.isSafeInteger(sequence)||sequence<1) throw new TypeError('Invalid presence sequence');
