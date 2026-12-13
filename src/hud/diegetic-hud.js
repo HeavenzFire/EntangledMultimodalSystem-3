@@ -106,6 +106,11 @@ class DiegeticHud {
     }
   }
 
+  /** Call from the room render loop so freshness transitions to STALE without new telemetry. */
+  refresh() {
+    if (!this.disposed) this.render(this.controller.snapshot());
+  }
+
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
