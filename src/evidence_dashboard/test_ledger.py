@@ -4,7 +4,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Dict, Optional
 
 from .ledger import EvidenceLedger, EvidenceRecord, Verdict, evaluate
 
@@ -12,7 +12,7 @@ from .ledger import EvidenceLedger, EvidenceRecord, Verdict, evaluate
 def sample(
     measured: Optional[float] = 10.0, **extra: Any
 ) -> EvidenceRecord:
-    values = {
+    values: Dict[str, Any] = {
         "component_id": "router",
         "component_name": "Router",
         "metric": "latency",
