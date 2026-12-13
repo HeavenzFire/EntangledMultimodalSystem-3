@@ -1,0 +1,32 @@
+name: Plugin SDK Security Tests
+
+on:
+  push:
+    branches: ["main", "feat/**", "feature/**"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  plugin-sdk:
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [18, 20, 22]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Syntax check
+        run: |
+          node --check src/plugins/index.cjs
+          node --check src/plugins/manifest.cjs
+          node --check src/plugins/policy.cjs
+          node --check src/plugins/errors.cjs
+      - name: Run security tests
+        run: node --test tests/plugin-sdk.test.cjs
