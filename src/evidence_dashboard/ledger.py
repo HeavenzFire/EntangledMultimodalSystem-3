@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple, Union
 
 
 class Verdict(str, Enum):
@@ -83,7 +83,7 @@ def canonical(value: Any) -> str:
 class EvidenceLedger:
     """SQLite event ledger. Evidence and verdict history are append-only."""
 
-    def __init__(self, path: str) -> None:
+    def __init__(self, path: Union[str, Path]) -> None:
         self.path = str(path)
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
 
@@ -218,6 +218,8 @@ class EvidenceLedger:
                 ),
             )
             evidence_id = cursor.lastrowid
+            if evidence_id is None:
+                raise RuntimeError("SQLite did not return an evidence ID")
             db.execute(
                 """
                 INSERT INTO verdicts (
