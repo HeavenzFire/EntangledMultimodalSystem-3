@@ -170,7 +170,7 @@ test('ledger fails closed when an existing persisted chain is corrupt', async ()
   await ledger.append({ type: 'turn.user', content: 'original' });
   const entry = (await sink.readAll())[0];
   entry.content = 'tampered';
-  await fs.writeFile(file, JSON.stringify(entry) + '\\n', 'utf8');
+  await fs.writeFile(file, JSON.stringify(entry) + '\n', 'utf8');
   const restarted = new TranscriptLedger({ sink });
   await assert.rejects(restarted.append({ type: 'turn.user', content: 'must not append' }), { code: 'LEDGER_INTEGRITY_FAILURE' });
   await fs.rm(dir, { recursive: true, force: true });
