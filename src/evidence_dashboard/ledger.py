@@ -106,7 +106,8 @@ class EvidenceLedger:
                 );
                 CREATE TABLE IF NOT EXISTS verdicts (
                     verdict_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    evidence_id INTEGER NOT NULL UNIQUE\n                        REFERENCES evidence(evidence_id),
+                    evidence_id INTEGER NOT NULL UNIQUE
+                        REFERENCES evidence(evidence_id),
                     verdict TEXT NOT NULL
                         CHECK(verdict IN ('PASS', 'FAIL', 'ABSTAIN')),
                     discrepancy REAL,
