@@ -7,8 +7,7 @@
 const DEFAULT_KEYS = Object.freeze({
   ArrowUp: 'move.forward', ArrowDown: 'move.backward',
   ArrowLeft: 'move.left', ArrowRight: 'move.right',
-  Enter: 'activate', Escape: 'cancel', ' ': 'activate',
-  Tab: 'focus.next', Backspace: 'focus.previous'
+  Enter: 'activate', Escape: 'cancel', ' ': 'activate'
 });
 
 class InputRouter {
