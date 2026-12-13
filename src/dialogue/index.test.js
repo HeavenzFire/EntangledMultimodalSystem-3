@@ -134,13 +134,13 @@ test('engine rejects persona drift before committing assistant transcript', asyn
 
 test('engine prunes evicted turns from live in-memory history', async () => {
   const engine = new DialogueEngine({
-    contextManager: new ContextWindowManager({ maxTokens: 150, reserveTokens: 30, estimator: (s) => String(s).length })
+    contextManager: new ContextWindowManager({ maxTokens: 100, reserveTokens: 30, estimator: (s) => String(s).length })
   });
   await engine.respond({ user: 'first-user-turn-123456', generate: async () => 'first-assistant-turn-123456' });
   const firstIds = engine.history.map((turn) => turn.id);
-  await engine.respond({ user: 'second-user-turn-123456', generate: async () => 'second-assistant-turn-123456' });
-  assert.ok(engine.history.length < firstIds.length + 2);
-  assert.ok(engine.history.every((turn) => !firstIds.includes(turn.id)) || engine.history.length <= 2);
+  const second = await engine.respond({ user: 'second-user-turn-123456', generate: async () => 'second-assistant-turn-123456' });
+  assert.ok(second.context.droppedTurnIds.length > 0);
+  assert.ok(engine.history.every((turn) => !second.context.droppedTurnIds.includes(turn.id)));
 });
 
 test('engine invokes generator with bounded context and abort signal', async () => {
