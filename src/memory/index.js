@@ -118,6 +118,14 @@ class MemoryLedger {
       return crypto.verify(null, Buffer.from(DOMAIN + '\n' + canonical(checkpoint)), publicKey, Buffer.from(signature, 'base64'));
     } catch { return false; }
   }
+  verifyBundleContinuity(bundle, token, publicKey) {
+    if (!MemoryLedger.verifyContinuityToken(token, publicKey)) return false;
+    return bundle?.schema === 'heavenzfire.memory.bundle.v1' &&
+      bundle.ledgerId === token.ledgerId &&
+      bundle.head?.sequence === token.sequence &&
+      bundle.head?.hash === token.hash &&
+      bundle.head?.logicalClock === token.logicalClock;
+  }
   static resolveConflict(left, right) {
     assert(left && right && left.eventId !== right.eventId, 'Two distinct records are required');
     const relation = compareVectors(left.vectorClock, right.vectorClock);
