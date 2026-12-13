@@ -20,16 +20,19 @@ test('rejects tampered manifests and unknown signing keys', () => {
   assert.throws(() => host.install(tampered), { code: 'BAD_SIGNATURE' });
   assert.throws(() => host.install({ ...envelope(), keyId: 'unknown' }), { code: 'BAD_SIGNATURE' });
 });
-test('rejects path traversal, missing artifact digest, malformed capabilities and excessive quotas', () => {
+test('rejects path traversal, absolute paths, module URLs, missing artifact digest, malformed capabilities and excessive quotas', () => {
   const host = makeHost();
-  for (const patch of [{ entrypoint: '../escape.cjs' }, { artifactSha256: undefined }, { capabilities: ['filesystem:*'] }, { quotas: { cpuMs: 999999, memoryMb: 64, wallTimeMs: 80 } }]) {
-    assert.throws(() => host.install(envelope({ ...manifest(), ...patch })), PluginSecurityError);
-  }
+  for (const patch of [
+    { entrypoint: '../escape.cjs' }, { entrypoint: '/tmp/escape.cjs' },
+    { entrypoint: 'C:/Windows/System32/payload.cjs' }, { entrypoint: 'node:child_process' },
+    { artifactSha256: undefined }, { capabilities: ['filesystem:*'] },
+    { capabilities: ['network:*'] }, { quotas: { cpuMs: 999999, memoryMb: 64, wallTimeMs: 80 } }
+  ]) assert.throws(() => host.install(envelope({ ...manifest(), ...patch })), PluginSecurityError);
 });
 test('fails closed without an OS isolation executor enforcing all resource quotas', () => {
   assert.throws(() => new PluginHost({ trustedKeys: {}, executor: { isolationLevel: 'vm', enforces: [] } }), { code: 'UNSAFE_EXECUTOR' });
 });
-test('denies ungranted capabilities and applies revocation immediately', async () => {
+test('denies ungranted capabilities and applies revocation to subsequent invocations', async () => {
   assert.throws(() => makeHost({ grants: { 'org.example.weather': [] } }).install(envelope()), { code: 'CAPABILITY_DENIED' });
   const host = makeHost(); host.install(envelope()); host.revoke('org.example.weather', 'network:https');
   await assert.rejects(host.invoke('org.example.weather', {}), { code: 'CAPABILITY_DENIED' });
