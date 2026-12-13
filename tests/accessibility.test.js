@@ -26,6 +26,17 @@ describe('Agent 18 accessibility primitives', () => {
     expect(actions).toEqual(['move.forward']);
   });
 
+
+  test('gamepad buttons are edge-triggered rather than repeated every poll', () => {
+    const actions = [];
+    const router = new InputRouter({ onAction: e => actions.push(e.action) });
+    const pressed = { index: 2, axes: [0, 0], buttons: [{ pressed: true }, { pressed: false }] };
+    router.feedGamepad(pressed); router.feedGamepad(pressed);
+    pressed.buttons[0].pressed = false; router.feedGamepad(pressed);
+    pressed.buttons[0].pressed = true; router.feedGamepad(pressed);
+    expect(actions).toEqual(['activate', 'activate']);
+  });
+
   test('switch adapter releases subscription on dispose', () => {
     let callback, released = false;
     const actions = [];
