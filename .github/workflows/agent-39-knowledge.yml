@@ -1,0 +1,22 @@
+name: Agent 39 Knowledge Graph
+on:
+  push:
+    paths:
+      - "src/knowledge/**"
+      - "tests/test_knowledge_graph.py"
+      - ".github/workflows/agent-39-knowledge.yml"
+  pull_request:
+    paths:
+      - "src/knowledge/**"
+      - "tests/test_knowledge_graph.py"
+      - ".github/workflows/agent-39-knowledge.yml"
+jobs:
+  knowledge-graph-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run standard-library test suite
+        run: python -m unittest discover -s tests -p "test_knowledge_graph.py" -v
