@@ -9,9 +9,7 @@ from typing import Any, Dict, Optional
 from .ledger import EvidenceLedger, EvidenceRecord, Verdict, evaluate
 
 
-def sample(
-    measured: Optional[float] = 10.0, **extra: Any
-) -> EvidenceRecord:
+def sample(measured: Optional[float] = 10.0, **extra: Any) -> EvidenceRecord:
     values: Dict[str, Any] = {
         "component_id": "router",
         "component_name": "Router",
@@ -42,12 +40,8 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(evaluate(sample(None))[0], Verdict.ABSTAIN)
 
     def test_directional_comparisons(self) -> None:
-        self.assertEqual(
-            evaluate(sample(9.4, direction="higher"))[0], Verdict.FAIL
-        )
-        self.assertEqual(
-            evaluate(sample(10.4, direction="lower"))[0], Verdict.PASS
-        )
+        self.assertEqual(evaluate(sample(9.4, direction="higher"))[0], Verdict.FAIL)
+        self.assertEqual(evaluate(sample(10.4, direction="lower"))[0], Verdict.PASS)
 
     def test_reject_nonfinite_and_negative_tolerance(self) -> None:
         with self.assertRaises(ValueError):
@@ -83,9 +77,7 @@ class LedgerTests(unittest.TestCase):
         try:
             with db:
                 db.execute("DROP TRIGGER evidence_no_update")
-                db.execute(
-                    "UPDATE evidence SET payload_json='{}' WHERE evidence_id=1"
-                )
+                db.execute("UPDATE evidence SET payload_json='{}' WHERE evidence_id=1")
         finally:
             db.close()
 
@@ -100,13 +92,10 @@ class LedgerTests(unittest.TestCase):
             with db:
                 with self.assertRaises(sqlite3.IntegrityError):
                     db.execute(
-                        "UPDATE evidence SET payload_json='{}' "
-                        "WHERE evidence_id=1"
+                        "UPDATE evidence SET payload_json='{}' " "WHERE evidence_id=1"
                     )
                 with self.assertRaises(sqlite3.IntegrityError):
-                    db.execute(
-                        "DELETE FROM verdicts WHERE verdict_id=1"
-                    )
+                    db.execute("DELETE FROM verdicts WHERE verdict_id=1")
         finally:
             db.close()
 
