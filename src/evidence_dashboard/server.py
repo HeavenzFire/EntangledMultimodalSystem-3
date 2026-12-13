@@ -50,7 +50,12 @@ def handler_for(ledger: EvidenceLedger) -> Type[BaseHTTPRequestHandler]:
                 )
             if parsed.path == "/api/evidence":
                 component = params.get("component_id", [None])[0]
-                limit = params.get("limit", ["500"])[0]
+                try:
+                    limit = int(params.get("limit", ["500"])[0])
+                except ValueError:
+                    return self.respond(
+                        {"error": "limit must be an integer"}, 400
+                    )
                 return self.respond(
                     {"evidence": ledger.list_evidence(component, limit)}
                 )
