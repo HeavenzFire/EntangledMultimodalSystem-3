@@ -8,7 +8,7 @@ const DEFAULT_STALE_AFTER_MS = 15_000;
 
 function cleanText(value, fallback = '—') {
   if (value === null || value === undefined) return fallback;
-  return String(value).replace(/[\\u0000-\\u001f\\u007f]/g, ' ').trim().slice(0, MAX_TEXT) || fallback;
+  return String(value).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, MAX_TEXT) || fallback;
 }
 
 function normalizeMetric(metric) {
