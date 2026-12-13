@@ -139,7 +139,7 @@ class ProceduralAnimationController {
     this.gaze = new THREE.Vector3(0, 1.55, 2);
     this.leftPlant = new FootPlant();
     this.rightPlant = new FootPlant();
-    this.lastBalance = { x: 0, z: 0, supportMargin: 0 };
+    this.lastBalance = { x: 0, z: 0, appliedX: 0, appliedZ: 0, supportMargin: 0 };
     for (const clip of clips) this.registerClip(clip);
     this._validateRig();
   }
@@ -209,7 +209,15 @@ class ProceduralAnimationController {
       .add(new THREE.Vector3(0, 0.1, 0));
     const weight = clamp(this.config.proceduralWeight, 0, 1);
     if (weight <= 0) return { side, planted: plant.planted, target, ik: null };
+    const upperBefore = upper.quaternion.clone();
+    const lowerBefore = lower.quaternion.clone();
     const result = solveTwoBoneIK(upper, lower, footBone, target, pole);
+    // Preserve authored animation as the base pose and blend toward the IK solution.
+    const solvedUpper = upper.quaternion.clone();
+    const solvedLower = lower.quaternion.clone();
+    upper.quaternion.copy(upperBefore).slerp(solvedUpper, weight);
+    lower.quaternion.copy(lowerBefore).slerp(solvedLower, weight);
+    upper.updateMatrixWorld(true);
     return { side, planted: plant.planted, target, ik: result };
   }
 
@@ -255,11 +263,16 @@ class ProceduralAnimationController {
     const hips = this.bones.hips;
     if (hips) {
       const weight = clamp(this.config.proceduralWeight, 0, 1);
-      hips.position.x += x * weight;
-      hips.position.z += z * weight;
+      // Apply the delta from the previous frame, avoiding cumulative pelvis drift.
+      hips.position.x += x * weight - this.lastBalance.appliedX;
+      hips.position.z += z * weight - this.lastBalance.appliedZ;
+      this.lastBalance.appliedX = x * weight;
+      this.lastBalance.appliedZ = z * weight;
     }
     this.lastBalance = {
       x, z,
+      appliedX: this.lastBalance.appliedX,
+      appliedZ: this.lastBalance.appliedZ,
       supportMargin: support.length ? Math.max(0, this.config.hipWidth - Math.abs(error.dot(frame.right))) : 0,
       supportContacts: support.length
     };
