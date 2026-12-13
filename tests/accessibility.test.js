@@ -16,6 +16,10 @@ describe('Agent 18 accessibility primitives', () => {
     listeners.keydown(event);
     expect(actions[0].action).toBe('activate');
     expect(event.prevented).toBe(true);
+    const tab = { key: 'Tab', preventDefault() { this.prevented = true; } };
+    listeners.keydown(tab);
+    expect(actions).toHaveLength(1);
+    expect(tab.prevented).toBeUndefined();
     detach(); expect(listeners.keydown).toBeUndefined();
   });
 
