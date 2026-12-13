@@ -4,7 +4,7 @@ import unittest
 import wave
 from pathlib import Path
 
-from music_room import MusicRoom, RightsError, Seat, MusicRoomError, render_spatial_stereo
+from music_room import MusicRoom, RightsError, Seat, MusicRoomError, TrackNotFound, render_spatial_stereo
 
 
 class FakeBackend:
