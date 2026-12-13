@@ -28,10 +28,12 @@ class ReverbZone:
     def __post_init__(self) -> None:
         if not self.name or self.radius <= 0 or self.decay_seconds < 0:
             raise ValueError("zone name/radius/decay invalid")
+        if len(self.center) != 3 or not all(math.isfinite(float(v)) for v in self.center):
+            raise ValueError("zone center must contain three finite coordinates")
         if not 0 <= self.wet <= 1 or not 0 <= self.damping <= 1:
             raise ValueError("wet and damping must be in [0, 1]")
-        if self.pre_delay_ms < 0:
-            raise ValueError("pre-delay must be non-negative")
+        if not 0 <= self.pre_delay_ms <= 500:
+            raise ValueError("pre-delay must be in [0, 500] ms")
 
 
 @dataclass
@@ -55,6 +57,8 @@ class AmbientConfig:
             raise ValueError("loudness ceilings must not exceed 0 dBFS")
         if self.duck_attack_ms <= 0 or self.duck_release_ms <= 0:
             raise ValueError("duck times must be positive")
+        if not 0 <= self.duck_depth_db <= 48 or not 0 <= self.duck_threshold <= 1:
+            raise ValueError("duck depth must be in [0, 48] dB and threshold in [0, 1]")
 
 
 class _Comb:
@@ -133,6 +137,8 @@ class AmbientAudioEngine:
             raise ValueError("frames must be non-negative")
         if voice is not None and len(voice) != frames:
             raise ValueError("voice reference must have exactly one sample per frame")
+        if voice is not None and not all(math.isfinite(float(v)) for v in voice):
+            raise ValueError("voice reference samples must be finite")
         if not frames:
             return []
         sr, channels = self.config.sample_rate, self.config.channels
