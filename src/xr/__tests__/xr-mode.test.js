@@ -58,6 +58,13 @@ describe('XR mode safety and lifecycle', () => {
     expect(applyDeadzone(0.1, 0.16)).toBe(0);
   });
 
+  test('diagonal locomotion does not exceed the configured speed budget', () => {
+    const rig = { position: { x: 0, z: 0 }, rotation: { y: 0 } };
+    const locomotion = new ComfortLocomotion({ rig, moveSpeed: 2, vignette: false });
+    locomotion.update({ deltaSeconds: 0.05, axes: [1, -1, 0] });
+    expect(Math.hypot(rig.position.x, rig.position.z)).toBeCloseTo(0.1, 8);
+  });
+
   test('input tracker keeps two same-handed sources distinct and removes listeners', () => {
     const events = [];
     const listeners = new Map();
