@@ -1,18 +1,60 @@
 'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
 const { generateKeyPairSync } = require('node:crypto');
 const { PluginHost, PluginSecurityError } = require('../src/plugins/index.cjs');
 const { signManifest } = require('../src/plugins/manifest.cjs');
+
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
-const manifest = () => ({ id: 'org.example.weather', version: '1.0.0', entrypoint: 'dist/index.cjs', capabilities: ['network:https'], quotas: { cpuMs: 500, memoryMb: 64, wallTimeMs: 1500 } });
+const manifest = () => ({ id: 'org.example.weather', version: '1.0.0', entrypoint: 'dist/index.cjs', capabilities: ['network:https'], quotas: { cpuMs: 500, memoryMb: 64, wallTimeMs: 80 } });
 const executor = { isolationLevel: 'os', enforces: ['cpuMs', 'memoryMb', 'wallTimeMs'], async execute({ input }) { return { echo: input }; } };
-const host = (opts = {}) => new PluginHost({ trustedKeys: { release: publicKey }, grants: { 'org.example.weather': ['network:https'] }, executor, ...opts });
+const makeHost = (opts = {}) => new PluginHost({ trustedKeys: { release: publicKey }, grants: { 'org.example.weather': ['network:https'] }, executor, ...opts });
 const envelope = (m = manifest()) => ({ manifest: m, keyId: 'release', signature: signManifest(m, privateKey) });
 
-test('accepts trusted signed manifest and invokes through OS executor contract', async () => { const h = host(); h.install(envelope()); await expect(h.invoke('org.example.weather', { ok: true })).resolves.toEqual({ echo: { ok: true } }); });
-test('rejects tampered manifests and unknown signing keys', () => { const h = host(); const e = envelope(); e.manifest.entrypoint = 'evil.cjs'; expect(() => h.install(e)).toThrow(expect.objectContaining({ code: 'BAD_SIGNATURE' })); expect(() => h.install({ ...envelope(), keyId: 'unknown' })).toThrow(expect.objectContaining({ code: 'BAD_SIGNATURE' })); });
-test('rejects traversal, malformed capabilities and excessive quotas', () => { const h = host(); for (const patch of [{ entrypoint: '../escape.cjs' }, { capabilities: ['filesystem:*'] }, { quotas: { cpuMs: 999999, memoryMb: 64, wallTimeMs: 1500 } }]) expect(() => h.install(envelope({ ...manifest(), ...patch }))).toThrow(PluginSecurityError); });
-test('fails closed without OS isolation and quota enforcement', () => { expect(() => new PluginHost({ trustedKeys: {}, executor: { isolationLevel: 'vm', enforces: [] } })).toThrow(expect.objectContaining({ code: 'UNSAFE_EXECUTOR' })); });
-test('denies ungranted capabilities and applies revocation immediately', async () => { const h = host({ grants: { 'org.example.weather': [] } }); expect(() => h.install(envelope())).toThrow(expect.objectContaining({ code: 'CAPABILITY_DENIED' })); const allowed = host(); allowed.install(envelope()); allowed.revoke('org.example.weather', 'network:https'); await expect(allowed.invoke('org.example.weather', {})).rejects.toThrow(expect.objectContaining({ code: 'CAPABILITY_DENIED' })); });
-test('enforces input/output and concurrency quotas', async () => { const h = host({ limits: { maxInputBytes: 4, maxOutputBytes: 4, maxConcurrent: 1 } }); h.install(envelope()); await expect(h.invoke('org.example.weather', 'too long')).rejects.toThrow(expect.objectContaining({ code: 'INPUT_QUOTA' })); const slow = host({ executor: { ...executor, async execute() { await new Promise(r => setTimeout(r, 80)); return 'x'; } } }); slow.install(envelope()); const first = slow.invoke('org.example.weather', {}); slow.limits.maxConcurrent = 1; await expect(slow.invoke('org.example.weather', {})).rejects.toThrow(expect.objectContaining({ code: 'CONCURRENCY_QUOTA' })); await first; });
-test('rejects output that exceeds byte quota', async () => { const h = host({ limits: { maxOutputBytes: 2 } }); h.install(envelope()); await expect(h.invoke('org.example.weather', {})).rejects.toThrow(expect.objectContaining({ code: 'OUTPUT_QUOTA' })); });
-test('times out invocation and signals executor abort', async () => { let aborted = false; const h = host({ executor: { ...executor, execute({ signal }) { signal.addEventListener('abort', () => { aborted = true; }); return new Promise(() => {}); } } }); h.install(envelope()); await expect(h.invoke('org.example.weather', {})).rejects.toThrow(expect.objectContaining({ code: 'WALL_TIME_QUOTA' })); expect(aborted).toBe(true); });
+test('accepts a trusted Ed25519 manifest and invokes through the executor contract', async () => {
+  const host = makeHost(); host.install(envelope());
+  assert.deepEqual(await host.invoke('org.example.weather', { ok: true }), { echo: { ok: true } });
+});
+test('rejects tampered manifests and unknown signing keys', () => {
+  const host = makeHost(); const tampered = envelope(); tampered.manifest.entrypoint = 'evil.cjs';
+  assert.throws(() => host.install(tampered), { code: 'BAD_SIGNATURE' });
+  assert.throws(() => host.install({ ...envelope(), keyId: 'unknown' }), { code: 'BAD_SIGNATURE' });
+});
+test('rejects path traversal, malformed capabilities and excessive quotas', () => {
+  const host = makeHost();
+  for (const patch of [{ entrypoint: '../escape.cjs' }, { capabilities: ['filesystem:*'] }, { quotas: { cpuMs: 999999, memoryMb: 64, wallTimeMs: 80 } }]) {
+    assert.throws(() => host.install(envelope({ ...manifest(), ...patch })), PluginSecurityError);
+  }
+});
+test('fails closed without an OS isolation executor enforcing all resource quotas', () => {
+  assert.throws(() => new PluginHost({ trustedKeys: {}, executor: { isolationLevel: 'vm', enforces: [] } }), { code: 'UNSAFE_EXECUTOR' });
+});
+test('denies ungranted capabilities and applies revocation immediately', async () => {
+  assert.throws(() => makeHost({ grants: { 'org.example.weather': [] } }).install(envelope()), { code: 'CAPABILITY_DENIED' });
+  const host = makeHost(); host.install(envelope()); host.revoke('org.example.weather', 'network:https');
+  await assert.rejects(host.invoke('org.example.weather', {}), { code: 'CAPABILITY_DENIED' });
+});
+test('enforces input and output byte quotas', async () => {
+  const inputHost = makeHost({ limits: { maxInputBytes: 4 } }); inputHost.install(envelope());
+  await assert.rejects(inputHost.invoke('org.example.weather', 'too long'), { code: 'INPUT_QUOTA' });
+  const outputHost = makeHost({ limits: { maxOutputBytes: 2 } }); outputHost.install(envelope());
+  await assert.rejects(outputHost.invoke('org.example.weather', {}), { code: 'OUTPUT_QUOTA' });
+});
+test('keeps concurrency occupied until a timed-out executor actually exits', async () => {
+  let finish;
+  const host = makeHost({ limits: { maxConcurrent: 1 }, executor: { ...executor, execute: () => new Promise(resolve => { finish = resolve; }) } });
+  host.install(envelope()); const first = host.invoke('org.example.weather', {}); await Promise.resolve();
+  await assert.rejects(host.invoke('org.example.weather', {}), { code: 'CONCURRENCY_QUOTA' });
+  finish('done'); await first; assert.equal(host.active, 0);
+});
+test('signals abort at the wall-time deadline and retains the slot until executor exit', async () => {
+  let aborted = false; let finish;
+  const host = makeHost({ executor: { ...executor, execute({ signal }) {
+    signal.addEventListener('abort', () => { aborted = true; });
+    return new Promise(resolve => { finish = resolve; });
+  } } });
+  host.install(envelope());
+  await assert.rejects(host.invoke('org.example.weather', {}), { code: 'WALL_TIME_QUOTA' });
+  assert.equal(aborted, true); assert.equal(host.active, 1);
+  finish('terminated'); await new Promise(resolve => setImmediate(resolve)); assert.equal(host.active, 0);
+});
