@@ -35,6 +35,34 @@ test('context manager bounds a single oversized newest turn without splitting su
   assert.ok(result.messages.at(-1).content.startsWith('…'));
 });
 
+test('oversized newest input outranks stale short history', () => {
+  const manager = new ContextWindowManager({ maxTokens: 128, reserveTokens: 20, estimator: (s) => Array.from(String(s)).length });
+  const result = manager.fit({
+    turns: [
+      { id: 'stale', role: 'user', content: 'old context' },
+      { id: 'newest', role: 'user', content: 'N'.repeat(500) }
+    ]
+  });
+  assert.equal(result.truncated, true);
+  assert.ok(result.messages.at(-1).content.startsWith('…'));
+  assert.ok(!result.messages.some((message) => message.content === 'old context'));
+  assert.deepEqual(result.droppedTurnIds, ['stale']);
+  assert.ok(result.estimatedTokens <= result.budget);
+});
+
+test('context eviction drops a complete user-assistant turn group', () => {
+  const manager = new ContextWindowManager({ maxTokens: 128, reserveTokens: 60, estimator: (s) => String(s).length });
+  const result = manager.fit({
+    turns: [
+      { id: 'old-user', turnId: 'old-turn', role: 'user', content: 'old user message' },
+      { id: 'old-assistant', turnId: 'old-turn', role: 'assistant', content: 'old assistant reply' },
+      { id: 'new-user', turnId: 'new-turn', role: 'user', content: 'new user message' }
+    ]
+  });
+  assert.deepEqual(result.droppedTurnIds, ['old-turn']);
+  assert.deepEqual(result.messages.map((message) => message.content), ['new user message']);
+});
+
 test('protected context overflow fails closed', () => {
   const manager = new ContextWindowManager({ maxTokens: 128, reserveTokens: 10, estimator: (s) => String(s).length });
   assert.throws(() => manager.fit({ system: 's'.repeat(200) }), { code: 'CONTEXT_PROTECTED_OVERFLOW' });
@@ -162,11 +190,11 @@ test('engine prunes evicted turns from live in-memory history', async () => {
   const engine = new DialogueEngine({
     contextManager: new ContextWindowManager({ maxTokens: 128, reserveTokens: 60, estimator: (s) => String(s).length })
   });
-  await engine.respond({ user: 'first-user-turn-123456', generate: async () => 'first-assistant-turn-123456' });
-  const firstIds = engine.history.map((turn) => turn.id);
-  const second = await engine.respond({ user: 'second-user-turn-123456', generate: async () => 'second-assistant-turn-123456' });
-  assert.ok(second.context.droppedTurnIds.length > 0);
-  assert.ok(engine.history.every((turn) => !second.context.droppedTurnIds.includes(turn.id)));
+  const firstTurnId = 'first-logical-turn';
+  await engine.respond({ user: 'first-user-turn-123456', turnId: firstTurnId, generate: async () => 'first-assistant-turn-123456' });
+  const second = await engine.respond({ user: 'second-user-turn-123456', turnId: 'second-logical-turn', generate: async () => 'second-assistant-turn-123456' });
+  assert.ok(second.context.droppedTurnIds.includes(firstTurnId));
+  assert.ok(engine.history.every((turn) => turn.turnId !== firstTurnId));
 });
 
 test('engine records protected-context overflow as a failed turn', async () => {
