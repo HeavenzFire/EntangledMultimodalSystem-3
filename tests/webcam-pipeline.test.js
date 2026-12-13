@@ -123,3 +123,35 @@ test("camera switch stops the old stream before requesting the new one", async (
   await pipeline.stop();
   assert.equal(tracks[1].readyState, "ended");
 });
+
+test("video element construction failure still stops acquired camera tracks", async () => {
+  const base = harness();
+  const pipeline = new WebcamPipeline({
+    mediaDevices: base.pipeline.mediaDevices,
+    THREE: base.pipeline.THREE,
+    videoElementFactory: () => { throw new Error("DOM unavailable"); },
+  });
+  await assert.rejects(pipeline.start({ consentGranted: true }), /DOM unavailable/);
+  assert.equal(base.tracks[0].readyState, "ended");
+  assert.equal(pipeline.stream, null);
+});
+
+test("disposing while permission is pending cannot resurrect the pipeline", async () => {
+  let resolveCapture;
+  const base = harness();
+  const mediaDevices = {
+    enumerateDevices: base.pipeline.mediaDevices.enumerateDevices,
+    getUserMedia: () => new Promise((resolve) => { resolveCapture = resolve; }),
+  };
+  const pipeline = new WebcamPipeline({ mediaDevices, THREE: base.pipeline.THREE, videoElementFactory: () => base.video });
+  const starting = pipeline.start({ consentGranted: true });
+  await pipeline.dispose();
+  const track = {
+    kind: "video", readyState: "live", stop() { this.readyState = "ended"; },
+    addEventListener() {}, removeEventListener() {}, getSettings() { return {}; },
+  };
+  resolveCapture({ getTracks: () => [track], getVideoTracks: () => [track] });
+  await assert.rejects(starting, /disposed while permission was pending/);
+  assert.equal(track.readyState, "ended");
+  assert.equal(pipeline.state, WEBCAM_STATES.DISPOSED);
+});
