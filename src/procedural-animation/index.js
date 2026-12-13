@@ -143,7 +143,37 @@ class ProceduralAnimationController {
     this.rightPlant = new FootPlant();
     this.lastBalance = { x: 0, z: 0, appliedOffset: new THREE.Vector3(), supportMargin: 0 };
     for (const clip of clips) this.registerClip(clip);
+    this._validateConfig();
     this._validateRig();
+  }
+
+  _validateConfig() {
+    const positive = ['strideLength', 'cadence', 'hipWidth', 'gazeResponse'];
+    for (const key of positive) {
+      if (!Number.isFinite(this.config[key]) || this.config[key] <= 0) {
+        throw new RangeError(key + ' must be a finite positive number');
+      }
+    }
+    const nonNegative = ['footLift', 'footGroundOffset', 'maxPelvisShift', 'balanceGain'];
+    for (const key of nonNegative) {
+      if (!Number.isFinite(this.config[key]) || this.config[key] < 0) {
+        throw new RangeError(key + ' must be a finite non-negative number');
+      }
+    }
+    if (!Number.isFinite(this.config.stanceFraction) ||
+        this.config.stanceFraction <= 0 || this.config.stanceFraction >= 1) {
+      throw new RangeError('stanceFraction must be between 0 and 1');
+    }
+    if (!Number.isFinite(this.config.proceduralWeight) ||
+        this.config.proceduralWeight < 0 || this.config.proceduralWeight > 1) {
+      throw new RangeError('proceduralWeight must be between 0 and 1');
+    }
+    for (const key of ['gazeYawLimit', 'gazePitchLimit']) {
+      if (!Number.isFinite(this.config[key]) || this.config[key] < 0 || this.config[key] > Math.PI) {
+        throw new RangeError(key + ' must be between 0 and PI');
+      }
+    }
+    if (this.config.groundHeight !== undefined) finite(this.config.groundHeight, 'groundHeight');
   }
 
   _validateRig() {
