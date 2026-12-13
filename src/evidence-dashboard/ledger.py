@@ -1,5 +1,6 @@
 """Tamper-evident claimed-versus-measured evidence ledger; standard-library only."""
 from __future__ import annotations
+from contextlib import contextmanager
 from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
 from enum import Enum
@@ -68,7 +69,7 @@ class EvidenceLedger:
     def __init__(self, path):
         self.path = str(path)
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as db:
+        with self._session() as db:
             db.executescript("""
             PRAGMA journal_mode=WAL;
             CREATE TABLE IF NOT EXISTS components(component_id TEXT PRIMARY KEY,name TEXT NOT NULL,created_at TEXT NOT NULL);
@@ -109,6 +110,15 @@ class EvidenceLedger:
         with self._connect() as db:
             db.execute("INSERT INTO components VALUES(?,?,?) ON CONFLICT(component_id) DO UPDATE SET name=excluded.name",
                        (component_id, name, now))
+
+    @contextmanager
+    def _session(self):
+        """Close SQLite handles deterministically (required for Windows cleanup)."""
+        db = self._connect()
+        try:
+            yield db
+        finally:
+            db.close()
 
     def append(self, record: EvidenceRecord):
         record.validate()
