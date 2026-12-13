@@ -218,6 +218,8 @@ class ProceduralAnimationController {
     upper.quaternion.copy(upperBefore).slerp(solvedUpper, weight);
     lower.quaternion.copy(lowerBefore).slerp(solvedLower, weight);
     upper.updateMatrixWorld(true);
+    result.endPosition = footBone.getWorldPosition(new THREE.Vector3());
+    result.residual = result.endPosition.distanceTo(target);
     return { side, planted: plant.planted, target, ik: result };
   }
 
