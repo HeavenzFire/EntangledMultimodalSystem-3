@@ -280,16 +280,16 @@ class DialogueEngine {
       const userTurn = { id: turnId, role: 'user', content: user, timestamp: new Date().toISOString() };
       await this.ledger.append({ type: 'turn.user', turnId, speaker: 'user', content: user, metadata });
       this.history.push(userTurn);
-      const context = this.contextManager.fit({
-        system: this.systemPrompt,
-        persona: this.persona.instructions || '',
-        turns: this.history
-      });
-      if (context.droppedTurnIds.length) {
-        const dropped = new Set(context.droppedTurnIds);
-        this.history = this.history.filter((turn) => !dropped.has(turn.id));
-      }
       try {
+        const context = this.contextManager.fit({
+          system: this.systemPrompt,
+          persona: this.persona.instructions || '',
+          turns: this.history
+        });
+        if (context.droppedTurnIds.length) {
+          const dropped = new Set(context.droppedTurnIds);
+          this.history = this.history.filter((turn) => !dropped.has(turn.id));
+        }
         const output = await generate({ messages: context.messages, signal, turnId, context });
         if (signal.aborted) throw signal.reason || new DialogueError('Turn aborted', 'TURN_ABORTED');
         const text = typeof output === 'string' ? output : output?.content;
