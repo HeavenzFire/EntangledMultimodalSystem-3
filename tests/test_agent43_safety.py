@@ -22,7 +22,7 @@ def test_duplicate_rule_ids_rejected():
     with pytest.raises(ValueError): BoundaryPolicyEngine((r,r))
 
 def test_consent_scope_expiry_revoke():
-    reg=ConsentRegistry(); now=datetime(2026,12,13,tzinfo=timezone.utc)
+    reg=ConsentRegistry({"human"}); now=datetime(2026,12,13,tzinfo=timezone.utc)
     g=reg.grant(subject="human",capability="camera.read",resource="device-1",purpose="call",issuer="human",ttl_seconds=60,now=now)
     assert reg.permits(subject="human",capability="camera.read",resource="device-1",now=now)
     assert not reg.permits(subject="human",capability="camera.write",resource="device-1",now=now)
@@ -32,12 +32,12 @@ def test_consent_scope_expiry_revoke():
     assert not reg.permits(subject="human",capability="camera.read",resource="device-1",now=now+timedelta(seconds=2))
 
 def test_consent_rejects_naive_clock_and_zero_ttl():
-    reg=ConsentRegistry()
+    reg=ConsentRegistry({"i"})
     with pytest.raises(ValueError): reg.grant(subject="s",capability="c",purpose="p",issuer="i",ttl_seconds=1,now=datetime(2026,1,1))
     with pytest.raises(ValueError): reg.grant(subject="s",capability="c",purpose="p",issuer="i",ttl_seconds=0)
 
 def test_revocation_cannot_be_backdated():
-    reg=ConsentRegistry(); now=datetime(2026,12,13,tzinfo=timezone.utc)
+    reg=ConsentRegistry({"i"}); now=datetime(2026,12,13,tzinfo=timezone.utc)
     g=reg.grant(subject="s",capability="c",purpose="p",issuer="i",ttl_seconds=60,now=now)
     with pytest.raises(ValueError): reg.revoke(g.grant_id,now=now-timedelta(seconds=1))
 
@@ -76,7 +76,7 @@ def test_base64_injection_detected():
 def test_integrated_gate_requires_policy_consent_and_audit():
     now=datetime(2026,12,13,tzinfo=timezone.utc)
     p=BoundaryPolicyEngine((PolicyRule("read",frozenset({"file.read"}),Verdict.ALLOW),))
-    c,l=ConsentRegistry(),DecisionLedger(); gate=SafetyGate(p,c,l)
+    c,l=ConsentRegistry({"human"}),DecisionLedger(); gate=SafetyGate(p,c,l)
     ctx=PolicyContext("worker","file.read",resource="repo-a",authenticated=True,evidence_complete=True)
     assert not gate.authorize(ctx,now=now).authorized
     c.grant(subject="worker",capability="file.read",resource="repo-a",purpose="inspect",issuer="human",ttl_seconds=30,now=now)
@@ -85,7 +85,7 @@ def test_integrated_gate_requires_policy_consent_and_audit():
     assert [e.event_type for e in l.snapshot()]==["escalation","decision"] and l.verify()
 
 def test_gate_policy_deny_overrides_consent():
-    now=datetime(2026,12,13,tzinfo=timezone.utc); c,l=ConsentRegistry(),DecisionLedger()
+    now=datetime(2026,12,13,tzinfo=timezone.utc); c,l=ConsentRegistry({"human"}),DecisionLedger()
     c.grant(subject="worker",capability="production.deploy",purpose="test",issuer="human",ttl_seconds=60,now=now)
     result=SafetyGate(default_policy(),c,l).authorize(PolicyContext("worker","production.deploy"),now=now)
     assert not result.authorized and result.decision.verdict is Verdict.DENY
@@ -100,3 +100,9 @@ def test_gate_quarantines_and_audits_injection_signals():
     assert result.suspicious
     assert ledger.snapshot()[0].event_type == "injection_detected"
     assert ledger.verify()
+
+def test_consent_rejects_untrusted_issuer_and_default_registry_has_no_authority():
+    reg = ConsentRegistry()
+    with pytest.raises(PermissionError):
+        reg.grant(subject="s", capability="c", purpose="p", issuer="human",
+                  ttl_seconds=30)
