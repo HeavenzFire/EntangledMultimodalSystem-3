@@ -40,8 +40,10 @@ class ComfortLocomotion {
     const yawInput = applyDeadzone(Number(axes[2] || 0), this.deadzone);
     const keyX = keyboard ? Number(keyboard.x || 0) : 0;
     const keyZ = keyboard ? Number(keyboard.z || 0) : 0;
-    const x = clamp(horizontal + keyX, -1, 1);
-    const z = clamp(vertical + keyZ, -1, 1);
+    let x = clamp(horizontal + keyX, -1, 1);
+    let z = clamp(vertical + keyZ, -1, 1);
+    const inputMagnitude = Math.hypot(x, z);
+    if (inputMagnitude > 1) { x /= inputMagnitude; z /= inputMagnitude; }
 
     // Rig yaw defines the horizontal travel frame. Avoid passing a plain object
     // to Three.js getWorldDirection(), which requires a Vector3 implementation.
