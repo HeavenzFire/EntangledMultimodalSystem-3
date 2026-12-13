@@ -54,3 +54,12 @@ def test_peak_and_block_rms_ceilings():
 def test_invalid_voice_buffer_rejected():
     with pytest.raises(ValueError):
         AmbientAudioEngine().render(32, voice=[0.0])
+
+
+def test_rejects_nonfinite_voice_and_invalid_zone_geometry():
+    with pytest.raises(ValueError):
+        AmbientAudioEngine().render(2, voice=[0.0, float("nan")])
+    with pytest.raises(ValueError):
+        ReverbZone("bad-center", center=(0.0, float("inf")))
+    with pytest.raises(ValueError):
+        ReverbZone("bad-predelay", pre_delay_ms=900)
