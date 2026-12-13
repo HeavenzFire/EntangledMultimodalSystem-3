@@ -7,12 +7,13 @@ function applyDeadzone(value, deadzone) {
   return Math.sign(value) * ((magnitude - deadzone) / (1 - deadzone));
 }
 
-/** Comfort locomotion operates on a rig/group, not the tracked headset camera. */
+/** Moves the player rig, never the tracked headset camera. */
 class ComfortLocomotion {
   constructor({ rig, camera = null, guardian = null, moveSpeed = 1.4, deadzone = 0.16,
     maxDelta = 0.05, snapTurnRadians = Math.PI / 6, snapTurnCooldown = 0.28,
     vignette = true, onVignette = null } = {}) {
     if (!rig || !rig.position) throw new TypeError('A rig with a position is required');
+    if (!(deadzone >= 0 && deadzone < 1)) throw new TypeError('deadzone must be in [0, 1)');
     this.rig = rig;
     this.camera = camera;
     this.guardian = guardian;
@@ -42,20 +43,15 @@ class ComfortLocomotion {
     const x = clamp(horizontal + keyX, -1, 1);
     const z = clamp(vertical + keyZ, -1, 1);
 
-    let yaw = this.rig.rotation && Number.isFinite(this.rig.rotation.y) ? this.rig.rotation.y : 0;
-    if (this.camera && typeof this.camera.getWorldDirection === 'function') {
-      const direction = this.camera.getWorldDirection({ x: 0, y: 0, z: -1 });
-      yaw = Math.atan2(-direction.x, -direction.z);
-    }
+    // Rig yaw defines the horizontal travel frame. Avoid passing a plain object
+    // to Three.js getWorldDirection(), which requires a Vector3 implementation.
+    const yaw = this.rig.rotation && Number.isFinite(this.rig.rotation.y) ? this.rig.rotation.y : 0;
     const worldX = (x * Math.cos(yaw) - z * Math.sin(yaw)) * this.moveSpeed * dt;
     const worldZ = (x * Math.sin(yaw) + z * Math.cos(yaw)) * this.moveSpeed * dt;
     const before = { x: this.rig.position.x, z: this.rig.position.z };
     const candidate = { x: before.x + worldX, z: before.z + worldZ };
     let next = candidate;
-    if (this.guardian && this.guardian.available) {
-      const result = this.guardian.constrain(candidate);
-      next = result.position;
-    }
+    if (this.guardian && this.guardian.available) next = this.guardian.constrain(candidate).position;
     this.rig.position.x = next.x;
     this.rig.position.z = next.z;
 
