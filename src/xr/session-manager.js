@@ -44,6 +44,7 @@ class XRSessionManager {
   }
 
   async start({ mode = 'immersive-vr', sessionInit = {}, fallbackOnUnsupported = true } = {}) {
+    if (this.state === 'disposed') throw new Error('XR manager is disposed');
     if (this.session && this.state === 'active') return this.session;
     if (this.state === 'starting' || this.state === 'ending') {
       throw new Error(`XR lifecycle is busy (${this.state})`);
@@ -101,6 +102,13 @@ class XRSessionManager {
       this._emit('session-started', { mode, enabledFeatures: init.optionalFeatures });
       return session;
     } catch (error) {
+      if (generation !== this._generation) {
+        this._cleanupListeners();
+        if (session && typeof session.end === 'function') {
+          try { await session.end(); } catch (_) { /* preserve cancellation */ }
+        }
+        throw error;
+      }
       this._cleanupListeners();
       this.session = null;
       if (this.renderer && this.renderer.xr) this.renderer.xr.enabled = false;
