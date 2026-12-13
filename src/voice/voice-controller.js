@@ -60,7 +60,7 @@ class VoiceController {
   setPushToTalk(pressed) {
     this.pushToTalk = Boolean(pressed);
     if (!this.pushToTalk) {
-      this.vad.reset(); this.speechInput?.stop?.();
+      this.vad.reset(); Promise.resolve(this.speechInput?.stop?.()).catch(this.onError);
       if (this.state === STATES.LISTENING) this.machine.transition(STATES.READY);
       this.onSpeechEnd({ reason: "release" });
     }
@@ -70,21 +70,22 @@ class VoiceController {
     if (generation !== this.generation || !this.analyser || this.state === STATES.STOPPING) return;
     this.analyser.getFloatTimeDomainData(this.samples);
     const result = this.vad.measure(this.samples);
-    this.visemes.update(result.rms);
+    if (this.state !== STATES.SPEAKING) this.visemes.update(result.rms);
     this.onLevel({ rms: result.rms, active: result.active });
     const speaking = this.pushToTalk && (!this.vadEnabled || result.active);
     if (speaking && this.state === STATES.READY) {
       this.machine.transition(STATES.LISTENING); this.onSpeechStart({ source: "microphone", rms: result.rms });
       Promise.resolve(this.speechInput?.start({ onText: text => this.onTranscript(text), onPartial: text => this.onTranscript(text, { partial: true }) })).catch(this.onError);
     } else if (!speaking && this.state === STATES.LISTENING) {
-      this.machine.transition(STATES.READY); this.speechInput?.stop?.(); this.onSpeechEnd({ reason: "vad-or-ptt" });
+      this.machine.transition(STATES.READY); Promise.resolve(this.speechInput?.stop?.()).catch(this.onError); this.onSpeechEnd({ reason: "vad-or-ptt" });
     }
     this.raf = this.frameScheduler.requestAnimationFrame(() => this._tick(generation));
   }
   async speak(text, options = {}) {
     if (!this.speechOutput || typeof text !== "string" || !text.trim()) throw new Error("A local speech output adapter and non-empty text are required");
     if (!this.machine.is(STATES.READY, STATES.LISTENING)) throw new Error(`Cannot speak from ${this.state}`);
-    this.speechInput?.stop?.();
+    Promise.resolve(this.speechInput?.stop?.()).catch(this.onError);
+    this.onSpeechEnd({ reason: "playback" });
     this.machine.transition(STATES.SPEAKING);
     try { return await this.speechOutput.start(text, { ...options, onViseme: frame => this.visemes.onViseme(frame) }); }
     finally { if (this.state === STATES.SPEAKING) this.machine.transition(STATES.READY); }
@@ -97,7 +98,8 @@ class VoiceController {
     // Await its settlement so a late-granted stream is stopped before stop() reports success.
     if (this.pendingCapture) { try { await this.pendingCapture; } catch (_) {} this.pendingCapture = null; }
     this.pushToTalk = false;
-    this.speechInput?.stop?.(); this.speechOutput?.stop?.();
+    Promise.resolve(this.speechInput?.stop?.()).catch(this.onError);
+    Promise.resolve(this.speechOutput?.stop?.()).catch(this.onError);
     const tracks = this.stream?.getTracks?.() || [];
     await this._releaseResources();
     this.vad.reset(); this.visemes.reset();
