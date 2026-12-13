@@ -13,6 +13,8 @@ describe('HeavenzFire procedural world engine', () => {
     expect(worldFingerprint(first)).toBe(worldFingerprint(second));
     expect(replayWorld(first)).toEqual(first);
     expect(replayWorld(JSON.parse(JSON.stringify(first)))).toEqual(first);
+    const accelerated = generateWorld({ seed: 'cycle-replay', cycle: { dayLengthSeconds: 3600 } });
+    expect(replayWorld(accelerated)).toEqual(accelerated);
   });
 
   test('different seeds create variation while preserving world invariants', () => {
