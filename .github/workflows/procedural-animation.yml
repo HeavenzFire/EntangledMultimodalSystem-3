@@ -27,6 +27,8 @@ jobs:
         with:
           node-version: "20"
       - name: Install isolated runtime dependencies
-        run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund three@0.181.2 jest@29.7.0
+        run: |
+          npm install --prefix /tmp/agent46 --no-save --ignore-scripts --no-audit --no-fund three@0.181.2 jest@29.7.0
+          ln -s /tmp/agent46/node_modules "$GITHUB_WORKSPACE/node_modules"
       - name: Run Agent 46 tests
-        run: npx jest tests/procedural-animation.test.js --runInBand
+        run: ./node_modules/.bin/jest tests/procedural-animation.test.js --runInBand
