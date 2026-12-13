@@ -22,7 +22,7 @@ class VoiceController {
     this.onSpeechStart = onSpeechStart; this.onSpeechEnd = onSpeechEnd; this.onTranscript = onTranscript;
     this.speechInput = speechInput; this.speechOutput = speechOutput; this.onError = onError; this.onLevel = onLevel; this.frameScheduler = frameScheduler;
     this.machine = new VoiceStateMachine();
-    this.stream = null; this.context = null; this.source = null; this.analyser = null;
+    this.stream = null; this.pendingCapture = null; this.context = null; this.source = null; this.analyser = null;
     this.samples = null; this.raf = null; this.pushToTalk = false; this.vadEnabled = true;
     this.deviceId = null; this.generation = 0;
   }
@@ -35,7 +35,9 @@ class VoiceController {
     try {
       const audio = deviceId ? { deviceId: { exact: deviceId }, echoCancellation: true, noiseSuppression: true, autoGainControl: true } :
         { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-      this.stream = await this.mediaDevices.getUserMedia({ audio, video: false });
+      this.pendingCapture = this.mediaDevices.getUserMedia({ audio, video: false });
+      this.stream = await this.pendingCapture;
+      this.pendingCapture = null;
       if (generation !== this.generation) { this._stopTracks(); return; }
       this.deviceId = deviceId || null;
       this.context = new this.AudioContextCtor();
@@ -87,6 +89,9 @@ class VoiceController {
     if (this.state === STATES.IDLE) return { stopped: true, tracksStopped: true };
     ++this.generation;
     if (this.state !== STATES.STOPPING) this.machine.transition(STATES.STOPPING);
+    // getUserMedia cannot be aborted while the browser permission prompt is open.
+    // Await its settlement so a late-granted stream is stopped before stop() reports success.
+    if (this.pendingCapture) { try { await this.pendingCapture; } catch (_) {} this.pendingCapture = null; }
     this.pushToTalk = false;
     this.speechInput?.stop?.(); this.speechOutput?.stop?.();
     const tracks = this.stream?.getTracks?.() || [];
