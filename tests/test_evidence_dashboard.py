@@ -1,6 +1,6 @@
 """Evidence ledger tests included in the repository's standard pytest suite."""
 import sqlite3
-from typing import Any
+from typing import Any, Dict
 
 from src.evidence_dashboard.ledger import (
     EvidenceLedger,
@@ -10,7 +10,7 @@ from src.evidence_dashboard.ledger import (
 )
 
 def record(measured=10.0, **overrides):
-    fields: dict[str, Any] = dict(component_id="router", component_name="Router", metric="latency",
+    fields: Dict[str, Any] = dict(component_id="router", component_name="Router", metric="latency",
                   claimed=10.0, measured=measured, unit="ms", tolerance=0.5,
                   test_id="ci-test", environment="pytest", source="test-fixture",
                   raw={"samples": [9.9, 10.1]})
