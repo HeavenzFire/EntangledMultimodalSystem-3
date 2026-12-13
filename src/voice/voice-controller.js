@@ -59,7 +59,11 @@ class VoiceController {
   }
   setPushToTalk(pressed) {
     this.pushToTalk = Boolean(pressed);
-    if (!this.pushToTalk) { this.vad.reset(); this.speechInput?.stop?.(); this.onSpeechEnd({ reason: "release" }); }
+    if (!this.pushToTalk) {
+      this.vad.reset(); this.speechInput?.stop?.();
+      if (this.state === STATES.LISTENING) this.machine.transition(STATES.READY);
+      this.onSpeechEnd({ reason: "release" });
+    }
   }
   setVADEnabled(enabled) { this.vadEnabled = Boolean(enabled); this.vad.reset(); }
   _tick(generation) {
@@ -71,7 +75,7 @@ class VoiceController {
     const speaking = this.pushToTalk && (!this.vadEnabled || result.active);
     if (speaking && this.state === STATES.READY) {
       this.machine.transition(STATES.LISTENING); this.onSpeechStart({ source: "microphone", rms: result.rms });
-      this.speechInput?.start({ onText: text => this.onTranscript(text), onPartial: text => this.onTranscript(text, { partial: true }) });
+      Promise.resolve(this.speechInput?.start({ onText: text => this.onTranscript(text), onPartial: text => this.onTranscript(text, { partial: true }) })).catch(this.onError);
     } else if (!speaking && this.state === STATES.LISTENING) {
       this.machine.transition(STATES.READY); this.speechInput?.stop?.(); this.onSpeechEnd({ reason: "vad-or-ptt" });
     }
