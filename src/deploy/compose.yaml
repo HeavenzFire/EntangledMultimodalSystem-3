@@ -1,0 +1,33 @@
+services:
+  heavenzfire-core:
+    image: ${HF_CORE_IMAGE:?Set HF_CORE_IMAGE to a reviewed image}
+    container_name: heavenzfire-core
+    init: true
+    restart: unless-stopped
+    read_only: true
+    user: "${HF_CONTAINER_UID:-10001}:${HF_CONTAINER_GID:-10001}"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 4g
+    cpus: 2.0
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    environment:
+      HF_DEPLOYMENT_MODE: local
+      HF_TELEMETRY_ENABLED: "false"
+      HF_EGRESS_POLICY: deny
+    ports:
+      - "127.0.0.1:${HF_CORE_PORT:-18990}:8080"
+    volumes:
+      - ${HF_DATA_DIRECTORY:?Set HF_DATA_DIRECTORY to a local data directory}:/var/lib/heavenzfire
+    networks:
+      - isolated
+
+networks:
+  isolated:
+    name: heavenzfire-local-isolated
+    driver: bridge
+    internal: true
