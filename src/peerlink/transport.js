@@ -16,6 +16,7 @@ class PeerLinkTransport {
     if(this.closed) throw new Error('PeerLink is closed');
     if(!id||typeof id!=='string'||id.length>128) throw new TypeError('Invalid peer id');
     if(!/^[a-f0-9]{64}$/.test(pin||'')) throw new Error('A 64-character pinned peer fingerprint is required');
+    if(pin===this.identity.fingerprint) throw new Error('Peer identity must be distinct from local identity');
   }
   async createConnection(id,pin) {
     this.assertPeer(id,pin);
