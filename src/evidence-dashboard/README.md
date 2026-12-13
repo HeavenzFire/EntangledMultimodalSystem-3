@@ -1,10 +1,10 @@
 # Agent 29 — Evidence Dashboard
 
-Local-first, append-only claimed-versus-measured ledger and drill-down dashboard.
+Local-first, append-only claimed-versus-measured ledger and drill-down dashboard. Browser assets and this guide live here; the import-safe Python package is in src/evidence_dashboard/.
 
 ## Run
 
-From repository root, Python 3.10+ (standard library only):
+From repository root, Python 3.9+ (standard library only):
 
     python -m src.evidence_dashboard.server --db data/evidence.sqlite3
 
@@ -14,10 +14,10 @@ Open http://127.0.0.1:8765. The server refuses non-loopback bind addresses. The 
 
 Register the expected inventory before measurements arrive; registered components with no observations remain visible with an ABSTAIN/unknown latest status rather than disappearing from the dashboard:
 
-    ledger.register_component("scheduler", "Task Scheduler")
-
     from src.evidence_dashboard import EvidenceLedger, EvidenceRecord
+
     ledger = EvidenceLedger("data/evidence.sqlite3")
+    ledger.register_component("scheduler", "Task Scheduler")
     result = ledger.append(EvidenceRecord(
         component_id="peerlink-router", component_name="PeerLink Router",
         metric="p95_latency", claimed=120.0, measured=134.7, unit="ms",
