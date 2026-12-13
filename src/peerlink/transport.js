@@ -13,7 +13,7 @@ class PeerLinkTransport {
   async createConnection(id,pin) {
     this.assertPeer(id,pin); if(this.connections.has(id))throw new Error('Peer connection already exists');
     const pc=new this.RTCPeerConnectionImpl({iceServers:this.iceServers});
-    const entry={pc,expectedFingerprint:pin,secure:null,handshake:null,channel:null,ready:false}; this.connections.set(id,entry);
+    const entry={pc,expectedFingerprint:pin,secure:null,handshake:null,channel:null,ready:false,remoteDescriptionSet:false,pendingCandidates:[]}; this.connections.set(id,entry);
     pc.onicecandidate=e=>{if(e.candidate)Promise.resolve(this.signal.send(id,{type:'ice-candidate',candidate:e.candidate})).catch(err=>this.fail(id,err));};
     pc.onconnectionstatechange=()=>this.onState({peerId:id,state:pc.connectionState});
     pc.ondatachannel=e=>this.attachChannel(id,entry,e.channel); return entry;
@@ -24,7 +24,7 @@ class PeerLinkTransport {
     return {peerId:id,state:'signaling',fingerprint:pin};
   }
   async acceptOffer(id,pin,description) {
-    const e=await this.createConnection(id,pin); await e.pc.setRemoteDescription(description);
+    const e=await this.createConnection(id,pin); await e.pc.setRemoteDescription(description); e.remoteDescriptionSet=true; await this.flushCandidates(e);
     await e.pc.setLocalDescription(await e.pc.createAnswer()); await this.signal.send(id,{type:'answer',description:e.pc.localDescription});
     return {peerId:id,state:'answer-sent',fingerprint:pin};
   }
@@ -34,7 +34,7 @@ class PeerLinkTransport {
     else if(message.type==='ice-candidate')await e.pc.addIceCandidate(message.candidate);
     else throw new Error('Unsupported signaling message');
   }
-  attachChannel(id,e,ch) {
+  async flushCandidates(e) {\n    const queued=e.pendingCandidates.splice(0);\n    for(const candidate of queued) await e.pc.addIceCandidate(candidate);\n  }\n  attachChannel(id,e,ch) {
     e.channel=ch;
     ch.onopen=async()=>{try{e.handshake=await createHandshake(this.identity,this.crypto);ch.send(JSON.stringify({type:'peerlink-hello',hello:e.handshake.hello}));this.onState({peerId:id,state:'handshaking'});}catch(err){this.fail(id,err);}};
     ch.onmessage=ev=>{this.receive(id,e,ev.data).catch(err=>this.fail(id,err));};
