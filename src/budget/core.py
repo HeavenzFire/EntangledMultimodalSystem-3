@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import IntEnum
+from math import isfinite
 from threading import RLock
 from typing import Dict, Mapping, Optional
 
@@ -38,8 +39,8 @@ class AgentBudget:
     weight: float = 1.0
 
     def __post_init__(self) -> None:
-        if self.weight <= 0:
-            raise ValueError("weight must be positive")
+        if not isfinite(self.weight) or self.weight <= 0:
+            raise ValueError("weight must be finite and positive")
 
 
 class DegradationLevel(IntEnum):
@@ -92,6 +93,12 @@ class BudgetLedger:
         self._reservations: Dict[int, _Reservation] = {}
         self._next_id = 1
         self._lock = RLock()
+
+    @property
+    def agent_weights(self) -> Dict[str, float]:
+        """Return configured weights for FairShareAllocator scheduling epochs."""
+        with self._lock:
+            return {name: account.config.weight for name, account in self._accounts.items()}
 
     @staticmethod
     def _remaining(account: _Account) -> ResourceCost:
@@ -174,8 +181,9 @@ class FairShareAllocator:
         if capacity < 0 or any(value < 0 for value in demands.values()):
             raise ValueError("capacity and demands must be non-negative")
         weights = weights or {}
-        if any(weights.get(key, 1.0) <= 0 for key in demands):
-            raise ValueError("weights must be positive")
+        if any(not isfinite(weights.get(key, 1.0)) or weights.get(key, 1.0) <= 0
+               for key in demands):
+            raise ValueError("weights must be finite and positive")
         result = {key: 0 for key in demands}
         active = {key for key, value in demands.items() if value > 0}
         remaining = capacity
