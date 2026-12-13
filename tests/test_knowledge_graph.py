@@ -11,6 +11,8 @@ class KnowledgeGraphTests(unittest.TestCase):
         self.graph = KnowledgeGraph()
         self.graph.add_entity(Entity("hf:earth", "Earth", "planet", ("Terra",)))
         self.graph.add_entity(Entity("hf:gaia", "Gaia", "mythic_entity", ("Earth",)))
+        self.graph.add_entity(Entity("hf:solar-system", "Solar System", "system"))
+        self.graph.add_entity(Entity("hf:milky-way", "Milky Way", "galaxy"))
         self.source_a = Provenance("NASA fact sheet", "https://example.invalid/nasa", method="document")
         self.source_b = Provenance("Archive record", "archive:42", method="document")
 
