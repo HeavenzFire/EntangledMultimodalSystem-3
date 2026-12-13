@@ -10,6 +10,7 @@ from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta, timezone
 from enum import Enum, IntEnum
+from math import isfinite
 from threading import RLock
 from typing import Deque, Iterable, Mapping
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -47,8 +48,8 @@ class Notification:
         if not self.notification_id.strip() or not self.source.strip():
             raise ValueError("notification_id and source must be non-empty")
         _require_aware(self.created_at, "created_at")
-        if self.cost_units is not None and self.cost_units < 0:
-            raise ValueError("cost_units cannot be negative")
+        if self.cost_units is not None and (not isfinite(self.cost_units) or self.cost_units < 0):
+            raise ValueError("cost_units must be finite and non-negative")
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,12 +179,14 @@ class InterruptionLedger:
         daily_budget: float = 24.0,
         costs: Mapping[NotificationPriority, float] | None = None,
     ) -> None:
-        if daily_budget < 0:
-            raise ValueError("daily_budget cannot be negative")
+        if not isfinite(daily_budget) or daily_budget < 0:
+            raise ValueError("daily_budget must be finite and non-negative")
         self.daily_budget = float(daily_budget)
-        self.costs = dict(self.DEFAULT_COSTS if costs is None else costs)
-        if any(value < 0 for value in self.costs.values()):
-            raise ValueError("interruption costs cannot be negative")
+        self.costs = dict(self.DEFAULT_COSTS)
+        if costs is not None:
+            self.costs.update(costs)
+        if any(not isfinite(value) or value < 0 for value in self.costs.values()):
+            raise ValueError("interruption costs must be finite and non-negative")
         self._events: Deque[tuple[datetime, float]] = deque()
         self._spent = 0.0
         self._day = None
