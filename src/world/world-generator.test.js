@@ -36,9 +36,22 @@ describe('HeavenzFire procedural world engine', () => {
     }
   });
 
-  test('explicit weather is respected and invalid weather rejected', () => {
-    expect(generateWorld({ seed: 9, weather: 'storm' }).atmosphere.weather.type).toBe('storm');
+  test('explicit weather is respected and visibility derives from generated fog and cloud', () => {
+    const weather = generateWorld({ seed: 9, weather: 'storm' }).atmosphere.weather;
+    expect(weather.type).toBe('storm');
+    expect(weather.visibilityKm).toBe(Number((Math.max(0.15, 12 * (1 - weather.fogDensity) * (1 - weather.cloudCover * 0.28))).toFixed(3)));
     expect(() => generateWorld({ seed: 9, weather: 'volcanic-ash' })).toThrow(RangeError);
+  });
+
+  test('procedural shell openings remain dimensionally plausible', () => {
+    for (let i = 0; i < 64; i += 1) {
+      const { dimensions, shell } = generateWorld({ seed: 'shell-' + i }).environment;
+      expect(shell.wallThickness).toBeGreaterThan(0);
+      expect(shell.windows.length).toBeGreaterThanOrEqual(1);
+      expect(shell.portals.length).toBeGreaterThanOrEqual(1);
+      expect(shell.windows.every((window) => window.width > 0 && window.height > 0 && window.sillHeight < dimensions.height)).toBe(true);
+      expect(shell.portals.every((portal) => portal.height < dimensions.height)).toBe(true);
+    }
   });
 
   test('day/night state is periodic and distinguishes day, twilight and night', () => {
