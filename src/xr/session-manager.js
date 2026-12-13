@@ -1,8 +1,7 @@
 'use strict';
 
 /**
- * Owns the WebXR session lifecycle. Call start() directly from a user gesture
- * (for example, an "Enter VR" button); browsers may reject deferred requests.
+ * Owns the WebXR session lifecycle. Call start() directly from a user gesture.
  */
 class XRSessionManager {
   constructor({ navigatorRef = globalThis.navigator, renderer = null, onEvent = null,
@@ -64,15 +63,15 @@ class XRSessionManager {
       return null;
     }
 
+    let session = null;
     try {
       const requested = Array.isArray(sessionInit.optionalFeatures)
-        ? sessionInit.optionalFeatures
-        : this.optionalFeatures;
+        ? sessionInit.optionalFeatures : this.optionalFeatures;
       const init = {
         ...sessionInit,
         optionalFeatures: [...new Set(requested.filter((feature) => this.optionalFeatures.includes(feature)))],
       };
-      const session = await this.navigator.xr.requestSession(mode, init);
+      session = await this.navigator.xr.requestSession(mode, init);
       if (generation !== this._generation) {
         await session.end();
         throw new Error('XR start superseded');
@@ -96,9 +95,7 @@ class XRSessionManager {
           }
           if (lastError) this._emit('reference-space-warning', { error: lastError });
         }
-        if (typeof this.renderer.xr.setSession === 'function') {
-          await this.renderer.xr.setSession(session);
-        }
+        if (typeof this.renderer.xr.setSession === 'function') await this.renderer.xr.setSession(session);
       }
       this.state = 'active';
       this._emit('session-started', { mode, enabledFeatures: init.optionalFeatures });
@@ -106,6 +103,10 @@ class XRSessionManager {
     } catch (error) {
       this._cleanupListeners();
       this.session = null;
+      if (this.renderer && this.renderer.xr) this.renderer.xr.enabled = false;
+      if (session && typeof session.end === 'function') {
+        try { await session.end(); } catch (_) { /* preserve the original startup error */ }
+      }
       this.state = 'error';
       this._emit('session-error', { mode, error });
       if (fallbackOnUnsupported && this.fallback && typeof this.fallback.activate === 'function') {
@@ -127,7 +128,8 @@ class XRSessionManager {
   }
 
   _handleEnded(reason) {
-    if (this._ending) return;
+    // The native end event and end()'s finally block can both reach this path.
+    if (this._ending || (!this.session && this.state === 'idle')) return;
     this._ending = true;
     this._cleanupListeners();
     this.session = null;
