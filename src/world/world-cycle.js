@@ -52,6 +52,7 @@ function advanceWorldTime(currentSeconds, deltaSeconds, options = {}) {
     throw new TypeError('currentSeconds and deltaSeconds must be finite');
   }
   const dayLength = options.dayLengthSeconds === undefined ? DAY_SECONDS : options.dayLengthSeconds;
+  if (!Number.isFinite(dayLength) || dayLength <= 0) throw new RangeError('dayLengthSeconds must be > 0');
   return ((currentSeconds + deltaSeconds) % dayLength + dayLength) % dayLength;
 }
 
