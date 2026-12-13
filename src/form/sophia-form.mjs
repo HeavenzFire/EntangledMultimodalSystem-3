@@ -155,10 +155,10 @@ export function createSophiaForm({ THREE, parent = null, profile = SOPHIA_PROFIL
   const links = { head: anchors.head, neck: anchors.neck, rightUpperArm: anchors.rightUpperArm, pelvis: anchors.pelvis };
   const attached = [];
   for (const [key, object] of Object.entries({ head: hair, neck: jewelry, rightUpperArm: tattoo })) {
-    if (links[key]) { links[key].add(object); root.remove(object); attached.push(key); }
+    if (links[key]) { links[key].attach(object); attached.push(key); }
   }
   if (links.pelvis) {
-    links.pelvis.add(gown.mesh, lining.mesh); root.remove(gown.mesh); root.remove(lining.mesh); attached.push("pelvis");
+    links.pelvis.attach(gown.mesh); links.pelvis.attach(lining.mesh); attached.push("pelvis");
   }
   const ownedNodes = [hair, jewelry, tattoo, gown.mesh, lining.mesh];
   const physics = { time: 0, velocity: 0, offset: 0 };
