@@ -107,7 +107,7 @@ class EvidenceLedger:
         if not isinstance(name, str) or not name.strip():
             raise ValueError("component name must be non-empty")
         now = datetime.now(timezone.utc).isoformat()
-        with self._connect() as db:
+        with self._session() as db:
             db.execute("INSERT INTO components VALUES(?,?,?) ON CONFLICT(component_id) DO UPDATE SET name=excluded.name",
                        (component_id, name, now))
 
@@ -126,7 +126,7 @@ class EvidenceLedger:
         encoded=canonical(payload)
         verdict,delta,rationale=evaluate(record)
         now=datetime.now(timezone.utc).isoformat()
-        with self._connect() as db:
+        with self._session() as db:
             db.execute("INSERT INTO components VALUES(?,?,?) ON CONFLICT(component_id) DO UPDATE SET name=excluded.name",
                        (record.component_id,record.component_name,now))
             row=db.execute("SELECT event_hash FROM evidence ORDER BY evidence_id DESC LIMIT 1").fetchone()
@@ -141,7 +141,7 @@ class EvidenceLedger:
         return self.get_evidence(evidence_id)
 
     def get_evidence(self,evidence_id):
-        with self._connect() as db:
+        with self._session() as db:
             row=db.execute("""SELECT e.*,v.verdict,v.discrepancy,v.rationale,v.created_at AS verdict_at
                 FROM evidence e JOIN verdicts v USING(evidence_id) WHERE e.evidence_id=?""",(evidence_id,)).fetchone()
         if not row: raise KeyError(evidence_id)
@@ -155,14 +155,14 @@ class EvidenceLedger:
         args=[]
         if component_id: query+=" WHERE e.component_id=?"; args.append(component_id)
         query+=" ORDER BY e.evidence_id DESC LIMIT ?"; args.append(limit)
-        with self._connect() as db: rows=db.execute(query,args).fetchall()
+        with self._session() as db: rows=db.execute(query,args).fetchall()
         result=[]
         for row in rows:
             item=dict(row); item["payload"]=json.loads(item.pop("payload_json")); result.append(item)
         return result
 
     def components(self):
-        with self._connect() as db:
+        with self._session() as db:
             rows=db.execute("""SELECT c.component_id,c.name,COUNT(e.evidence_id) observations,
                 SUM(v.verdict='PASS') passes,SUM(v.verdict='FAIL') failures,SUM(v.verdict='ABSTAIN') abstentions,
                 (SELECT v2.verdict FROM evidence e2 JOIN verdicts v2 USING(evidence_id)
@@ -175,7 +175,7 @@ class EvidenceLedger:
         return self.list_evidence(component_id,limit)
 
     def verify_chain(self):
-        with self._connect() as db: rows=db.execute("SELECT * FROM evidence ORDER BY evidence_id").fetchall()
+        with self._session() as db: rows=db.execute("SELECT * FROM evidence ORDER BY evidence_id").fetchall()
         previous="GENESIS"
         for row in rows:
             payload_hash=hashlib.sha256(row["payload_json"].encode()).hexdigest()
