@@ -187,6 +187,7 @@ class AmbientAudioEngine:
                 output.append(sample)
             else:
                 side = 0.985 * sample + 0.015 * self._rng.uniform(-abs(sample), abs(sample))
+                side = max(-peak_limit, min(peak_limit, side))
                 output.extend((sample, side))
             self._samples += 1
 
