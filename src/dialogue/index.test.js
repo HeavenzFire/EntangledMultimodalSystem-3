@@ -122,6 +122,32 @@ test('engine records user, assistant and interrupted turns without accepting sta
   assert.equal(ledger.snapshot().at(-1).type, 'turn.interrupted');
 });
 
+test('engine barge-in records interruption and admits the newer user turn', async () => {
+  const ledger = new TranscriptLedger();
+  const engine = new DialogueEngine({ ledger });
+  let started;
+  const startedSignal = new Promise((resolve) => { started = resolve; });
+  const first = engine.respond({
+    user: 'old request',
+    generate: ({ signal }) => new Promise((resolve, reject) => {
+      started();
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    })
+  });
+  await startedSignal;
+  const second = engine.respond({
+    user: 'new request',
+    mode: 'interrupt',
+    generate: async () => 'new response'
+  });
+  await assert.rejects(first);
+  const result = await second;
+  assert.equal(result.output, 'new response');
+  assert.deepEqual(ledger.snapshot().map((entry) => entry.type), [
+    'turn.user', 'turn.interrupted', 'turn.user', 'turn.assistant'
+  ]);
+});
+
 test('engine rejects persona drift before committing assistant transcript', async () => {
   const ledger = new TranscriptLedger();
   const engine = new DialogueEngine({
