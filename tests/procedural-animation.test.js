@@ -65,5 +65,10 @@ describe('procedural animation mathematics', () => {
     const b = controller.update(1 / 60, { speed: 1 });
     expect(b.phase).toBeGreaterThan(a.phase);
     expect(() => controller.update(0.5)).toThrow(/dt/);
+    controller.update(1 / 60, { speed: 0 });
+    const settled = controller.phase;
+    controller.update(1 / 60, { speed: 0 });
+    expect(controller.phase).toBe(settled);
+    expect(settled).toBeLessThan(0.2);
   });
 });
