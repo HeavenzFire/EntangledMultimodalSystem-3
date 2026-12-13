@@ -22,7 +22,8 @@ $normalizedAllowed = @($AllowedHost | ForEach-Object { $_.Trim().ToLowerInvarian
 if ($normalizedAllowed -notcontains $Endpoint.DnsSafeHost.ToLowerInvariant()) {
     throw "Endpoint host '$($Endpoint.DnsSafeHost)' is not in the explicit allowlist."
 }
-if ([System.Net.IPAddress]::TryParse($Endpoint.DnsSafeHost, [ref]([System.Net.IPAddress]$null))) {
+$parsedIp = $null
+if ([System.Net.IPAddress]::TryParse($Endpoint.DnsSafeHost, [ref]$parsedIp)) {
     throw 'Use a DNS hostname in the allowlist, not a raw IP address.'
 }
 
