@@ -12,6 +12,7 @@ describe('HeavenzFire procedural world engine', () => {
     const second = generateWorld(config);
     expect(worldFingerprint(first)).toBe(worldFingerprint(second));
     expect(replayWorld(first)).toEqual(first);
+    expect(replayWorld(JSON.parse(JSON.stringify(first)))).toEqual(first);
   });
 
   test('different seeds create variation while preserving world invariants', () => {
@@ -64,6 +65,7 @@ describe('HeavenzFire procedural world engine', () => {
   test('world clock wraps correctly and supports accelerated cycles', () => {
     expect(advanceWorldTime(23, 5, { dayLengthSeconds: 24 })).toBe(4);
     expect(advanceWorldTime(3, -5, { dayLengthSeconds: 24 })).toBe(22);
+    expect(() => advanceWorldTime(3, 5, { dayLengthSeconds: 0 })).toThrow(RangeError);
   });
 
   test('random source is stable and validates its bounds', () => {
