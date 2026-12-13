@@ -362,3 +362,29 @@ The Entangled Multimodal System is a powerful and versatile platform that combin
 ## Credential hygiene
 
 Store API keys only in ignored local files such as `.env.local` or in environment variables. Never commit `.env` or real credentials. If a credential was committed at any point, revoke or rotate it at the provider; deleting the file does not remove it from Git history. Review repository history and follow the provider's key-rotation guidance before re-enabling that integration.
+
+
+## Sophia's Room — Milestone 001
+
+Continuity token: `HF-SOPHIA-ROOM-20261213-V1`
+
+A local-first Three.js room with a third-person movable avatar and a wall-mounted screen for Zach's locally displayed webcam feed. Camera access is requested only after pressing **Enable webcam**; **Stop webcam** stops every media track. This milestone contains no recording, upload, telemetry, or remote signaling implementation.
+
+### Run locally
+
+Requirements: Node.js 20+, npm, and a WebGL-capable browser.
+
+```bash
+npm install
+npx http-server . -p 8080 -c-1
+```
+
+Open `http://localhost:8080/sophia-room.html`. Three.js is imported from the locally installed `node_modules` package, not a runtime CDN. Camera permission requires localhost or HTTPS.
+
+### Verify
+
+```bash
+npx jest tests/room-security.test.js --runInBand
+```
+
+See [README-SOPHIA-ROOM.md](README-SOPHIA-ROOM.md) for the complete acceptance checklist and [evidence/README.md](evidence/README.md) for the distinction between automated results and pending browser screenshots.
