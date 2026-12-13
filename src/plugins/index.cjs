@@ -30,8 +30,8 @@ class PluginHost {
     authorizeCapabilities(manifest.capabilities, this.grants[manifest.id] || []);
     const digest = createHash('sha256').update(canonicalizeManifest(manifest)).digest('hex');
     this.plugins.set(manifest.id, Object.freeze({ manifest: structuredClone(manifest), digest, policy }));
-    this.audit({ event: 'plugin.installed', pluginId: manifest.id, digest });
-    return { id: manifest.id, digest };
+    this.audit({ event: 'plugin.installed', pluginId: manifest.id, digest, artifactSha256: manifest.artifactSha256 });
+    return { id: manifest.id, digest, artifactSha256: manifest.artifactSha256 };
   }
 
   async invoke(pluginId, input) {
@@ -46,8 +46,8 @@ class PluginHost {
     let rejectTimeout;
     const timeout = new Promise((_, reject) => { rejectTimeout = reject; });
     const execution = Promise.resolve().then(() => this.executor.execute({
-      pluginId, entrypoint: record.manifest.entrypoint, input,
-      capabilities: [...record.manifest.capabilities], quotas: { ...record.policy }, signal: controller.signal
+      pluginId, entrypoint: record.manifest.entrypoint, artifactSha256: record.manifest.artifactSha256,
+      input, capabilities: [...record.manifest.capabilities], quotas: { ...record.policy }, signal: controller.signal
     }));
     // Keep the concurrency slot occupied until the executor confirms termination,
     // even if the caller has already received a timeout error.
