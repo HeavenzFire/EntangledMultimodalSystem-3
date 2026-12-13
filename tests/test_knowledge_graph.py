@@ -23,9 +23,9 @@ class KnowledgeGraphTests(unittest.TestCase):
         self.assertEqual(result.candidates, ("hf:earth", "hf:gaia"))
 
     def test_provenance_and_conflicting_claims_are_retained(self):
-        a = self.graph.assert_fact("hf:earth", "located_in", "entity:solar-system",
+        a = self.graph.assert_fact("hf:earth", "located_in", "entity:hf:solar-system",
                                    self.source_a, confidence=0.95)
-        b = self.graph.assert_fact("hf:earth", "located_in", "entity:milky-way",
+        b = self.graph.assert_fact("hf:earth", "located_in", "entity:hf:milky-way",
                                    self.source_b, confidence=0.8)
         self.assertEqual(len(self.graph.assertions), 2)
         self.assertEqual(self.graph.contradictions()[0]["kind"], "competing_values")
