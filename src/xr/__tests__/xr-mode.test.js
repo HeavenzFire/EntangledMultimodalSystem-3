@@ -58,6 +58,18 @@ describe('XR mode safety and lifecycle', () => {
     expect(applyDeadzone(0.1, 0.16)).toBe(0);
   });
 
+  test('locomotion fails closed when the guardian cannot find a safe inset', () => {
+    const rig = { position: { x: 0, z: 0 }, rotation: { y: 0 } };
+    const guardian = new GuardianBoundary({ margin: 3 });
+    guardian.updateFromReferenceSpace({ boundsGeometry: [
+      { x: -1, z: -1 }, { x: 1, z: -1 }, { x: 1, z: 1 }, { x: -1, z: 1 },
+    ] });
+    const locomotion = new ComfortLocomotion({ rig, guardian, moveSpeed: 2 });
+    const result = locomotion.update({ deltaSeconds: 0.05, axes: [0, -1, 0] });
+    expect(result.moved).toBe(false);
+    expect(rig.position).toEqual({ x: 0, z: 0 });
+  });
+
   test('diagonal locomotion does not exceed the configured speed budget', () => {
     const rig = { position: { x: 0, z: 0 }, rotation: { y: 0 } };
     const locomotion = new ComfortLocomotion({ rig, moveSpeed: 2, vignette: false });
