@@ -49,8 +49,8 @@ describe('HudController', () => {
 
   test('sanitizes control characters and caps metric rows', () => {
     const hud = new HudController({ clock: () => 1 });
-    const metrics = Array.from({ length: 9 }, (_, i) => ({ label: `M${i}`, value: `V${i}\\n` }));
-    hud.update('unified-field', { headline: 'Fabric\\u0000ready', metrics });
+    const metrics = Array.from({ length: 9 }, (_, i) => ({ label: `M${i}`, value: `V${i}\n` }));
+    hud.update('unified-field', { headline: 'Fabric\u0000ready', metrics });
     const panel = hud.snapshot().panels.find(p => p.id === 'unified-field');
     expect(panel.headline).toBe('Fabric ready');
     expect(panel.metrics).toHaveLength(5);
