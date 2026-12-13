@@ -134,7 +134,7 @@ test('engine rejects persona drift before committing assistant transcript', asyn
 
 test('engine prunes evicted turns from live in-memory history', async () => {
   const engine = new DialogueEngine({
-    contextManager: new ContextWindowManager({ maxTokens: 100, reserveTokens: 30, estimator: (s) => String(s).length })
+    contextManager: new ContextWindowManager({ maxTokens: 128, reserveTokens: 60, estimator: (s) => String(s).length })
   });
   await engine.respond({ user: 'first-user-turn-123456', generate: async () => 'first-assistant-turn-123456' });
   const firstIds = engine.history.map((turn) => turn.id);
