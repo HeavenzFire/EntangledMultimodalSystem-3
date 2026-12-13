@@ -285,6 +285,10 @@ class DialogueEngine {
         persona: this.persona.instructions || '',
         turns: this.history
       });
+      if (context.droppedTurnIds.length) {
+        const dropped = new Set(context.droppedTurnIds);
+        this.history = this.history.filter((turn) => !dropped.has(turn.id));
+      }
       try {
         const output = await generate({ messages: context.messages, signal, turnId, context });
         if (signal.aborted) throw signal.reason || new DialogueError('Turn aborted', 'TURN_ABORTED');
