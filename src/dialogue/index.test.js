@@ -169,6 +169,17 @@ test('engine prunes evicted turns from live in-memory history', async () => {
   assert.ok(engine.history.every((turn) => !second.context.droppedTurnIds.includes(turn.id)));
 });
 
+test('engine records protected-context overflow as a failed turn', async () => {
+  const ledger = new TranscriptLedger();
+  const engine = new DialogueEngine({
+    ledger,
+    systemPrompt: 's'.repeat(500),
+    contextManager: new ContextWindowManager({ maxTokens: 128, reserveTokens: 16, estimator: (s) => String(s).length })
+  });
+  await assert.rejects(engine.respond({ user: 'hello', generate: async () => 'unreachable' }), { code: 'CONTEXT_PROTECTED_OVERFLOW' });
+  assert.deepEqual(ledger.snapshot().map((entry) => entry.type), ['turn.user', 'turn.failed']);
+});
+
 test('engine invokes generator with bounded context and abort signal', async () => {
   const engine = new DialogueEngine({
     systemPrompt: 'Be accurate.',
