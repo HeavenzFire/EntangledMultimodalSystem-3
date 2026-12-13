@@ -18,6 +18,8 @@ class XRInputTracker {
     this.sources = new Map();
     this.session = null;
     this._handlers = null;
+    this._sourceIds = new WeakMap();
+    this._nextSourceId = 1;
   }
 
   attach(session) {
@@ -45,9 +47,8 @@ class XRInputTracker {
   }
 
   _key(source) {
-    return source.handedness && source.handedness !== 'none'
-      ? `${source.handedness}:${source.targetRayMode || 'unknown'}`
-      : `source:${this.sources.size}`;
+    if (!this._sourceIds.has(source)) this._sourceIds.set(source, this._nextSourceId++);
+    return `input:${this._sourceIds.get(source)}`;
   }
 
   _add(source) {
