@@ -11,13 +11,13 @@ function validatePolicy(manifest, limits) {
   const q = manifest.quotas || {}; const policy = {};
   for (const key of ['cpuMs', 'memoryMb', 'wallTimeMs']) {
     const ceiling = limits[key === 'cpuMs' ? 'maxCpuMs' : key === 'memoryMb' ? 'maxMemoryMb' : 'maxWallTimeMs'];
-    if (!Number.isSafeInteger(q[key]) || q[key] < 1 || q[key] > ceiling) throw new PluginSecurityError('BAD_QUOTA', \`Invalid or excessive \${key} quota.\`);
+    if (!Number.isSafeInteger(q[key]) || q[key] < 1 || q[key] > ceiling) throw new PluginSecurityError('BAD_QUOTA', 'Invalid or excessive ' + key + ' quota.');
     policy[key] = q[key];
   }
   return Object.freeze(policy);
 }
 function authorizeCapabilities(requested, granted) {
   const set = new Set(granted); const denied = requested.filter(c => !set.has(c));
-  if (denied.length) throw new PluginSecurityError('CAPABILITY_DENIED', \`Unapproved capabilities: \${denied.join(', ')}\`);
+  if (denied.length) throw new PluginSecurityError('CAPABILITY_DENIED', 'Unapproved capabilities: ' + denied.join(', '));
 }
 module.exports = { validatePolicy, authorizeCapabilities };
