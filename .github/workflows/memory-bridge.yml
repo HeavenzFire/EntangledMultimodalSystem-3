@@ -1,0 +1,18 @@
+name: Memory Bridge Verification
+on:
+  push:
+    branches: [feat/agent-6-memory-bridge]
+  pull_request:
+    paths:
+      - "src/memory/**"
+      - "test/memory/**"
+      - ".github/workflows/memory-bridge.yml"
+jobs:
+  memory-bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test test/memory/memory-ledger.test.js
