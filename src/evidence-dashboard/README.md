@@ -12,7 +12,10 @@ Open http://127.0.0.1:8765. The server refuses non-loopback bind addresses. The 
 
 ## Record evidence
 
-    from src.evidence-dashboard import EvidenceLedger, EvidenceRecord
+    import importlib
+    ledger_api = importlib.import_module("src.evidence-dashboard.ledger")
+    EvidenceLedger = ledger_api.EvidenceLedger
+    EvidenceRecord = ledger_api.EvidenceRecord
     ledger = EvidenceLedger("data/evidence.sqlite3")
     result = ledger.append(EvidenceRecord(
         component_id="peerlink-router", component_name="PeerLink Router",
