@@ -10,8 +10,9 @@ describe('XR mode safety and lifecycle', () => {
     expect(manager.state).toBe('fallback');
   });
 
-  test('requests optional features only from the configured allowlist', async () => {
+  test('requests optional features only from the configured allowlist and ends once', async () => {
     const listeners = new Map();
+    const events = [];
     const session = {
       addEventListener: (name, fn) => listeners.set(name, fn),
       removeEventListener: (name) => listeners.delete(name),
@@ -23,11 +24,13 @@ describe('XR mode safety and lifecycle', () => {
       navigatorRef: { xr: { isSessionSupported: async () => true,
         requestSession: async (_mode, options) => { init = options; return session; } } },
       optionalFeatures: ['hand-tracking'],
+      onEvent: (event) => events.push(event),
     });
     await manager.start({ sessionInit: { optionalFeatures: ['hand-tracking', 'unlisted-feature'] } });
     expect(init.optionalFeatures).toEqual(['hand-tracking']);
     await manager.end();
     expect(manager.state).toBe('idle');
+    expect(events.filter((event) => event.type === 'session-ended')).toHaveLength(1);
   });
 
   test('guardian detects edge proximity and constrains a rig position', () => {
@@ -55,18 +58,19 @@ describe('XR mode safety and lifecycle', () => {
     expect(applyDeadzone(0.1, 0.16)).toBe(0);
   });
 
-  test('input tracker emits normalized controller actions and detaches listeners', () => {
+  test('input tracker keeps two same-handed sources distinct and removes listeners', () => {
     const events = [];
     const listeners = new Map();
-    const source = { handedness: 'left', targetRayMode: 'tracked-pointer', profiles: ['test-profile'],
-      gamepad: { axes: [0.2, -0.5], buttons: [{ value: 1, pressed: true, touched: true }] } };
-    const session = { inputSources: [source],
+    const makeSource = () => ({ handedness: 'left', targetRayMode: 'tracked-pointer',
+      profiles: ['test-profile'], gamepad: { axes: [0.2, -0.5], buttons: [] } });
+    const sourceA = makeSource(), sourceB = makeSource();
+    const session = { inputSources: [sourceA, sourceB],
       addEventListener: (name, fn) => listeners.set(name, fn),
       removeEventListener: (name) => listeners.delete(name) };
     const tracker = new XRInputTracker({ onEvent: (event) => events.push(event) });
     tracker.attach(session);
-    expect(tracker.sample(null, null)[0].axes).toEqual([0.2, -0.5]);
-    listeners.get('select')({ inputSource: source });
+    expect(tracker.sample(null, null)).toHaveLength(2);
+    listeners.get('select')({ inputSource: sourceA });
     expect(events.some((event) => event.type === 'select')).toBe(true);
     tracker.detach();
     expect(listeners.size).toBe(0);
