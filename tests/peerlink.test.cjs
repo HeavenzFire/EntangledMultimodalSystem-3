@@ -75,3 +75,23 @@ test('plaintext application frames are rejected before secure handshake',async()
   await assert.rejects(()=>transport.send('peer-c',{body:'no'}),/not securely connected/);
   transport.close();
 });
+
+test('concurrent sends preserve sequence order on the data channel',async()=>{
+  class FakePeerConnection { close(){} }
+  const transport=new PeerLinkTransport({
+    identity:{fingerprint:'a'.repeat(64),privateKey:{}},
+    signal:{send:async()=>{}},
+    RTCPeerConnectionImpl:FakePeerConnection
+  });
+  const entry=await transport.createConnection('peer-d','d'.repeat(64));
+  const sent=[];
+  entry.ready=true;
+  entry.channel={readyState:'open',send:frame=>sent.push(JSON.parse(frame).order)};
+  entry.secure={encrypt:async value=>{
+    await new Promise(resolve=>setTimeout(resolve,value.order===1?10:0));
+    return {order:value.order};
+  }};
+  await Promise.all([transport.send('peer-d',{order:1}),transport.send('peer-d',{order:2})]);
+  assert.deepEqual(sent,[1,2]);
+  transport.close();
+});
