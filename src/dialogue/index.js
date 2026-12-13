@@ -63,6 +63,9 @@ class ContextWindowManager {
 
     // Never prefer stale history over an oversized newest user turn.
     if (newestGroup && groupCost(newestGroup) > available) {
+      if (newestGroup.items.length > 1) {
+        throw new DialogueError('Newest multi-message turn group exceeds the context budget', 'CONTEXT_GROUP_OVERFLOW', { turnId: newestGroup.id, budget, fixedCost });
+      }
       const newest = newestGroup.items[newestGroup.items.length - 1];
       const message = { ...newest.message };
       const remaining = available - 4 - this.estimator(message.role);
