@@ -90,10 +90,16 @@ class PeerLinkTransport {
     if(!e.secure||!e.ready) throw new Error('Application data received before authenticated encryption');
     this.onMessage({peerId:id,value:await e.secure.decrypt(packet)});
   }
-  async send(id,value) {
+  send(id,value) {
     const e=this.connections.get(id);
-    if(!e?.ready||e.channel?.readyState!=='open') throw new Error('Peer is not securely connected');
-    e.channel.send(JSON.stringify(await e.secure.encrypt(value)));
+    if(!e?.ready||e.channel?.readyState!=='open') return Promise.reject(new Error('Peer is not securely connected'));
+    const task=e.sendQueue.then(async()=>{
+      const frame=await e.secure.encrypt(value);
+      if(e.channel?.readyState!=='open') throw new Error('Peer data channel closed during send');
+      e.channel.send(JSON.stringify(frame));
+    });
+    e.sendQueue=task.catch(error=>{this.fail(id,error); throw error;});
+    return task;
   }
   fail(id,error) {
     this.onState({peerId:id,state:'error',error:String(error?.message||error)});
