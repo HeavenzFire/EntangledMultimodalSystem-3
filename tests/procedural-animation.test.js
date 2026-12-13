@@ -1,0 +1,69 @@
+'use strict';
+const THREE = require('three');
+const { solveTwoBoneIK, FootPlant, ProceduralAnimationController } = require('../src/procedural-animation');
+
+function makeLeg(x = 0) {
+  const root = new THREE.Bone();
+  const mid = new THREE.Bone();
+  const end = new THREE.Bone();
+  root.position.set(x, 2, 0);
+  mid.position.set(0, -0.5, 0);
+  end.position.set(0, -0.5, 0);
+  root.add(mid); mid.add(end);
+  const scene = new THREE.Group(); scene.add(root); scene.updateMatrixWorld(true);
+  return { root, mid, end, scene };
+}
+
+describe('procedural animation mathematics', () => {
+  test('two-bone IK reaches a reachable target within numerical tolerance', () => {
+    const leg = makeLeg();
+    const target = new THREE.Vector3(0.25, 1.15, 0.1);
+    const result = solveTwoBoneIK(leg.root, leg.mid, leg.end, target, new THREE.Vector3(1, 2, 0));
+    const actual = leg.end.getWorldPosition(new THREE.Vector3());
+    expect(actual.distanceTo(target)).toBeLessThan(1e-4);
+    expect(result.clamped).toBe(false);
+  });
+
+  test('two-bone IK clamps unreachable targets instead of producing NaNs', () => {
+    const leg = makeLeg();
+    const result = solveTwoBoneIK(leg.root, leg.mid, leg.end,
+      new THREE.Vector3(0, -10, 0), new THREE.Vector3(1, 2, 0));
+    expect(result.clamped).toBe(true);
+    expect(Number.isFinite(result.solvedDistance)).toBe(true);
+    expect(leg.end.getWorldPosition(new THREE.Vector3()).toArray().every(Number.isFinite)).toBe(true);
+  });
+
+  test('foot plant captures a stable world anchor during stance', () => {
+    const plant = new FootPlant();
+    const first = new THREE.Vector3(1, 0, 2);
+    const moved = new THREE.Vector3(3, 0, 2);
+    expect(plant.update(0.1, 0.62, first, moved).equals(first)).toBe(true);
+    expect(plant.update(0.3, 0.62, moved, moved).equals(first)).toBe(true);
+    expect(plant.update(0.8, 0.62, moved, moved).equals(moved)).toBe(true);
+  });
+
+  test('controller validates required skeletal topology', () => {
+    const root = new THREE.Group();
+    expect(() => new ProceduralAnimationController({ root, bones: {} })).toThrow(/Missing required rig bones/);
+  });
+
+  test('controller advances phase deterministically and rejects invalid dt', () => {
+    const scene = new THREE.Group();
+    const bones = {};
+    for (const side of ['left', 'right']) {
+      const leg = makeLeg(side === 'left' ? -0.1 : 0.1);
+      scene.add(leg.root);
+      bones[side + 'UpperLeg'] = leg.root;
+      bones[side + 'LowerLeg'] = leg.mid;
+      bones[side + 'Foot'] = leg.end;
+    }
+    bones.hips = new THREE.Bone();
+    scene.add(bones.hips);
+    scene.updateMatrixWorld(true);
+    const controller = new ProceduralAnimationController({ root: scene, bones });
+    const a = controller.update(1 / 60, { speed: 1 });
+    const b = controller.update(1 / 60, { speed: 1 });
+    expect(b.phase).toBeGreaterThan(a.phase);
+    expect(() => controller.update(0.5)).toThrow(/dt/);
+  });
+});
