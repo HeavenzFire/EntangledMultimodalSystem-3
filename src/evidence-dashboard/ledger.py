@@ -71,7 +71,6 @@ class EvidenceLedger:
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         with self._session() as db:
             db.executescript("""
-            PRAGMA journal_mode=WAL;
             CREATE TABLE IF NOT EXISTS components(component_id TEXT PRIMARY KEY,name TEXT NOT NULL,created_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS evidence(
               evidence_id INTEGER PRIMARY KEY AUTOINCREMENT,
