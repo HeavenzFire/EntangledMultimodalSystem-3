@@ -205,10 +205,22 @@ class TranscriptLedger {
     this.entries = [];
     this._tail = Promise.resolve();
     this._head = '0'.repeat(64);
+    this._ready = Promise.resolve();
+    if (this.sink && typeof this.sink.readAll === 'function') {
+      this._ready = Promise.resolve().then(() => this.sink.readAll()).then((entries) => {
+        const verification = TranscriptLedger.verify(entries);
+        if (!verification.valid) {
+          throw new DialogueError('Existing transcript ledger failed integrity verification', 'LEDGER_INTEGRITY_FAILURE', verification);
+        }
+        this.entries = entries.slice();
+        this._head = entries.length ? entries[entries.length - 1].hash : '0'.repeat(64);
+      });
+    }
   }
 
   append(event) {
     const operation = this._tail.then(async () => {
+      await this._ready;
       const body = {
         ...event,
         sequence: this.entries.length + 1,
@@ -241,6 +253,8 @@ class TranscriptLedger {
   }
 
   async verifySink() {
+    await this._tail;
+    await this._ready;
     if (!this.sink || typeof this.sink.readAll !== 'function') {
       throw new DialogueError('The configured ledger sink cannot be read back', 'LEDGER_READBACK_UNAVAILABLE');
     }
@@ -264,8 +278,8 @@ class DialogueEngine {
     if (typeof generate !== 'function') throw new TypeError('generate must be a function');
     return this.coordinator.run(async (signal) => {
       const userTurn = { id: turnId, role: 'user', content: user, timestamp: new Date().toISOString() };
-      this.history.push(userTurn);
       await this.ledger.append({ type: 'turn.user', turnId, speaker: 'user', content: user, metadata });
+      this.history.push(userTurn);
       const context = this.contextManager.fit({
         system: this.systemPrompt,
         persona: this.persona.instructions || '',
@@ -277,7 +291,6 @@ class DialogueEngine {
         const text = typeof output === 'string' ? output : output?.content;
         this.personaGuard.assert(text);
         const assistantTurn = { id: randomUUID(), role: 'assistant', content: text, timestamp: new Date().toISOString() };
-        this.history.push(assistantTurn);
         await this.ledger.append({
           type: 'turn.assistant',
           turnId,
@@ -286,6 +299,7 @@ class DialogueEngine {
           personaId: this.persona.id || null,
           context: { estimatedTokens: context.estimatedTokens, budget: context.budget, droppedTurnIds: context.droppedTurnIds, truncated: context.truncated }
         });
+        this.history.push(assistantTurn);
         return Object.freeze({ turnId, output: text, context, persona: this.persona.id || null });
       } catch (error) {
         const aborted = signal.aborted || error?.code === 'BARGE_IN' || error?.name === 'AbortError';
