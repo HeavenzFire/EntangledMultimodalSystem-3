@@ -37,8 +37,15 @@ class ContextWindowManager {
     if (persona) protectedMessages.push({ role: 'system', content: String(persona), protected: true });
     const normalized = turns.map((turn, index) => ({
       id: turn.id ?? String(index),
+      groupId: turn.turnId ?? turn.id ?? String(index),
       message: { role: turn.role, content: String(turn.content ?? '') }
     }));
+    const groups = [];
+    for (const item of normalized) {
+      const last = groups[groups.length - 1];
+      if (last && last.id === item.groupId) last.items.push(item);
+      else groups.push({ id: item.groupId, items: [item] });
+    }
     const extras = extra.map((m) => ({ role: m.role, content: String(m.content ?? '') }));
     const count = (messages) => messages.reduce((sum, m) => sum + messageTokens(m, this.estimator), 0);
     const fixed = [...protectedMessages, ...extras];
@@ -47,28 +54,19 @@ class ContextWindowManager {
       throw new DialogueError('Protected instructions exceed the context budget', 'CONTEXT_PROTECTED_OVERFLOW', { fixedCost, budget });
     }
 
-    const kept = [];
-    let used = fixedCost;
-    const droppedTurnIds = [];
-    // Retain the newest complete turns first; never silently split an ordinary turn.
-    for (let i = normalized.length - 1; i >= 0; i -= 1) {
-      const item = normalized[i];
-      const cost = messageTokens(item.message, this.estimator);
-      if (used + cost <= budget) {
-        kept.unshift(item);
-        used += cost;
-      } else {
-        droppedTurnIds.unshift(item.id);
-      }
-    }
-
-    // If even the newest turn is too large, preserve its tail within the remaining budget.
+    const groupCost = (group) => group.items.reduce((sum, item) => sum + messageTokens(item.message, this.estimator), 0);
+    const newestGroup = groups[groups.length - 1];
+    const available = budget - fixedCost;
+    let keptGroups = [];
+    let droppedTurnIds = [];
     let truncated = false;
-    if (!kept.length && normalized.length) {
-      const newest = normalized[normalized.length - 1];
-      const message = newest.message;
-      const remaining = budget - used - 4 - this.estimator(message.role);
-      if (remaining < 1) throw new DialogueError('No context budget remains for a dialogue turn', 'CONTEXT_TURN_OVERFLOW', { budget, used });
+
+    // Never prefer stale history over an oversized newest user turn.
+    if (newestGroup && groupCost(newestGroup) > available) {
+      const newest = newestGroup.items[newestGroup.items.length - 1];
+      const message = { ...newest.message };
+      const remaining = available - 4 - this.estimator(message.role);
+      if (remaining < 1) throw new DialogueError('No context budget remains for a dialogue turn', 'CONTEXT_TURN_OVERFLOW', { budget, fixedCost });
       const chars = Array.from(message.content);
       let low = 0;
       let high = chars.length;
@@ -80,15 +78,26 @@ class ContextWindowManager {
         else high = mid - 1;
       }
       message.content = (low < chars.length ? '…' : '') + chars.slice(chars.length - low).join('');
-      kept.push(newest);
-      used += messageTokens(message, this.estimator);
-      droppedTurnIds.splice(droppedTurnIds.indexOf(newest.id), 1);
+      keptGroups = [{ id: newestGroup.id, items: [{ ...newest, message }] }];
+      droppedTurnIds = groups.slice(0, -1).map((group) => group.id);
       truncated = true;
+    } else {
+      let used = fixedCost;
+      for (let i = groups.length - 1; i >= 0; i -= 1) {
+        const group = groups[i];
+        const cost = groupCost(group);
+        if (used + cost <= budget) {
+          keptGroups.unshift(group);
+          used += cost;
+        } else {
+          droppedTurnIds.unshift(group.id);
+        }
+      }
     }
 
     const messages = [
       ...protectedMessages.map(({ role, content }) => ({ role, content })),
-      ...kept.map((item) => item.message),
+      ...keptGroups.flatMap((group) => group.items.map((item) => item.message)),
       ...extras
     ];
     return Object.freeze({
@@ -277,7 +286,7 @@ class DialogueEngine {
     if (typeof user !== 'string' || !user.trim()) throw new TypeError('user must be a non-empty string');
     if (typeof generate !== 'function') throw new TypeError('generate must be a function');
     return this.coordinator.run(async (signal) => {
-      const userTurn = { id: turnId, role: 'user', content: user, timestamp: new Date().toISOString() };
+      const userTurn = { id: turnId, turnId, role: 'user', content: user, timestamp: new Date().toISOString() };
       await this.ledger.append({ type: 'turn.user', turnId, speaker: 'user', content: user, metadata });
       this.history.push(userTurn);
       try {
@@ -288,13 +297,13 @@ class DialogueEngine {
         });
         if (context.droppedTurnIds.length) {
           const dropped = new Set(context.droppedTurnIds);
-          this.history = this.history.filter((turn) => !dropped.has(turn.id));
+          this.history = this.history.filter((turn) => !dropped.has(turn.turnId || turn.id));
         }
         const output = await generate({ messages: context.messages, signal, turnId, context });
         if (signal.aborted) throw signal.reason || new DialogueError('Turn aborted', 'TURN_ABORTED');
         const text = typeof output === 'string' ? output : output?.content;
         this.personaGuard.assert(text);
-        const assistantTurn = { id: randomUUID(), role: 'assistant', content: text, timestamp: new Date().toISOString() };
+        const assistantTurn = { id: randomUUID(), turnId, role: 'assistant', content: text, timestamp: new Date().toISOString() };
         await this.ledger.append({
           type: 'turn.assistant',
           turnId,
