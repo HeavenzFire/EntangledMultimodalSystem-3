@@ -1,4 +1,4 @@
- 'use strict';
+'use strict';
 
 const { createHash } = require('node:crypto');
 const { canonicalizeManifest, verifyManifest } = require('./manifest.cjs');
@@ -9,7 +9,7 @@ class PluginHost {
   constructor({ trustedKeys, grants = {}, executor, limits = {}, audit = () => {} }) {
     if (!executor || executor.isolationLevel !== 'os' || !Array.isArray(executor.enforces) ||
         !['cpuMs', 'memoryMb', 'wallTimeMs'].every(x => executor.enforces.includes(x))) {
-      throw new PluginSecurityError('UNSAFE_EXECUTOR', 'A verified OS-isolation executor enforcing CPU, memory and wall-time quotas is required.');
+      throw new PluginSecurityError('UNSAFE_EXECUTOR', 'An OS-isolation executor contract enforcing CPU, memory and wall-time quotas is required.');
     }
     this.trustedKeys = trustedKeys || {};
     this.grants = grants;
@@ -45,16 +45,20 @@ class PluginHost {
     const controller = new AbortController();
     let rejectTimeout;
     const timeout = new Promise((_, reject) => { rejectTimeout = reject; });
+    const execution = Promise.resolve().then(() => this.executor.execute({
+      pluginId, entrypoint: record.manifest.entrypoint, input,
+      capabilities: [...record.manifest.capabilities], quotas: { ...record.policy }, signal: controller.signal
+    }));
+    // Keep the concurrency slot occupied until the executor confirms termination,
+    // even if the caller has already received a timeout error.
+    execution.then(() => { this.active--; }, () => { this.active--; });
     const timer = setTimeout(() => {
       const error = new PluginSecurityError('WALL_TIME_QUOTA', 'Plugin exceeded its wall-time quota.');
       controller.abort(error);
       rejectTimeout(error);
     }, record.policy.wallTimeMs);
     try {
-      const result = await Promise.race([this.executor.execute({
-        pluginId, entrypoint: record.manifest.entrypoint, input,
-        capabilities: [...record.manifest.capabilities], quotas: { ...record.policy }, signal: controller.signal
-      }), timeout]);
+      const result = await Promise.race([execution, timeout]);
       const outputBytes = Buffer.byteLength(JSON.stringify(result ?? null));
       if (outputBytes > this.limits.maxOutputBytes) throw new PluginSecurityError('OUTPUT_QUOTA', 'Output exceeds the configured byte quota.');
       this.audit({ event: 'plugin.invoked', pluginId, digest: record.digest, inputBytes: bytes, outputBytes });
@@ -62,7 +66,7 @@ class PluginHost {
     } catch (error) {
       this.audit({ event: 'plugin.failed', pluginId, code: error.code || 'EXECUTION_FAILED' });
       throw error;
-    } finally { clearTimeout(timer); this.active--; }
+    } finally { clearTimeout(timer); }
   }
 
   revoke(pluginId, capability) {
