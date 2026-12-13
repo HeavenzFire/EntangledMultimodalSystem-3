@@ -148,6 +148,23 @@ class ValidationAndConcurrencyTests(unittest.TestCase):
         ledger.reserve(note(3), at(0, day=14))
         self.assertEqual(ledger.spent, 2)
 
+    def test_partial_cost_override_preserves_other_defaults(self):
+        ledger = InterruptionLedger(
+            daily_budget=10, costs={P.HIGH: 0.5}
+        )
+        high = ledger.reserve(note(1, P.HIGH), at(12))
+        normal = ledger.reserve(note(2, P.NORMAL), at(12))
+        self.assertEqual(high.interruption_cost, 0.5)
+        self.assertEqual(normal.interruption_cost, 2.0)
+
+    def test_non_finite_costs_and_budgets_rejected(self):
+        with self.assertRaises(ValueError):
+            note(1, cost=float("nan"))
+        with self.assertRaises(ValueError):
+            InterruptionLedger(daily_budget=float("inf"))
+        with self.assertRaises(ValueError):
+            InterruptionLedger(costs={P.HIGH: float("nan")})
+
     def test_concurrent_submissions_never_overspend(self):
         from concurrent.futures import ThreadPoolExecutor
         ledger = InterruptionLedger(daily_budget=20)
