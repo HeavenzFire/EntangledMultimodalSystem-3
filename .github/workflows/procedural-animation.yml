@@ -1,0 +1,32 @@
+name: Procedural Animation Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/procedural-animation/**"
+      - "tests/procedural-animation.test.js"
+      - ".github/workflows/procedural-animation.yml"
+  push:
+    branches: ["feat/agent-46-procedural-animation"]
+    paths:
+      - "src/procedural-animation/**"
+      - "tests/procedural-animation.test.js"
+      - ".github/workflows/procedural-animation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  procedural-animation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install isolated runtime dependencies
+        run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund three@0.181.2 jest@29.7.0
+      - name: Run Agent 46 tests
+        run: npx jest tests/procedural-animation.test.js --runInBand
