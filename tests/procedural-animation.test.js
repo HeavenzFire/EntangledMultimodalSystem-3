@@ -47,6 +47,21 @@ describe('procedural animation mathematics', () => {
     expect(() => new ProceduralAnimationController({ root, bones: {} })).toThrow(/Missing required rig bones/);
   });
 
+  test('controller rejects invalid gait and blend configuration', () => {
+    const root = new THREE.Group();
+    const bones = {
+      hips: new THREE.Bone(),
+      leftUpperLeg: new THREE.Bone(), leftLowerLeg: new THREE.Bone(), leftFoot: new THREE.Bone(),
+      rightUpperLeg: new THREE.Bone(), rightLowerLeg: new THREE.Bone(), rightFoot: new THREE.Bone()
+    };
+    expect(() => new ProceduralAnimationController({
+      root, bones, config: { stanceFraction: 1.2 }
+    })).toThrow(/stanceFraction/);
+    expect(() => new ProceduralAnimationController({
+      root, bones, config: { proceduralWeight: 2 }
+    })).toThrow(/proceduralWeight/);
+  });
+
   test('controller advances phase deterministically and rejects invalid dt', () => {
     const scene = new THREE.Group();
     const bones = {};
