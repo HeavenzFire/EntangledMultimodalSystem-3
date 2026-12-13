@@ -35,3 +35,25 @@ test('transport requires authenticated signaling and WebRTC',()=>{
   assert.throws(()=>new PeerLinkTransport({identity,signal:null,RTCPeerConnectionImpl:function(){}}),/authenticated signaling adapter/);
   assert.throws(()=>new PeerLinkTransport({identity,signal:{send(){}},RTCPeerConnectionImpl:null}),/WebRTC is unavailable/);
 });
+
+test('trickle ICE candidates queue until a remote description exists',async()=>{
+  class FakePeerConnection {
+    constructor(){this.added=[];this.connectionState='new';}
+    async setRemoteDescription(description){this.remoteDescription=description;}
+    async addIceCandidate(candidate){this.added.push(candidate);}
+    close(){}
+  }
+  const transport=new PeerLinkTransport({
+    identity:{fingerprint:'a'.repeat(64),privateKey:{}},
+    signal:{send:async()=>{}},
+    RTCPeerConnectionImpl:FakePeerConnection
+  });
+  const entry=await transport.createConnection('peer-b','b'.repeat(64));
+  const candidate={candidate:'candidate:1'};
+  await transport.acceptSignal('peer-b',{type:'ice-candidate',candidate});
+  assert.equal(entry.pendingCandidates.length,1);
+  await transport.acceptSignal('peer-b',{type:'answer',description:{type:'answer',sdp:'v=0'}});
+  assert.deepEqual(entry.pc.added,[candidate]);
+  assert.equal(entry.pendingCandidates.length,0);
+  transport.close();
+});
