@@ -21,7 +21,7 @@ class PeerLinkTransport {
     this.assertPeer(id,pin);
     if(this.connections.has(id)) throw new Error('Peer connection already exists');
     const pc=new this.RTCPeerConnectionImpl({iceServers:this.iceServers});
-    const entry={pc,expectedFingerprint:pin,secure:null,handshake:null,channel:null,ready:false,remoteDescriptionSet:false,pendingCandidates:[]};
+    const entry={pc,expectedFingerprint:pin,secure:null,handshake:null,channel:null,ready:false,remoteDescriptionSet:false,pendingCandidates:[],receiveQueue:Promise.resolve()};
     this.connections.set(id,entry);
     pc.onicecandidate=e=>{
       if(e.candidate) Promise.resolve(this.signal.send(id,{type:'ice-candidate',candidate:e.candidate})).catch(err=>this.fail(id,err));
@@ -72,7 +72,7 @@ class PeerLinkTransport {
         this.onState({peerId:id,state:'handshaking'});
       } catch(err) { this.fail(id,err); }
     };
-    ch.onmessage=ev=>{this.receive(id,e,ev.data).catch(err=>this.fail(id,err));};
+    ch.onmessage=ev=>{e.receiveQueue=e.receiveQueue.then(()=>this.receive(id,e,ev.data)).catch(err=>this.fail(id,err));};
     ch.onclose=()=>this.onState({peerId:id,state:'closed'});
     ch.onerror=err=>this.fail(id,err);
   }
