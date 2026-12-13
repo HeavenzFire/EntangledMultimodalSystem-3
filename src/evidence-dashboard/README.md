@@ -8,9 +8,13 @@ From repository root, Python 3.10+ (standard library only):
 
     python -m src.evidence-dashboard.server --db data/evidence.sqlite3
 
-Open http://127.0.0.1:8765. The server refuses non-loopback bind addresses. The database is created locally. No outbound requests or telemetry are used. No fabricated measurements are preloaded; an empty inventory means no evidence has been ingested.
+Open http://127.0.0.1:8765. The server refuses non-loopback bind addresses. The database is created locally. No outbound requests or telemetry are used. No fabricated measurements are preloaded; register expected components explicitly, then append observations as tests run.
 
-## Record evidence
+## Register components and record evidence
+
+Register the expected inventory before measurements arrive; registered components with no observations remain visible with an ABSTAIN/unknown latest status rather than disappearing from the dashboard:
+
+    ledger.register_component("scheduler", "Task Scheduler")
 
     import importlib
     ledger_api = importlib.import_module("src.evidence-dashboard.ledger")
