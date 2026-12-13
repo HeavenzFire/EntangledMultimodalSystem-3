@@ -59,3 +59,19 @@ test('trickle ICE candidates queue until a remote description exists',async()=>{
   assert.equal(entry.pendingCandidates.length,0);
   transport.close();
 });
+
+test('plaintext application frames are rejected before secure handshake',async()=>{
+  class FakePeerConnection { close(){} }
+  const transport=new PeerLinkTransport({
+    identity:{fingerprint:'a'.repeat(64),privateKey:{}},
+    signal:{send:async()=>{}},
+    RTCPeerConnectionImpl:FakePeerConnection
+  });
+  const entry=await transport.createConnection('peer-c','c'.repeat(64));
+  await assert.rejects(
+    ()=>transport.receive('peer-c',entry,JSON.stringify({type:'message',body:'not encrypted'})),
+    /before authenticated encryption/
+  );
+  await assert.rejects(()=>transport.send('peer-c',{body:'no'}),/not securely connected/);
+  transport.close();
+});
