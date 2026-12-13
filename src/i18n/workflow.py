@@ -4,6 +4,7 @@ Run: python -m src.i18n.workflow --check
 The source catalog is locales/en.json. Locale files must preserve source keys
 and interpolation placeholders; extra keys are reported as stale.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -41,7 +42,9 @@ def _placeholders(value: Any) -> set[str]:
     if isinstance(value, str):
         return set(PLACEHOLDER.findall(value))
     if isinstance(value, dict):
-        return set().union(*(_placeholders(v) for v in value.values())) if value else set()
+        return (
+            set().union(*(_placeholders(v) for v in value.values())) if value else set()
+        )
     return set()
 
 
@@ -56,31 +59,47 @@ def inspect_catalogs(catalog_dir: str | Path | None = None) -> list[LocaleCovera
         missing = sorted(set(source) - set(target))
         stale = sorted(set(target) - set(source))
         mismatches = sorted(
-            key for key in set(source) & set(target)
+            key
+            for key in set(source) & set(target)
             if _placeholders(source[key]) != _placeholders(target[key])
         )
-        reports.append(LocaleCoverage(
-            locale=locale,
-            translated=len(set(source) & set(target)) - len(mismatches),
-            total=len(source),
-            missing=tuple(missing),
-            stale=tuple(stale),
-            placeholder_mismatches=tuple(mismatches),
-        ))
+        reports.append(
+            LocaleCoverage(
+                locale=locale,
+                translated=len(set(source) & set(target)) - len(mismatches),
+                total=len(source),
+                missing=tuple(missing),
+                stale=tuple(stale),
+                placeholder_mismatches=tuple(mismatches),
+            )
+        )
     return reports
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate i18n catalog coverage.")
-    parser.add_argument("--check", action="store_true", help="Exit non-zero on catalog defects.")
-    parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON.")
-    parser.add_argument("--catalog-dir", type=Path, help="Override locale catalog directory.")
+    parser.add_argument(
+        "--check", action="store_true", help="Exit non-zero on catalog defects."
+    )
+    parser.add_argument(
+        "--json", action="store_true", help="Emit machine-readable JSON."
+    )
+    parser.add_argument(
+        "--catalog-dir", type=Path, help="Override locale catalog directory."
+    )
     args = parser.parse_args(argv)
     reports = inspect_catalogs(args.catalog_dir)
     if args.json:
-        print(json.dumps([{
-            **asdict(report), "ratio": report.ratio, "passed": report.passed
-        } for report in reports], ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                [
+                    {**asdict(report), "ratio": report.ratio, "passed": report.passed}
+                    for report in reports
+                ],
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
     else:
         for report in reports:
             print(
@@ -89,7 +108,8 @@ def main(argv: list[str] | None = None) -> int:
                 f"{'PASS' if report.passed else 'FAIL'}"
             )
             for label, values in (
-                ("missing", report.missing), ("stale", report.stale),
+                ("missing", report.missing),
+                ("stale", report.stale),
                 ("placeholder mismatch", report.placeholder_mismatches),
             ):
                 if values:

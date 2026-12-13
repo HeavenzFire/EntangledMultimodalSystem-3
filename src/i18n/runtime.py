@@ -3,15 +3,17 @@
 Babel is used for CLDR plural rules and locale formatting. No process-global
 locale mutation is performed; each I18n instance owns an explicit locale.
 """
+
 from __future__ import annotations
 
 import json
 import re
 from dataclasses import dataclass
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Mapping
+
 try:
     from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 except ImportError:  # Python 3.8 support
@@ -53,7 +55,9 @@ class LocaleProfile:
 
 def normalize_locale(locale: str | None, *, default: str = DEFAULT_LOCALE) -> str:
     """Normalize a BCP-47-like locale tag without consulting machine settings."""
-    candidate = default if locale is None or not str(locale).strip() else str(locale).strip()
+    candidate = (
+        default if locale is None or not str(locale).strip() else str(locale).strip()
+    )
     if not _LOCALE_RE.fullmatch(candidate):
         raise I18nError(f"Invalid locale tag: {candidate!r}")
     parts = candidate.replace("_", "-").split("-")
@@ -74,13 +78,21 @@ def get_locale_profile(locale: str) -> LocaleProfile:
     language = parts[0]
     script = next((p for p in parts[1:] if len(p) == 4 and p.isalpha()), None)
     territory = next(
-        (p for p in parts[1:] if (len(p) == 2 and p.isalpha()) or
-         (len(p) == 3 and p.isdigit())), None
+        (
+            p
+            for p in parts[1:]
+            if (len(p) == 2 and p.isalpha()) or (len(p) == 3 and p.isdigit())
+        ),
+        None,
     )
     direction = "rtl" if language in RTL_LANGUAGES else "ltr"
     return LocaleProfile(
-        tag=tag, language=language, territory=territory, script=script,
-        direction=direction, text_direction=direction,
+        tag=tag,
+        language=language,
+        territory=territory,
+        script=script,
+        direction=direction,
+        text_direction=direction,
         number_system="arab" if language == "ar" else "latn",
     )
 
@@ -121,7 +133,11 @@ class I18n:
             for tag, catalog in catalogs.items():
                 self._catalogs[normalize_locale(tag)] = _flatten(catalog)
         else:
-            root = Path(catalog_dir) if catalog_dir else Path(__file__).with_name("locales")
+            root = (
+                Path(catalog_dir)
+                if catalog_dir
+                else Path(__file__).with_name("locales")
+            )
             for path in sorted(root.glob("*.json")):
                 try:
                     raw = json.loads(path.read_text(encoding="utf-8"))
@@ -154,7 +170,9 @@ class I18n:
         supplied = set(values)
         missing = expected - supplied
         if missing:
-            raise I18nError(f"Missing interpolation values: {', '.join(sorted(missing))}")
+            raise I18nError(
+                f"Missing interpolation values: {', '.join(sorted(missing))}"
+            )
         return _PLACEHOLDER_RE.sub(lambda match: str(values[match.group(1)]), message)
 
     def gettext(self, key: str, **values: Any) -> str:
@@ -172,7 +190,9 @@ class I18n:
         category = "other"
         if Locale is not None:
             try:
-                category = str(Locale.parse(self.locale.replace("-", "_")).plural_form(count))
+                category = str(
+                    Locale.parse(self.locale.replace("-", "_")).plural_form(count)
+                )
             except (ValueError, TypeError):
                 category = "other"
         template = message.get(category, message.get("other"))
@@ -186,13 +206,26 @@ class I18n:
                 "Babel is required for CLDR number/date formatting; install Babel>=2.15"
             ) from _BABEL_IMPORT_ERROR
 
-    def format_number(self, value: int | float | Decimal, *, pattern: str | None = None) -> str:
+    def format_number(
+        self, value: int | float | Decimal, *, pattern: str | None = None
+    ) -> str:
         self._require_babel()
-        return format_decimal(value, format=pattern, locale=self.locale, decimal_quantization=False, numbering_system="default")
+        return format_decimal(
+            value,
+            format=pattern,
+            locale=self.locale,
+            decimal_quantization=False,
+            numbering_system="default",
+        )
 
-    def format_percent(self, value: int | float | Decimal, *, pattern: str | None = None) -> str:
+    def format_percent(
+        self, value: int | float | Decimal, *, pattern: str | None = None
+    ) -> str:
         self._require_babel()
-        return format_percent(value, format=pattern, locale=self.locale, decimal_quantization=False)
+        return format_percent(
+            value, format=pattern, locale=self.locale, decimal_quantization=False,
+            numbering_system="default",
+        )
 
     def format_date(self, value: date | datetime, *, style: str = "medium") -> str:
         self._require_babel()
@@ -203,7 +236,11 @@ class I18n:
         return babel_format_date(value, format=style, locale=self.locale)
 
     def format_time(
-        self, value: time | datetime, *, style: str = "medium", timezone_name: str | None = None
+        self,
+        value: time | datetime,
+        *,
+        style: str = "medium",
+        timezone_name: str | None = None,
     ) -> str:
         self._require_babel()
         if style not in {"short", "medium", "long", "full"}:
@@ -219,7 +256,11 @@ class I18n:
         return babel_format_time(value, format=style, locale=self.locale)
 
     def format_datetime(
-        self, value: datetime, *, date_style: str = "medium", time_style: str = "short",
+        self,
+        value: datetime,
+        *,
+        date_style: str = "medium",
+        time_style: str = "short",
         timezone_name: str | None = None,
     ) -> str:
         self._require_babel()
