@@ -10,7 +10,7 @@ test('pinned peers derive interoperable directional AES-GCM channels',async()=>{
   const a=await establishSecureChannel(ah,bh.hello,bob.fingerprint,webcrypto);
   const b=await establishSecureChannel(bh,ah.hello,alice.fingerprint,webcrypto);
   const frame=await a.encrypt({kind:'test',value:42});
-  assert.deepEqual(await b.decrypt(frame),{kind:'test',value:42});
+  const damaged={...frame,ciphertext:(frame.ciphertext[0]==='A'?'B':'A')+frame.ciphertext.slice(1)};\n  await assert.rejects(()=>b.decrypt(damaged));\n  assert.deepEqual(await b.decrypt(frame),{kind:'test',value:42});
   await assert.rejects(()=>b.decrypt(frame),/Replay or out-of-order/);
   a.close();b.close();
 });
