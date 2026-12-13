@@ -46,6 +46,27 @@ test('signed continuity token binds the checkpoint', () => {
   assert.equal(MemoryLedger.verifyContinuityToken(token, pair.publicKey), true);
   assert.equal(MemoryLedger.verifyContinuityToken({ ...token, hash: '0'.repeat(64) }, pair.publicKey), false);
 });
+test('signed checkpoint detects valid-prefix truncation and altered bundle heads', () => {
+  const pair = keys(), source = new MemoryLedger({ ledgerId: 'g', actorId: 'source' });
+  source.append({ eventId: 'one', type: 'state', payload: 1 });
+  source.append({ eventId: 'two', type: 'state', payload: 2 });
+  const token = source.createContinuityToken(pair.privateKey);
+  const full = source.exportBundle();
+  assert.equal(source.verifyBundleContinuity(full, token, pair.publicKey), true);
+  const truncated = { ...full, records: full.records.slice(0, 1) };
+  truncated.head = { sequence: 1, hash: truncated.records[0].hash, logicalClock: truncated.records[0].logicalClock };
+  assert.equal(source.verifyBundleContinuity(truncated, token, pair.publicKey), false);
+});
+test('failed checkpoint import leaves existing ledger state unchanged', () => {
+  const source = new MemoryLedger({ ledgerId: 'h', actorId: 'a' });
+  source.append({ eventId: 'valid', type: 'state', payload: 1 });
+  const target = new MemoryLedger({ ledgerId: 'h', actorId: 'b' });
+  target.append({ eventId: 'local', type: 'local', payload: true });
+  const before = target.head;
+  const bad = source.exportBundle(); bad.head.hash = 'f'.repeat(64);
+  assert.throws(() => target.importBundle(bad), /checkpoint/);
+  assert.deepEqual(target.head, before, 'failed import must be atomic');
+});
 test('causal dominance resolves; concurrent branches are both preserved', () => {
   const old = { eventId: 'old', actorId: 'a', hash: 'a', vectorClock: { a: 1 } };
   const newer = { eventId: 'new', actorId: 'a', hash: 'b', vectorClock: { a: 2 } };
