@@ -156,6 +156,7 @@ function generateWorld(config = {}) {
         style: config.style || null,
         weather: config.weather || null,
         timeSeconds: config.timeSeconds === undefined ? null : config.timeSeconds,
+        cycle: config.cycle || null,
       },
     },
   };
