@@ -35,16 +35,24 @@ class LedgerTests(unittest.TestCase):
     def test_hash_chain_detects_tampering(self):
         self.ledger.append(sample())
         self.assertTrue(self.ledger.verify_chain()["valid"])
-        with sqlite3.connect(self.path) as db:
-            db.execute("DROP TRIGGER evidence_no_update")
-            db.execute("UPDATE evidence SET payload_json='{}' WHERE evidence_id=1")
+        db = sqlite3.connect(self.path)
+        try:
+            with db:
+                db.execute("DROP TRIGGER evidence_no_update")
+                db.execute("UPDATE evidence SET payload_json='{}' WHERE evidence_id=1")
+        finally:
+            db.close()
         result=self.ledger.verify_chain()
         self.assertFalse(result["valid"]); self.assertEqual(result["broken_at"],1)
     def test_append_only_triggers(self):
         self.ledger.append(sample())
-        with sqlite3.connect(self.path) as db:
-            with self.assertRaises(sqlite3.IntegrityError): db.execute("UPDATE evidence SET payload_json='{}' WHERE evidence_id=1")
-            with self.assertRaises(sqlite3.IntegrityError): db.execute("DELETE FROM verdicts WHERE verdict_id=1")
+        db = sqlite3.connect(self.path)
+        try:
+            with db:
+                with self.assertRaises(sqlite3.IntegrityError): db.execute("UPDATE evidence SET payload_json='{}' WHERE evidence_id=1")
+                with self.assertRaises(sqlite3.IntegrityError): db.execute("DELETE FROM verdicts WHERE verdict_id=1")
+        finally:
+            db.close()
     def test_invalid_input_not_persisted(self):
         with self.assertRaises(ValueError): self.ledger.append(sample(float("inf")))
         self.assertEqual(self.ledger.verify_chain()["checked"],0)
