@@ -6,7 +6,7 @@ Local-first, append-only claimed-versus-measured ledger and drill-down dashboard
 
 From repository root, Python 3.10+ (standard library only):
 
-    python -m src.evidence-dashboard.server --db data/evidence.sqlite3
+    python -m src.evidence_dashboard.server --db data/evidence.sqlite3
 
 Open http://127.0.0.1:8765. The server refuses non-loopback bind addresses. The database is created locally. No outbound requests or telemetry are used. No fabricated measurements are preloaded; register expected components explicitly, then append observations as tests run.
 
@@ -16,10 +16,7 @@ Register the expected inventory before measurements arrive; registered component
 
     ledger.register_component("scheduler", "Task Scheduler")
 
-    import importlib
-    ledger_api = importlib.import_module("src.evidence-dashboard.ledger")
-    EvidenceLedger = ledger_api.EvidenceLedger
-    EvidenceRecord = ledger_api.EvidenceRecord
+    from src.evidence_dashboard import EvidenceLedger, EvidenceRecord
     ledger = EvidenceLedger("data/evidence.sqlite3")
     result = ledger.append(EvidenceRecord(
         component_id="peerlink-router", component_name="PeerLink Router",
@@ -52,6 +49,6 @@ For direction=absolute (default), absolute difference must be within tolerance. 
 
 ## Tests
 
-    python -m unittest src.evidence-dashboard.test_ledger -v
+    python -m unittest src.evidence_dashboard.test_ledger -v
 
 Tests cover tolerance boundaries, directional comparisons, missing-data abstention, invalid numeric inputs, history/raw payload retrieval, append-only enforcement, hash-chain tamper detection, and the empty-ledger state.
