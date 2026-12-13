@@ -32,4 +32,6 @@ jobs:
       - name: Compile release module
         run: python -m compileall -q src/release
       - name: Run release-engineering tests
+        env:
+          PYTHONPATH: src
         run: python -m unittest -v tests.test_release_engine
