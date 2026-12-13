@@ -7,7 +7,7 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Type
+from typing import Any, Type
 from urllib.parse import parse_qs, urlparse
 
 from .ledger import EvidenceLedger
@@ -17,10 +17,10 @@ HERE = Path(__file__).resolve().parent.parent / "evidence-dashboard"
 
 def handler_for(ledger: EvidenceLedger) -> Type[BaseHTTPRequestHandler]:
     class Handler(SimpleHTTPRequestHandler):
-        def __init__(self, *args, **kwargs) -> None:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
             super().__init__(*args, directory=str(HERE / "ui"), **kwargs)
 
-        def respond(self, value: object, status: int = 200) -> None:
+        def respond(self, value: Any, status: int = 200) -> None:
             body = json.dumps(
                 value, ensure_ascii=False, allow_nan=False
             ).encode("utf-8")
