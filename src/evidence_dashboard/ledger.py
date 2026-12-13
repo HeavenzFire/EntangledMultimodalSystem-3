@@ -325,16 +325,12 @@ class EvidenceLedger:
             ).fetchall()
         return [dict(row) for row in rows]
 
-    def history(
-        self, component_id: str, limit: int = 200
-    ) -> List[Dict[str, Any]]:
+    def history(self, component_id: str, limit: int = 200) -> List[Dict[str, Any]]:
         return self.list_evidence(component_id, limit)
 
     def verify_chain(self) -> Dict[str, Any]:
         with self._session() as db:
-            rows = db.execute(
-                "SELECT * FROM evidence ORDER BY evidence_id"
-            ).fetchall()
+            rows = db.execute("SELECT * FROM evidence ORDER BY evidence_id").fetchall()
 
         previous = "GENESIS"
         for row in rows:
