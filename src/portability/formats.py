@@ -137,6 +137,8 @@ def export_state(
     fmt = format.lower()
     if fmt not in SUPPORTED_FORMATS:
         raise PortabilityError("Unsupported format. Choose: " + ", ".join(SUPPORTED_FORMATS))
+    if not isinstance(state, Mapping):
+        raise PortabilityError("Top-level application state must be a mapping.")
     envelope = _envelope(dict(state), producer, exported_at)
     if fmt == "json":
         return _canonical_json(envelope) + b"\n"
