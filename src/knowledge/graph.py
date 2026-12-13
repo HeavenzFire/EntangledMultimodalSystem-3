@@ -171,7 +171,7 @@ class KnowledgeGraph:
         visited = {entity_id}
         frontier = {entity_id}
         edges = []
-        for _ in range(depth + 1):
+        for _ in range(depth):
             next_frontier = set()
             for assertion in self.assertions.values():
                 if assertion.subject not in frontier:
