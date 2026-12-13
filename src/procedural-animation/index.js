@@ -134,6 +134,7 @@ class ProceduralAnimationController {
     };
     this.phase = 0;
     this.speed = 0;
+    this._wasMoving = false;
     this.heading = 0;
     this.gazeTarget = null;
     this.gaze = new THREE.Vector3(0, 1.55, 2);
@@ -289,6 +290,14 @@ class ProceduralAnimationController {
     if (this.mixer) this.mixer.update(dt);
 
     const moving = this.speed > 1e-4;
+    if (!moving && this._wasMoving) {
+      // Settle both feet into the double-support portion instead of freezing a
+      // leg halfway through swing when locomotion stops.
+      this.phase = Math.min(0.1, this.config.stanceFraction * 0.25);
+      this.leftPlant.planted = false;
+      this.rightPlant.planted = false;
+    }
+    this._wasMoving = moving;
     const cadence = this.config.cadence * (moving ? clamp(this.speed, 0.15, 1.8) : 0);
     this.phase = (this.phase + dt * cadence) % 1;
     const rootPosition = this.root.getWorldPosition(new THREE.Vector3());
