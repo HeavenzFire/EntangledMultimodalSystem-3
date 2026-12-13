@@ -116,6 +116,8 @@ class LocalObservability:
         encoded = json.dumps(record, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8") + b"\n"
         if len(encoded) > self.max_event_bytes:
             raise ValueError("event exceeds max_event_bytes")
+        if len(encoded) > self.max_total_bytes:
+            raise ValueError("event exceeds max_total_bytes")
         with self._lock:
             target = self._next_file()
             descriptor = os.open(str(target), os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
@@ -131,14 +133,26 @@ class LocalObservability:
 
     def _enforce_total_limit(self, current: Path) -> None:
         files = self._event_files()
-        total = sum(path.stat().st_size for path in files)
+        cutoff = self._now() - self.retention_days * 86400
+        total = 0
+        retained = []
         for path in files:
+            try:
+                size = path.stat().st_size
+                if path != current and path.stat().st_mtime < cutoff:
+                    path.unlink()
+                    continue
+                total += size
+                retained.append(path)
+            except OSError:
+                continue
+        for path in retained:
             if total <= self.max_total_bytes:
                 break
             if path == current:
                 continue
-            size = path.stat().st_size
             try:
+                size = path.stat().st_size
                 path.unlink()
                 total -= size
             except OSError:
