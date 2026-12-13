@@ -190,9 +190,12 @@ class ProceduralAnimationController {
       ? phase / c.stanceFraction
       : (phase - c.stanceFraction) / (1 - c.stanceFraction);
     const hip = rootPosition.clone().addScaledVector(frame.right, lateral);
-    const foot = hip.clone().addScaledVector(frame.forward, (localPhase - 0.5) * c.strideLength);
+    // During stance the touchdown point is fixed ahead of the pelvis. During
+    // swing the foot travels from behind to ahead along a smooth half-stride.
+    const foot = stance
+      ? hip.clone().addScaledVector(frame.forward, 0.5 * c.strideLength)
+      : hip.clone().addScaledVector(frame.forward, (localPhase - 0.5) * c.strideLength);
     if (!stance) foot.y += c.footLift * Math.sin(Math.PI * localPhase);
-    else foot.addScaledVector(frame.forward, (0.5 - localPhase) * c.strideLength);
     return { foot, stance, localPhase };
   }
 
