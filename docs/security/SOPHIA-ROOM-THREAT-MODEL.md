@@ -42,4 +42,7 @@ Adversaries: compromised dependency attempting telemetry; injected script attemp
 - It cannot protect against a compromised browser, kernel, administrator, malicious extension or physical access.
 - Passing unit tests proves only tested contracts, not complete production security.
 
+## Windows-specific storage caveat
+Node.js file mode flags are not a substitute for a Windows NTFS discretionary ACL. Before production use on Windows, explicitly restrict the vault directory and file with icacls to the dedicated user/service identity, and verify the resulting ACL. The library requests restrictive modes where supported but does not silently change account ACLs.
+
 [executed on device: ZDH (abdeb9bd-0f47-4f7f-bb39-37b9c1f443b5)]

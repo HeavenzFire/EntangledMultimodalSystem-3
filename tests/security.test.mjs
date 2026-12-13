@@ -72,4 +72,16 @@ test("URL credentials cannot borrow an allowlisted origin", () => {
  assert.equal(p.decide("https://attacker@safe.test/private").allowed,false);
 });
 
+test("late camera permission grant after disconnect is immediately stopped", async () => {
+ let resolveGrant;
+ const tracks=[{readyState:"live",stop(){this.readyState="ended";},addEventListener(){}}];
+ const g=new MediaGuardian({mediaDevices:{getUserMedia:()=>new Promise(resolve=>{resolveGrant=resolve;})}});
+ const pending=g.start({video:true});
+ assert.deepEqual(await g.disconnect(),{stopped:0,verified:true,cancelledRequest:true});
+ resolveGrant({getTracks:()=>tracks});
+ await assert.rejects(pending,{name:"AbortError"});
+ assert.equal(tracks[0].readyState,"ended");
+ assert.equal(g.state,"stopped");
+});
+
 [executed on device: ZDH (abdeb9bd-0f47-4f7f-bb39-37b9c1f443b5)]
