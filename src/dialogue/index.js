@@ -74,7 +74,8 @@ class ContextWindowManager {
       let high = chars.length;
       while (low < high) {
         const mid = Math.ceil((low + high) / 2);
-        const candidate = chars.slice(Math.max(0, chars.length - mid)).join('');
+        const tail = chars.slice(Math.max(0, chars.length - mid)).join('');
+        const candidate = (mid < chars.length ? '…' : '') + tail;
         if (this.estimator(candidate) <= remaining) low = mid;
         else high = mid - 1;
       }
@@ -209,10 +210,10 @@ class TranscriptLedger {
   append(event) {
     const operation = this._tail.then(async () => {
       const body = {
+        ...event,
         sequence: this.entries.length + 1,
         timestamp: this.clock(),
-        previousHash: this._head,
-        ...event
+        previousHash: this._head
       };
       const entry = Object.freeze({ ...body, hash: digest(body) });
       if (this.sink) await this.sink.append(entry);
