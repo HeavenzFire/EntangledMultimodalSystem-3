@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from enum import Enum
 import hashlib, json, math, sqlite3
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 class Verdict(str, Enum):
     PASS = "PASS"
@@ -17,15 +17,15 @@ class EvidenceRecord:
     component_id: str
     component_name: str
     metric: str
-    claimed: float | None
-    measured: float | None
+    claimed: Optional[float]
+    measured: Optional[float]
     unit: str = ""
     tolerance: float = 0.0
     test_id: str = ""
     environment: str = ""
     source: str = ""
-    raw: dict[str, Any] | None = None
-    measured_at: str | None = None
+    raw: Optional[dict[str, Any]] = None
+    measured_at: Optional[str] = None
     direction: str = "absolute"
 
     def validate(self):
