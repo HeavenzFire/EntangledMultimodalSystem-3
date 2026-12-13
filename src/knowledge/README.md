@@ -44,7 +44,7 @@ The API deliberately exposes no unauthenticated mutation endpoint. Do not bind i
 ## Tests
 
 ```bash
-python -m unittest tests.test_knowledge_graph -v
+python -m unittest discover -s tests -p "test_knowledge_graph.py" -v
 ```
 
 No third-party dependencies are required. Tests include alias ambiguity, conflicting evidence,
