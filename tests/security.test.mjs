@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AuditLedger, EgressPolicy, installFetchGuard, MediaGuardian, EncryptedLocalVault, encryptBytes, decryptBytes } from "../src/security/index.mjs";
+import { AuditLedger, EgressPolicy, installFetchGuard, MediaGuardian, EncryptedLocalVault, encryptBytes, decryptBytes, auditObservedResources } from "../src/security/index.mjs";
+
 test("default deny, exact origin and method", () => {
  const p = new EgressPolicy(); assert.equal(p.decide("https://example.com/a").allowed, false);
  p.allow({origin:"https://example.com",methods:["GET"],reason:"test fixture"});
@@ -47,8 +48,6 @@ test("vault stores encrypted JSON locally", async () => {
  assert.equal((await readFile(path)).includes(Buffer.from("sophia")),false);
  } finally { await rm(dir,{recursive:true,force:true}); }
 });
-
-import { auditObservedResources } from "../src/security/index.mjs";
 test("resource audit reports every observed undeclared origin", () => {
  const p = new EgressPolicy({allow:[{origin:"https://room.local",methods:["GET"],reason:"self-hosted room"}]});
  const result = auditObservedResources({policy:p,performanceRef:{getEntriesByType:()=>[
@@ -58,30 +57,30 @@ test("resource audit reports every observed undeclared origin", () => {
  assert.equal(result.inspected,2); assert.equal(result.undeclared.length,1);
  assert.equal(result.undeclared[0].origin,"https://tracker.invalid");
 });
-
 test("fetch guard disables automatic redirects to prevent allowlist escape", async () => {
- let received;
- const target={fetch:async (_url,init)=>{received=init;return "ok";}};
+ let received; const target={fetch:async (_url,init)=>{received=init;return "ok";}};
  const p=new EgressPolicy({allow:[{origin:"https://safe.test",methods:["GET"],reason:"test"}]});
- const restore=installFetchGuard({policy:p,target});
- await target.fetch("https://safe.test/start",{redirect:"follow"});
+ const restore=installFetchGuard({policy:p,target}); await target.fetch("https://safe.test/start",{redirect:"follow"});
  assert.equal(received.redirect,"manual"); restore();
 });
 test("URL credentials cannot borrow an allowlisted origin", () => {
  const p=new EgressPolicy({allow:[{origin:"https://safe.test",methods:["GET"],reason:"test"}]});
  assert.equal(p.decide("https://attacker@safe.test/private").allowed,false);
 });
-
 test("late camera permission grant after disconnect is immediately stopped", async () => {
- let resolveGrant;
- const tracks=[{readyState:"live",stop(){this.readyState="ended";},addEventListener(){}}];
+ let resolveGrant; const tracks=[{readyState:"live",stop(){this.readyState="ended";},addEventListener(){}}];
  const g=new MediaGuardian({mediaDevices:{getUserMedia:()=>new Promise(resolve=>{resolveGrant=resolve;})}});
  const pending=g.start({video:true});
  assert.deepEqual(await g.disconnect(),{stopped:0,verified:true,cancelledRequest:true});
- resolveGrant({getTracks:()=>tracks});
- await assert.rejects(pending,{name:"AbortError"});
- assert.equal(tracks[0].readyState,"ended");
- assert.equal(g.state,"stopped");
+ resolveGrant({getTracks:()=>tracks}); await assert.rejects(pending,{name:"AbortError"});
+ assert.equal(tracks[0].readyState,"ended"); assert.equal(g.state,"stopped");
+});
+test("media fails closed and stops acquired tracks if audit sink fails", async () => {
+ const tracks=[{readyState:"live",stop(){this.readyState="ended";},addEventListener(){}}];
+ const g=new MediaGuardian({mediaDevices:{getUserMedia:async()=>({getTracks:()=>tracks})},onAudit:event=>{if(event.state==="active")throw new Error("audit disk unavailable");}});
+ await assert.rejects(g.start({video:true}),/security audit sink failed/);
+ assert.equal(tracks[0].readyState,"ended"); assert.equal(g.activeTracks,0);
+ assert.equal(g.state,"error"); assert.equal(g.auditFailures,1); assert.equal(g.auditHealthy,true);
 });
 
 [executed on device: ZDH (abdeb9bd-0f47-4f7f-bb39-37b9c1f443b5)]
