@@ -53,13 +53,17 @@ function makeWeather(rng, requested) {
   const spec = WEATHER[type];
   if (!spec) throw new RangeError('Unsupported weather type: ' + type);
   const sample = (range) => Array.isArray(range) ? rng.range(range[0], range[1]) : range;
+  const cloudCover = sample(spec.cloud);
+  const precipitation = sample(spec.rain);
+  const fogDensity = sample(spec.fog);
+  const windSpeed = sample(spec.wind);
   return {
     type,
-    cloudCover: sample(spec.cloud),
-    precipitation: sample(spec.rain),
-    fogDensity: sample(spec.fog),
-    windSpeed: sample(spec.wind),
-    visibilityKm: Number((Math.max(0.15, 12 * (1 - sample(spec.fog)) * (1 - sample(spec.cloud) * 0.28))).toFixed(3)),
+    cloudCover,
+    precipitation,
+    fogDensity,
+    windSpeed,
+    visibilityKm: Number((Math.max(0.15, 12 * (1 - fogDensity) * (1 - cloudCover * 0.28))).toFixed(3)),
   };
 }
 
@@ -100,6 +104,26 @@ function generateWorld(config = {}) {
     zoneId: zones[rng.int(0, zones.length - 1)].id,
   }));
 
+  const wallThickness = Number(rng.range(0.18, 0.42).toFixed(3));
+  const ceilingProfile = rng.pick(['flat', 'vaulted', 'clerestory', 'radial', 'dome']);
+  const windowCount = rng.int(1, 6);
+  const windows = Array.from({ length: windowCount }, (_, index) => ({
+    id: 'window-' + (index + 1),
+    wall: rng.pick(['north', 'east', 'south', 'west']),
+    width: Number(rng.range(0.8, Math.min(4.2, dimensions[0] * 0.22)).toFixed(3)),
+    height: Number(rng.range(0.9, Math.min(3.4, dimensions[1] * 0.62)).toFixed(3)),
+    sillHeight: Number(rng.range(0.35, Math.max(0.36, dimensions[1] * 0.42)).toFixed(3)),
+    glazing: rng.pick(['clear', 'diffuse', 'electrochromic', 'open']),
+  }));
+  const portalCount = rng.int(1, 3);
+  const portals = Array.from({ length: portalCount }, (_, index) => ({
+    id: 'portal-' + (index + 1),
+    wall: rng.pick(['north', 'east', 'south', 'west']),
+    width: Number(rng.range(1.1, 2.8).toFixed(3)),
+    height: Number(rng.range(2.1, Math.min(4.2, dimensions[1] * 0.82)).toFixed(3)),
+    connectsTo: profile.zones[(index + 1) % profile.zones.length],
+  }));
+
   const weather = makeWeather(rng, config.weather);
   const timeSeconds = config.timeSeconds === undefined ? rng.range(0, 86400) : config.timeSeconds;
   if (!Number.isFinite(timeSeconds)) throw new TypeError('timeSeconds must be finite');
@@ -113,6 +137,7 @@ function generateWorld(config = {}) {
       style,
       material,
       dimensions: { width: dimensions[0], height: dimensions[1], depth: dimensions[2] },
+      shell: { wallThickness, ceilingProfile, windows, portals },
       zones,
       props,
     },
