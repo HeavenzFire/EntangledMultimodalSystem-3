@@ -6,7 +6,7 @@ const { PluginHost, PluginSecurityError } = require('../src/plugins/index.cjs');
 const { signManifest } = require('../src/plugins/manifest.cjs');
 
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
-const manifest = () => ({ id: 'org.example.weather', version: '1.0.0', entrypoint: 'dist/index.cjs', capabilities: ['network:https'], quotas: { cpuMs: 500, memoryMb: 64, wallTimeMs: 80 } });
+const manifest = () => ({ id: 'org.example.weather', version: '1.0.0', entrypoint: 'dist/index.cjs', artifactSha256: 'a'.repeat(64), capabilities: ['network:https'], quotas: { cpuMs: 500, memoryMb: 64, wallTimeMs: 80 } });
 const executor = { isolationLevel: 'os', enforces: ['cpuMs', 'memoryMb', 'wallTimeMs'], async execute({ input }) { return { echo: input }; } };
 const makeHost = (opts = {}) => new PluginHost({ trustedKeys: { release: publicKey }, grants: { 'org.example.weather': ['network:https'] }, executor, ...opts });
 const envelope = (m = manifest()) => ({ manifest: m, keyId: 'release', signature: signManifest(m, privateKey) });
@@ -20,9 +20,9 @@ test('rejects tampered manifests and unknown signing keys', () => {
   assert.throws(() => host.install(tampered), { code: 'BAD_SIGNATURE' });
   assert.throws(() => host.install({ ...envelope(), keyId: 'unknown' }), { code: 'BAD_SIGNATURE' });
 });
-test('rejects path traversal, malformed capabilities and excessive quotas', () => {
+test('rejects path traversal, missing artifact digest, malformed capabilities and excessive quotas', () => {
   const host = makeHost();
-  for (const patch of [{ entrypoint: '../escape.cjs' }, { capabilities: ['filesystem:*'] }, { quotas: { cpuMs: 999999, memoryMb: 64, wallTimeMs: 80 } }]) {
+  for (const patch of [{ entrypoint: '../escape.cjs' }, { artifactSha256: undefined }, { capabilities: ['filesystem:*'] }, { quotas: { cpuMs: 999999, memoryMb: 64, wallTimeMs: 80 } }]) {
     assert.throws(() => host.install(envelope({ ...manifest(), ...patch })), PluginSecurityError);
   }
 });
