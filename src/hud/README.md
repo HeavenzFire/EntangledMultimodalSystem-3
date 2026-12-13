@@ -35,6 +35,9 @@ hudState.update('peerlink', {
   source: 'peerlink-health-adapter'
 });
 
+// Call from the room's render loop so panels visibly age into STALE without new telemetry.
+hud.refresh();
+
 // On room teardown:
 hud.dispose();
 ```
