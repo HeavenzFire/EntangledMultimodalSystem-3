@@ -53,6 +53,7 @@ class KnowledgeGraphTests(unittest.TestCase):
     def test_query_depth_and_api(self):
         self.graph.add_entity(Entity("hf:system", "Solar System", "system"))
         self.graph.assert_fact("hf:earth", "member_of", "entity:hf:system", self.source_a)
+        self.assertEqual({e["id"] for e in self.graph.query("hf:earth", depth=0)["entities"]}, {"hf:earth"})
         result = self.graph.query("hf:earth", depth=1)
         self.assertEqual({e["id"] for e in result["entities"]}, {"hf:earth", "hf:system"})
         response = {}
