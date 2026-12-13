@@ -13,7 +13,7 @@ Local-first voice I/O primitives for the Sophia Three.js room. This package deli
 ## Integration
 
 ```js
-const { VoiceController, LocalSpeechInput, LocalSpeechOutput, SpatialVoiceOutput } = require("./src/voice");
+const { VoiceController, LocalSpeechInput, LocalSpeechOutput, SpatialVoiceOutput, VisemeDriver } = require("./src/voice");
 
 const speechInput = new LocalSpeechInput({
   local: true,
