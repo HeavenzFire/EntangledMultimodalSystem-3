@@ -11,7 +11,7 @@ function Invoke-DockerJson {
     param([string[]]$DockerArgs)
     $raw = & docker @DockerArgs
     if ($LASTEXITCODE -ne 0) { throw "docker $($DockerArgs -join ' ') failed ($LASTEXITCODE)" }
-    return ($raw | ConvertFrom-Json)
+    return ,($raw | ConvertFrom-Json)
 }
 
 $container = Invoke-DockerJson -DockerArgs @('inspect', 'heavenzfire-core')
