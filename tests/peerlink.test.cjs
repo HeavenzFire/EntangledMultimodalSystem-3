@@ -95,3 +95,15 @@ test('concurrent sends preserve sequence order on the data channel',async()=>{
   assert.deepEqual(sent,[1,2]);
   transport.close();
 });
+
+test('transport rejects a self-pinned identity to prevent directional key reuse',async()=>{
+  class FakePeerConnection { close(){} }
+  const fingerprint='e'.repeat(64);
+  const transport=new PeerLinkTransport({
+    identity:{fingerprint,privateKey:{}},
+    signal:{send:async()=>{}},
+    RTCPeerConnectionImpl:FakePeerConnection
+  });
+  await assert.rejects(()=>transport.createConnection('self',fingerprint),/distinct from local identity/);
+  transport.close();
+});
