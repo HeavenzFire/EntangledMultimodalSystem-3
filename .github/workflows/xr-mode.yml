@@ -1,0 +1,28 @@
+name: XR Mode Tests
+
+on:
+  push:
+    branches:
+      - "agent-33/**"
+    paths:
+      - "src/xr/**"
+      - ".github/workflows/xr-mode.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/xr/**"
+      - ".github/workflows/xr-mode.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  xr-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run isolated XR unit suite
+        run: npx --yes jest@29.7.0 src/xr/__tests__/xr-mode.test.js --runInBand
