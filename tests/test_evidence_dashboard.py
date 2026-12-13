@@ -1,17 +1,16 @@
 """Evidence ledger tests included in the repository's standard pytest suite."""
-import importlib
 import sqlite3
-import tempfile
-from pathlib import Path
+from typing import Any
 
-ledger_module = importlib.import_module("src.evidence-dashboard.ledger")
-EvidenceLedger = ledger_module.EvidenceLedger
-EvidenceRecord = ledger_module.EvidenceRecord
-Verdict = ledger_module.Verdict
-evaluate = ledger_module.evaluate
+from src.evidence_dashboard.ledger import (
+    EvidenceLedger,
+    EvidenceRecord,
+    Verdict,
+    evaluate,
+)
 
 def record(measured=10.0, **overrides):
-    fields = dict(component_id="router", component_name="Router", metric="latency",
+    fields: dict[str, Any] = dict(component_id="router", component_name="Router", metric="latency",
                   claimed=10.0, measured=measured, unit="ms", tolerance=0.5,
                   test_id="ci-test", environment="pytest", source="test-fixture",
                   raw={"samples": [9.9, 10.1]})
