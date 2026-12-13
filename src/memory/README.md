@@ -14,19 +14,20 @@ Local-first, append-only continuity ledger. Uses only Node.js built-ins; no netw
 
 ## API
 
-- \`new MemoryLedger({ ledgerId, actorId, records? })\`
-- \`append({ type, payload, eventId?, timestamp?, vectorClock? })\`
-- \`attest(recordOrEventId, privateKey, keyId?)\` / \`verifyAttestation(attestation, publicKey)\`
-- \`exportBundle({ attestations? })\` / \`importBundle(bundle)\`
-- \`createContinuityToken(privateKey, keyId?)\` / \`MemoryLedger.verifyContinuityToken(token, publicKey)\`
-- \`MemoryLedger.resolveConflict(left, right)\`
-- \`replay(handler, { fromSequence? })\`
+- `new MemoryLedger({ ledgerId, actorId, records? })`
+- `append({ type, payload, eventId?, timestamp?, vectorClock? })`
+- `attest(recordOrEventId, privateKey, keyId?)` / `verifyAttestation(attestation, publicKey)`
+- `exportBundle({ attestations? })` / `importBundle(bundle)`
+- `createContinuityToken(privateKey, keyId?)` / `MemoryLedger.verifyContinuityToken(token, publicKey)`
+- `verifyBundleContinuity(bundle, token, publicKey)` rejects valid-prefix truncation against a trusted signed checkpoint
+- `MemoryLedger.resolveConflict(left, right)`
+- `replay(handler, { fromSequence? })`
 
 ## Run tests
 
-\`\`\`bash
+```bash
 node --test test/memory/memory-ledger.test.js
-\`\`\`
+```
 
 ## Threat model
 
