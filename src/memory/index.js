@@ -80,6 +80,9 @@ class MemoryLedger {
       assert(r.schema === 'heavenzfire.memory.record.v1', 'Unsupported record schema at index ' + i);
       assert(r.ledgerId === this.ledgerId, 'Ledger identity mismatch at index ' + i);
       assert(r.sequence === i + 1, 'Sequence gap or reorder at index ' + i);
+      assert(typeof r.eventId === 'string' && r.eventId.length > 0, 'Invalid eventId at index ' + i);
+      assert(typeof r.actorId === 'string' && r.actorId.length > 0, 'Invalid actorId at index ' + i);
+      assert(typeof r.type === 'string' && r.type.length > 0 && Object.hasOwn(r, 'payload'), 'Invalid record body at index ' + i);
       assert(!ids.has(r.eventId), 'Duplicate eventId at index ' + i);
       assert(r.previousHash === previousHash, 'Broken previousHash at index ' + i);
       assert(Number.isSafeInteger(r.logicalClock) && r.logicalClock > logicalClock, 'Non-monotonic logical clock at index ' + i);
@@ -94,8 +97,13 @@ class MemoryLedger {
   importBundle(bundle) {
     assert(bundle?.schema === 'heavenzfire.memory.bundle.v1', 'Unsupported bundle schema');
     assert(bundle.ledgerId === this.ledgerId, 'Bundle ledger identity mismatch');
-    const head = this.importRecords(bundle.records);
-    assert(bundle.head?.hash === head.hash && bundle.head?.sequence === head.sequence, 'Bundle checkpoint does not match imported records');
+    // Validate in an isolated ledger first: a bad checkpoint must not partially replace live state.
+    const staged = new MemoryLedger({ ledgerId: this.ledgerId, actorId: this.actorId });
+    const head = staged.importRecords(bundle.records);
+    assert(bundle.head?.hash === head.hash && bundle.head?.sequence === head.sequence &&
+      bundle.head?.logicalClock === head.logicalClock, 'Bundle checkpoint does not match imported records');
+    this.records = staged.records; this._eventIds = staged._eventIds;
+    this._head = staged._head; this._clock = staged._clock;
     return { head, attestations: clone(bundle.attestations || []) };
   }
   createContinuityToken(privateKey, keyId = this.actorId) {
