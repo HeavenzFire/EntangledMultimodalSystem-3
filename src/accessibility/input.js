@@ -75,6 +75,7 @@ class InputRouter {
       if (!sample || !Number.isFinite(sample.confidence) || sample.confidence < confidence || typeof sample.targetAction !== 'string') {
         dwell.clear(); return;
       }
+      for (const target of dwell.keys()) if (target !== sample.targetAction) dwell.delete(target);
       const start = dwell.get(sample.targetAction) ?? now();
       dwell.set(sample.targetAction, start);
       if (now() - start >= dwellMs) {
