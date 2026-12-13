@@ -70,7 +70,7 @@ export class WebcamPipeline {
     if (this.state === STATES.REQUESTING) throw new Error("Camera permission request is already in progress.");
     this._setState(STATES.REQUESTING);
     try {
-      const video = { audio: false };
+      const video = {};
       if (deviceId) video.deviceId = { exact: deviceId };
       const stream = await this.mediaDevices.getUserMedia({ video, audio: false });
       if (this.state === STATES.DISPOSED) {
