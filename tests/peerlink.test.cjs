@@ -29,7 +29,7 @@ test('presence requires consent, expires leases, and rejects stale sequence',()=
   assert.equal(p.snapshotLocal().consent,true);
   assert.equal(p.ingest('peer-a',{state:'busy',capabilities:[],ttlMs:2000},2),true);
   assert.equal(p.ingest('peer-a',{state:'available',capabilities:[],ttlMs:2000},1),false);
-  now=4001;assert.equal(p.getPeer('peer-a'),null);p.revokeConsent();
+  now=4001;assert.equal(p.getPeer('peer-a'),null);assert.equal(p.snapshotLocal().state,'offline');p.revokeConsent();
   assert.equal(p.snapshotLocal().state,'offline');
 });
 test('transport requires authenticated signaling and WebRTC',()=>{
