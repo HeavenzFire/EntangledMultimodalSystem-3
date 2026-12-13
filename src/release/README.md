@@ -16,19 +16,19 @@ Standard-library control plane for SemVer, evidence-derived changelogs, determin
 Run from repository root:
 
 ```bash
-python -m src.release.cli bump --current 0.1.0 --from-ref v0.1.0
-python -m src.release.cli changelog --version 0.2.0 --from-ref v0.1.0 --output CHANGELOG.md
+PYTHONPATH=src python -m release.cli bump --current 0.1.0 --from-ref v0.1.0
+PYTHONPATH=src python -m release.cli changelog --version 0.2.0 --from-ref v0.1.0 --output CHANGELOG.md
 
 export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
-python -m src.release.cli manifest --version 0.2.0 --commit "$(git rev-parse HEAD)" --root . --output dist/release-manifest.json dist/*.whl dist/*.tar.gz
+PYTHONPATH=src python -m release.cli manifest --version 0.2.0 --commit "$(git rev-parse HEAD)" --root . --output dist/release-manifest.json dist/*.whl dist/*.tar.gz
 
 # Generate keys outside the repository; never commit the private key.
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out release-private.pem
 openssl pkey -in release-private.pem -pubout -out release-public.pem
-python -m src.release.cli sign --manifest dist/release-manifest.json --private-key release-private.pem --signature dist/release-manifest.sig
-python -m src.release.cli verify --manifest dist/release-manifest.json --root . --public-key release-public.pem --signature dist/release-manifest.sig
+PYTHONPATH=src python -m release.cli sign --manifest dist/release-manifest.json --private-key release-private.pem --signature dist/release-manifest.sig
+PYTHONPATH=src python -m release.cli verify --manifest dist/release-manifest.json --root . --public-key release-public.pem --signature dist/release-manifest.sig
 
-python -m src.release.cli rollback-plan --previous-tag v0.1.0 --failed-tag v0.2.0 --database-migrations backward-compatible
+PYTHONPATH=src python -m release.cli rollback-plan --previous-tag v0.1.0 --failed-tag v0.2.0 --database-migrations backward-compatible
 ```
 
 ## Reproducible build protocol
