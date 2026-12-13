@@ -6,6 +6,7 @@ function validatePolicy(manifest, limits) {
   if (!manifest || typeof manifest !== 'object' || !ID.test(manifest.id || '')) throw new PluginSecurityError('BAD_MANIFEST', 'Invalid plugin identifier.');
   if (typeof manifest.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(manifest.version)) throw new PluginSecurityError('BAD_MANIFEST', 'Version must be strict semver.');
   if (typeof manifest.entrypoint !== 'string' || !/^([a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(cjs|mjs|js)$/.test(manifest.entrypoint) || manifest.entrypoint.split('/').includes('..')) throw new PluginSecurityError('BAD_MANIFEST', 'Entrypoint must be a relative code path without traversal.');
+  if (typeof manifest.artifactSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(manifest.artifactSha256)) throw new PluginSecurityError('BAD_MANIFEST', 'A lowercase SHA-256 digest of the plugin artifact is required.');
   if (!Array.isArray(manifest.capabilities) || new Set(manifest.capabilities).size !== manifest.capabilities.length || manifest.capabilities.some(c => typeof c !== 'string' || !CAPABILITY.test(c))) throw new PluginSecurityError('BAD_MANIFEST', 'Capabilities must be unique, well-formed identifiers.');
   const q = manifest.quotas || {}; const policy = {};
   for (const key of ['cpuMs', 'memoryMb', 'wallTimeMs']) {
