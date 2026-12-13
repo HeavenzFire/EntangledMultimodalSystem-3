@@ -77,13 +77,13 @@ export class WebcamPipeline {
         for (const track of stream.getTracks()) track.stop();
         throw new Error("Pipeline was disposed while permission was pending.");
       }
+      this.stream = stream;
       const element = this.videoElementFactory();
       element.autoplay = false;
       element.muted = true;
       element.playsInline = true;
       element.srcObject = stream;
 
-      this.stream = stream;
       this.video = element;
       for (const track of stream.getTracks()) {
         const handler = () => { void this.stop("track-ended"); };
@@ -97,7 +97,7 @@ export class WebcamPipeline {
       return stream;
     } catch (error) {
       if (this.stream) await this.stop("start-failed");
-      else this._setState(STATES.ERROR, { error: error?.name || "CaptureError" });
+      else if (this.state !== STATES.DISPOSED) this._setState(STATES.ERROR, { error: error?.name || "CaptureError" });
       throw error;
     }
   }
