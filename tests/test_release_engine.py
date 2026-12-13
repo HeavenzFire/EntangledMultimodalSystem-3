@@ -1,7 +1,7 @@
 from pathlib import Path
 import tempfile
 import unittest
-from src.release.engine import ReleaseError, SemanticVersion, build_changelog, build_manifest, canonical_json, classify_bump, rollback_plan, verify_manifest
+from release.engine import ReleaseError, SemanticVersion, build_changelog, build_manifest, canonical_json, classify_bump, rollback_plan, verify_manifest
 
 class SemVerTests(unittest.TestCase):
     def test_parse_bump(self):
