@@ -69,3 +69,11 @@ def test_empty_ledger_is_valid(tmp_path):
     ledger = EvidenceLedger(tmp_path / "empty.sqlite3")
     assert ledger.components() == []
     assert ledger.verify_chain()["valid"] is True
+
+def test_registry_includes_unmeasured_components_as_abstentions(tmp_path):
+    ledger = EvidenceLedger(tmp_path / "registry.sqlite3")
+    ledger.register_component("scheduler", "Task Scheduler")
+    component = ledger.components()[0]
+    assert component["component_id"] == "scheduler"
+    assert component["observations"] == 0
+    assert component["latest_verdict"] is None
