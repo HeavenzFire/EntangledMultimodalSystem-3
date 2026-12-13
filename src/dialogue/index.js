@@ -90,7 +90,9 @@ class ContextWindowManager {
           keptGroups.unshift(group);
           used += cost;
         } else {
-          droppedTurnIds.unshift(group.id);
+          // Keep a contiguous suffix; never splice older context around a dropped turn.
+          for (let j = i; j >= 0; j -= 1) droppedTurnIds.unshift(groups[j].id);
+          break;
         }
       }
     }
