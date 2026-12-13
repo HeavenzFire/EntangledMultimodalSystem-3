@@ -76,7 +76,7 @@ function generateWorld(config = {}) {
   if (!STYLES.includes(style)) throw new RangeError('Unsupported architectural style: ' + style);
   const material = rng.pick(MATERIALS);
   const zoneCount = rng.int(2, profile.zones.length);
-  const zones = rng.pick(profile.zones.slice(0, 1)) && profile.zones.slice(0, zoneCount).map((name, index) => ({
+  const zones = profile.zones.slice(0, zoneCount).map((name, index) => ({
     id: name,
     index,
     center: {
@@ -138,7 +138,8 @@ function generateWorld(config = {}) {
 
 function replayWorld(worldOrConfig) {
   const config = worldOrConfig && worldOrConfig.generation
-    ? { ...worldOrConfig.generation.config, seed: worldOrConfig.seed }
+    ? Object.fromEntries(Object.entries(worldOrConfig.generation.config)
+      .filter(([, value]) => value !== null).concat([['seed', worldOrConfig.seed]]))
     : worldOrConfig;
   if (!config || config.seed === undefined) throw new TypeError('Replay requires a seed or generated world');
   return generateWorld(config);
