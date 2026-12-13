@@ -64,6 +64,13 @@ describe('procedural animation mathematics', () => {
     const a = controller.update(1 / 60, { speed: 1 });
     const b = controller.update(1 / 60, { speed: 1 });
     expect(b.phase).toBeGreaterThan(a.phase);
+    const frame = { forward: new THREE.Vector3(0, 0, 1), right: new THREE.Vector3(1, 0, 0) };
+    const stance = controller._footTrajectory('left', 0.1, frame, new THREE.Vector3());
+    const swingStart = controller._footTrajectory('left', 0.62, frame, new THREE.Vector3());
+    const swingEnd = controller._footTrajectory('left', 0.999, frame, new THREE.Vector3());
+    expect(stance.foot.z).toBeCloseTo(0.31, 5);
+    expect(swingStart.foot.z).toBeLessThan(0);
+    expect(swingEnd.foot.z).toBeGreaterThan(0);
     expect(() => controller.update(0.5)).toThrow(/dt/);
     controller.update(1 / 60, { speed: 0 });
     const settled = controller.phase;
