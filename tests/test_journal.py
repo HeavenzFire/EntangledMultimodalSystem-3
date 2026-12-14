@@ -1,9 +1,26 @@
 import base64
+import importlib.util
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from src.journal import ConsentError, Journal, JournalIntegrityError, LocalWrappedKeyVault, RetractionError
+# Load this package directly so the tests do not trigger the repository's
+# application-level src/__init__.py imports (Flask/web runtime dependencies).
+JOURNAL_DIR = Path(__file__).resolve().parents[1] / "src" / "journal"
+SPEC = importlib.util.spec_from_file_location(
+    "hf_test_journal",
+    JOURNAL_DIR / "__init__.py",
+    submodule_search_locations=[str(JOURNAL_DIR)],
+)
+JOURNAL = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = JOURNAL
+SPEC.loader.exec_module(JOURNAL)
+ConsentError = JOURNAL.ConsentError
+Journal = JOURNAL.Journal
+JournalIntegrityError = JOURNAL.JournalIntegrityError
+LocalWrappedKeyVault = JOURNAL.LocalWrappedKeyVault
+RetractionError = JOURNAL.RetractionError
 
 
 class MemoryVault:
