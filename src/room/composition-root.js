@@ -74,11 +74,14 @@ function createRoomCompositionRoot({
 
     if (autoStart) engine.start();
   } catch (error) {
-    observer?.disconnect?.();
-    if (renderer && engine.renderer !== renderer) renderer.dispose?.();
-    engine.dispose?.();
-    if (canvasAttached && typeof host.removeChild === "function")
-      host.removeChild(renderer.domElement);
+    try { observer?.disconnect?.(); } catch {}
+    if (renderer && engine.renderer !== renderer) {
+      try { renderer.dispose?.(); } catch {}
+    }
+    try { engine.dispose?.(); } catch {}
+    if (canvasAttached && typeof host.removeChild === "function") {
+      try { host.removeChild(renderer.domElement); } catch {}
+    }
     throw error;
   }
 
@@ -101,16 +104,21 @@ function createRoomCompositionRoot({
     dispose() {
       if (disposed) return false;
       disposed = true;
-      observer?.disconnect?.();
-      engine.stop?.();
-      engine.dispose?.();
+      const errors = [];
+      const attempt = (operation) => {
+        try { operation(); } catch (error) { errors.push(error); }
+      };
+      attempt(() => observer?.disconnect?.());
+      attempt(() => engine.stop?.());
+      attempt(() => engine.dispose?.());
       if (
         canvasAttached &&
         host &&
         typeof host.removeChild === "function" &&
         renderer?.domElement?.parentNode === host
       )
-        host.removeChild(renderer.domElement);
+        attempt(() => host.removeChild(renderer.domElement));
+      if (errors.length) throw errors[0];
       return true;
     },
   };
