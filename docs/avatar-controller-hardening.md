@@ -28,7 +28,7 @@ Existing suite:
 `node --test tests/avatar-controller.test.mjs`
 
 Hardening suite:
-`node --test tests/avatar-controller-hardening.test.mjs tests/avatar-rig-transform.test.mjs`
+`node --test tests/avatar-controller.test.mjs tests/avatar-controller-hardening.test.mjs tests/avatar-rig-transform.test.mjs`
 
 The GitHub connector can create and inspect commits/branches, but it does not provide a Node runtime in this session. Test files are authored. CI is configured to run the new transform/observer regression suite; execution status must be read from the workflow before a passing verdict is recorded.
 
