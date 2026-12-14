@@ -54,15 +54,16 @@ class GovernanceEngine:
         self._statuses[proposal.proposal_id] = ProposalStatus.OPEN
         return proposal
 
-    def _require_open(self, proposal_id):
+    def _require_open(self, proposal_id, allow_expired=False):
         proposal = self._proposals.get(proposal_id)
         if proposal is None:
             raise GovernanceError("unknown proposal")
-        if self._statuses[proposal_id] != ProposalStatus.OPEN:
-            raise GovernanceError(f"proposal is {self._statuses[proposal_id].value}")
+        current = self._statuses[proposal_id]
+        if current != ProposalStatus.OPEN and not (allow_expired and current == ProposalStatus.EXPIRED):
+            raise GovernanceError(f"proposal is {current.value}")
         if proposal.expires_at:
             expiry = datetime.fromisoformat(proposal.expires_at.replace("Z", "+00:00"))
-            if expiry <= datetime.now(timezone.utc):
+            if expiry <= datetime.now(timezone.utc) and not allow_expired:
                 self.ledger.append("proposal.expired", {"proposal_id": proposal_id})
                 self._statuses[proposal_id] = ProposalStatus.EXPIRED
                 raise GovernanceError("proposal voting window has expired")
@@ -110,7 +111,7 @@ class GovernanceEngine:
                      approval_ratio, quorum, passed, dissent)
 
     def finalize(self, proposal_id):
-        proposal = self._require_open(proposal_id)
+        proposal = self._require_open(proposal_id, allow_expired=True)
         tally = self.tally(proposal_id)
         eligible = tally.eligible
         all_voted = tally.participation == eligible
