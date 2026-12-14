@@ -62,6 +62,28 @@ describe('procedural animation mathematics', () => {
     })).toThrow(/proceduralWeight/);
   });
 
+  test('authored clips can be registered and cross-faded', () => {
+    const root = new THREE.Group();
+    const hips = new THREE.Bone();
+    hips.name = 'hips';
+    root.add(hips);
+    const bones = {
+      hips,
+      leftUpperLeg: new THREE.Bone(), leftLowerLeg: new THREE.Bone(), leftFoot: new THREE.Bone(),
+      rightUpperLeg: new THREE.Bone(), rightLowerLeg: new THREE.Bone(), rightFoot: new THREE.Bone()
+    };
+    const track = () => new THREE.NumberKeyframeTrack('hips.position[y]', [0, 1], [0, 0.05]);
+    const idle = new THREE.AnimationClip('idle', 1, [track()]);
+    const walk = new THREE.AnimationClip('walk', 1, [track()]);
+    const mixer = new THREE.AnimationMixer(root);
+    const controller = new ProceduralAnimationController({ root, bones, mixer, clips: [idle, walk] });
+    controller.playClip('idle');
+    controller.update(0.05);
+    controller.playClip('walk', { fade: 0.2 });
+    expect(controller.actions.get('walk').isRunning()).toBe(true);
+    expect(controller.actions.get('idle').isRunning()).toBe(true);
+  });
+
   test('controller advances phase deterministically and rejects invalid dt', () => {
     const scene = new THREE.Group();
     const bones = {};
