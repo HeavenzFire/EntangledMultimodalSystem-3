@@ -21,7 +21,7 @@ class HudController{
  subscribe(listener){if(typeof listener!=='function')throw new TypeError('listener must be a function');this.listeners.add(listener);return()=>this.listeners.delete(listener);}
  snapshot(now=this.clock()){
   if(!Number.isFinite(now)||now<0)throw new TypeError('snapshot time must be a non-negative finite number');
-  const panels=PANEL_IDS.map(id=>{const panel=this.state[id],ageMs=panel.updatedAt===null?null:Math.max(0,now-panel.updatedAt),stale=ageMs!==null&&ageMs>this.staleAfterMs;return Object.freeze({...panel,status:stale?'STALE':panel.status,ageMs});});
+  const panels=PANEL_IDS.map(id=>{const panel=this.state[id],futureDated=panel.updatedAt!==null&&now<panel.updatedAt,ageMs=panel.updatedAt===null?null:Math.max(0,now-panel.updatedAt),stale=futureDated||(ageMs!==null&&ageMs>this.staleAfterMs);return Object.freeze({...panel,status:stale?'STALE':panel.status,ageMs});});
   return Object.freeze({revision:this.revision,generatedAt:now,panels:Object.freeze(panels)});
  }
  notify(view){
