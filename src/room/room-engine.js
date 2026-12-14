@@ -286,7 +286,9 @@ class RoomEngine {
     this._cancelFrame();
     this._disposed = true;
     const disposed = new Set();
-    this.scene.traverse((n) => {
+    // The engine owns only its environment subtree. Actor and display objects are
+    // caller-owned; disposing them here would violate the addActor/addDisplay contract.
+    this.root.traverse((n) => {
       if (n.geometry && !disposed.has(n.geometry)) {
         n.geometry.dispose();
         disposed.add(n.geometry);
