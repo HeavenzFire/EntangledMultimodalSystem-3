@@ -12,8 +12,8 @@
   "source": {
     "repository": "HeavenzFire/EntangledMultimodalSystem-3",
     "branch": "feat/state-replay-hardening-instance-3-20261214",
-    "implementationCommit": "9134a212e298f57b49cb5904f482cd7f0ebfbf10",
-    "testCommit": "54174483bd6be021ea7f7b42ae94719e3c901647",
+    "implementationCommit": "3abebef8a753d6bea6697173545ce405fc15b43a",
+    "testCommit": "385caccf071ac3815af404fe43ae9a615ab55306",
     "pullRequest": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/300",
     "baseBranch": "feat/sophia-room-ledger-20261213",
     "baseCommit": "7a806a1bf79ef6e5912e3879fb5253601747e3d8"
@@ -53,7 +53,8 @@
     "crossReviewedPRs": [294, 265],
     "newDraftPR": 300,
     "changedFiles": 7,
-    "commitsOnBranch": 20,
+    "commitsOnBranchBeforePacketCommit": 20,
+    "branchHeadBeforePacketCommit": "cc77a3c1f6fc6d36f74d99bb2255729d0852b6b7",
     "implementationGitBlobSha": "0c30ba41e6c0f17cfb11016a86dfd5dd5c1f0e3b",
     "testGitBlobSha": "cdc771ee1cf0c948d8ac823f21ac8c62d858bcc5",
     "note": "Git blob IDs are not presented as SHA-256 content digests."
@@ -69,7 +70,7 @@
     "existingParentLocalEvidence": "7 passed, 0 failed; local transcript only",
     "newRegressionCases": 8,
     "focusedWorkflow": ".github/workflows/state-replay.yml",
-    "remoteCI": "pending; no workflow run observed; stacked PR base is the parent feature branch, so the new workflow has not been observed to trigger",
+    "remoteCI": "run #7 queued on an earlier PR head; no run observed for the latest branch head after subsequent API commits",
     "localExecutionByInstance3": false
   },
   "hashes": {
