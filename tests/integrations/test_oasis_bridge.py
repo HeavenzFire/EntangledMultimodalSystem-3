@@ -45,7 +45,7 @@ class OasisBridgeTests(unittest.TestCase):
             remote_transport=remote,
             allow_remote=True,
         )
-        bridge.publish(self.event(), allow_all)
+        bridge.publish(self.event(classification=DataClass.PUBLIC), allow_all)
         self.assertEqual(local.events, ["evt-1"])
         self.assertEqual(remote.events, ["evt-1"])
         self.assertTrue(bridge.ledger.verify())
@@ -79,6 +79,16 @@ class OasisBridgeTests(unittest.TestCase):
         self.assertEqual(local.events, ["evt-1"])
         self.assertEqual(remote.events, [])
 
+
+    def test_internal_data_never_leaves_local_boundary(self):
+        local, remote = MemoryTransport(), MemoryTransport()
+        bridge = OasisBridge(
+            local_transport=local, remote_transport=remote, allow_remote=True
+        )
+        bridge.publish(self.event(classification=DataClass.INTERNAL), allow_all)
+        self.assertEqual(local.events, ["evt-1"])
+        self.assertEqual(remote.events, [])
+
     def test_local_denial_fails_closed_without_recording(self):
         bridge = OasisBridge()
         with self.assertRaises(AuthorizationError):
@@ -104,7 +114,7 @@ class OasisBridgeTests(unittest.TestCase):
             local_transport=local, remote_transport=remote, allow_remote=True
         )
         with self.assertRaises(DeliveryError):
-            bridge.publish(self.event(), allow_all)
+            bridge.publish(self.event(classification=DataClass.PUBLIC), allow_all)
         self.assertEqual(bridge.pending_count, 1)
         remote.fail = False
         self.assertEqual(bridge.flush(allow_all), 1)
@@ -115,7 +125,7 @@ class OasisBridgeTests(unittest.TestCase):
         remote = MemoryTransport(fail=True)
         bridge = OasisBridge(remote_transport=remote, allow_remote=True)
         with self.assertRaises(DeliveryError):
-            bridge.publish(self.event(), allow_all)
+            bridge.publish(self.event(classification=DataClass.PUBLIC), allow_all)
         remote.fail = False
         self.assertEqual(
             bridge.flush(lambda event, destination: False), 0
@@ -180,7 +190,7 @@ class OasisBridgeTests(unittest.TestCase):
         )
         with self.assertRaises(AuthorizationError):
             bridge.publish(
-                self.event(),
+                self.event(classification=DataClass.PUBLIC),
                 lambda event, destination: destination == "local",
             )
         self.assertEqual(remote.events, [])
