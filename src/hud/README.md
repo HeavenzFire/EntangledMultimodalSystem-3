@@ -57,3 +57,28 @@ The tests cover six-panel registration, honest UNKNOWN defaults, telemetry updat
 revision notifications, stale-data detection, input validation, text bounds, and reset.
 The browser renderer additionally requires a DOM canvas and a Three.js scene; it should
 be smoke-tested in the full room runtime.
+
+
+## Hardened event projection
+
+The controller strips Unicode control/format characters (including bidi controls), freezes metric records, rejects invalid clocks/timestamps, and isolates subscriber exceptions. Inspect bounded failures with `getNotificationFailures()`.
+
+The optional `event-projection.mjs` adapter subscribes to an already-validated event bus. The host must register `hud.panel.updated` with its `EventContractRegistry` and authorize its producer before attaching:
+
+```js
+import { attachHudEventProjection } from './event-projection.mjs';
+const detach = attachHudEventProjection({ bus, controller: hudState });
+// teardown: detach();
+```
+
+The adapter does not register contracts, authenticate producers, create connections, or establish health. It projects only validated events into canonical panel IDs.
+
+## Native Node verification
+
+Run with Node.js 22+:
+
+```bash
+node --test tests/hud-controller.node.test.mjs tests/hud-event-projection.test.mjs tests/diegetic-hud.test.mjs
+```
+
+The renderer tests use fake Three.js/canvas objects. They verify lifecycle and resource disposal but do not replace real-browser visual inspection. See `docs/instance-13-hud.md` and `evidence/heavenzfire-packet-v1-instance-13-hud.json`.
