@@ -99,6 +99,23 @@ class LedgerTests(unittest.TestCase):
         finally:
             db.close()
 
+    def test_hash_chain_detects_verdict_tampering(self) -> None:
+        self.ledger.append(sample())
+        db = sqlite3.connect(self.path)
+        try:
+            with db:
+                db.execute("DROP TRIGGER verdict_no_update")
+                db.execute(
+                    "UPDATE verdicts SET verdict='FAIL', discrepancy=999 "
+                    "WHERE verdict_id=1"
+                )
+        finally:
+            db.close()
+
+        result = self.ledger.verify_chain()
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["broken_at"], 1)
+
     def test_invalid_input_is_not_persisted(self) -> None:
         with self.assertRaises(ValueError):
             self.ledger.append(sample(float("inf")))
