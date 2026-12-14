@@ -83,7 +83,11 @@ function validateEnvelope(event, index) {
     for (const key of Object.keys(producer)) if (!['component_id', 'instance_id', 'version', 'principal_id'].includes(key)) errors.push(issue('UNKNOWN_PROPERTY', `Event ${index} producer contains unknown property ${key}`));
   }
   if (!producer || typeof producer !== 'object' || Array.isArray(producer) ||
-      !['component_id', 'instance_id', 'version'].every((k) => typeof producer[k] === 'string' && producer[k].length > 0) ||\n      (producer.component_id && producer.component_id.length > 128) ||\n      (producer.instance_id && producer.instance_id.length > 128) ||\n      (producer.version && producer.version.length > 64) ||\n      (producer.principal_id !== undefined && (typeof producer.principal_id !== 'string' || producer.principal_id.length > 256))) {
+      !['component_id', 'instance_id', 'version'].every((k) => typeof producer[k] === 'string' && producer[k].length > 0) ||
+      (producer.component_id && producer.component_id.length > 128) ||
+      (producer.instance_id && producer.instance_id.length > 128) ||
+      (producer.version && producer.version.length > 64) ||
+      (producer.principal_id !== undefined && (typeof producer.principal_id !== 'string' || producer.principal_id.length > 256))) {
     errors.push(issue('PRODUCER_INVALID', `Event ${index} has an invalid producer identity envelope`));
   }
   if (typeof event.type !== 'string' || !/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,5}$/.test(event.type) || event.type.length > 160) {
@@ -95,14 +99,16 @@ function validateEnvelope(event, index) {
   }
   if (!aggregate || typeof aggregate !== 'object' || Array.isArray(aggregate) ||
       typeof aggregate.type !== 'string' || !aggregate.type.length ||
-      typeof aggregate.id !== 'string' || !aggregate.id.length ||
+      typeof aggregate.id !== 'string' || !aggregate.id.length || aggregate.type.length > 96 || aggregate.id.length > 256 ||
       !Number.isSafeInteger(aggregate.revision) || aggregate.revision < 0) {
     errors.push(issue('AGGREGATE_INVALID', `Event ${index} has an invalid aggregate`));
   }
   if (event.trace !== undefined) {
     if (!event.trace || typeof event.trace !== 'object' || Array.isArray(event.trace) ||
         typeof event.trace.trace_id !== 'string' || event.trace.trace_id.length < 16 || event.trace.trace_id.length > 64 ||
-        (event.trace.span_id !== undefined && (typeof event.trace.span_id !== 'string' || event.trace.span_id.length < 8 || event.trace.span_id.length > 32)) ||\n        (event.trace.parent_span_id !== undefined && (typeof event.trace.parent_span_id !== 'string' || event.trace.parent_span_id.length < 8 || event.trace.parent_span_id.length > 32)) ||\n        Object.keys(event.trace).some((key) => !['trace_id', 'span_id', 'parent_span_id'].includes(key))) {
+        (event.trace.span_id !== undefined && (typeof event.trace.span_id !== 'string' || event.trace.span_id.length < 8 || event.trace.span_id.length > 32)) ||
+        (event.trace.parent_span_id !== undefined && (typeof event.trace.parent_span_id !== 'string' || event.trace.parent_span_id.length < 8 || event.trace.parent_span_id.length > 32)) ||
+        Object.keys(event.trace).some((key) => !['trace_id', 'span_id', 'parent_span_id'].includes(key))) {
       errors.push(issue('TRACE_INVALID', `Event ${index} has an invalid trace`));
     }
   }
@@ -120,7 +126,10 @@ function validateEnvelope(event, index) {
       Object.keys(event.payload).length > 128) {
     errors.push(issue('PAYLOAD_INVALID', `Event ${index} payload must be an object with at most 128 properties`));
   }
-  if (event.causation_id !== undefined && (typeof event.causation_id !== 'string' || !UUID_RE.test(event.causation_id))) {\n    errors.push(issue('CAUSATION_ID_INVALID', `Event ${index} has an invalid causation_id`));\n  }\n  if (event.occurred_at !== undefined && (typeof event.occurred_at !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(event.occurred_at) || Number.isNaN(Date.parse(event.occurred_at)))) {
+  if (event.causation_id !== undefined && (typeof event.causation_id !== 'string' || !UUID_RE.test(event.causation_id))) {
+    errors.push(issue('CAUSATION_ID_INVALID', `Event ${index} has an invalid causation_id`));
+  }
+  if (event.occurred_at !== undefined && (typeof event.occurred_at !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(event.occurred_at) || Number.isNaN(Date.parse(event.occurred_at)))) {
     errors.push(issue('TIMESTAMP_INVALID', `Event ${index} occurred_at must be a date-time string`));
   }
   if (event.previous_hash !== undefined && !SHA256_RE.test(event.previous_hash)) {
@@ -256,7 +265,12 @@ function verifyLedger(events, options = {}) {
         hasAbstention = true;
         continue;
       }
-      if (!Buffer.isBuffer(bytes) && typeof bytes !== 'string') {\n        findings.push(issue('EVIDENCE_BYTES_INVALID', `Evidence resolver returned a non-byte value for ${ref.sha256}`, DECISION.ABSTAIN));\n        hasAbstention = true;\n        continue;\n      }\n      const actualHash = sha256(Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes));
+      if (!Buffer.isBuffer(bytes) && typeof bytes !== 'string') {
+        findings.push(issue('EVIDENCE_BYTES_INVALID', `Evidence resolver returned a non-byte value for ${ref.sha256}`, DECISION.ABSTAIN));
+        hasAbstention = true;
+        continue;
+      }
+      const actualHash = sha256(Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes));
       summary.checked_evidence += 1;
       if (actualHash !== ref.sha256) findings.push(issue('EVIDENCE_HASH_MISMATCH', `Evidence bytes do not match ${ref.sha256}`));
       if (ref.byte_length !== undefined && Buffer.byteLength(bytes) !== ref.byte_length) {
