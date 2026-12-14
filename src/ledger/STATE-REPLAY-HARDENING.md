@@ -7,6 +7,7 @@ This change extends the Sophia room ledger without replacing its event model.
 - Replay itself checks event object shape, protocol version, required identity fields, event type, unique event IDs, contiguous sequence, hash linkage, and strictly increasing logical time.
 - Restore stages all records in a temporary array and runs full integrity plus state-machine verification before changing the live ledger instance. A failed restore leaves the instance at its prior state.
 - RECOVER requires an existing retryable attempt, a fresh attempt ID, and a non-empty reason.
+- Canonical hashing rejects undefined values, non-finite numbers, cycles, and non-plain object instances instead of silently producing ambiguous JSON.
 - A focused Node 22 GitHub Actions workflow runs both the existing ledger suite and the new replay-hardening suite without installing unrelated Python/audio dependencies.
 
 ## Validation boundary
