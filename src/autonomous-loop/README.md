@@ -6,7 +6,7 @@ A dependency-free Node.js ESM orchestration primitive for bounded, observable, f
 
 - Finite work by default: maxIterations defaults to 1; maxRuntimeMs and iterationTimeoutMs are always finite positive budgets.
 - Explicit host authorization before each iteration. Only the exact boolean true authorizes work.
-- Required audit adapter. The loop records start, iteration start/completion/failure/retry, and terminal outcomes. A rejected or failed audit write prevents new work or fails the run.
+- Required audit adapter. It must return exactly true after a durable append. The loop records start, iteration start/completion/failure/retry, and terminal outcomes. A rejected or failed audit write prevents new work or fails the run.
 - Explicit stop and AbortSignal support. A stop request interrupts the loop's wait even when a worker ignores cancellation.
 - Retries are disabled by default. Enabling them requires a retryable predicate and passes the same idempotency key for all attempts of one iteration.
 - Single-use loop instances prevent accidental concurrent/repeated starts.
@@ -47,7 +47,7 @@ The host must provide real identity/capability enforcement and a durable audit a
 | continueWhen | always true | Host policy deciding whether to begin the next iteration |
 | retryable | always false | Host policy deciding whether an error may be retried |
 
-All numeric budgets are validated. A retry receives the same idempotencyKey for the same iteration; the downstream worker must implement idempotency before retries are enabled.
+All numeric budgets are validated. The total-runtime budget is checked between orchestration phases and also caps each worker attempt; host-provided authorization, continuation, and audit adapters must themselves be bounded and responsive. A retry receives the same idempotencyKey for the same iteration; the downstream worker must implement idempotency before retries are enabled.
 
 ## Audit adapter and Unified Field integration
 
