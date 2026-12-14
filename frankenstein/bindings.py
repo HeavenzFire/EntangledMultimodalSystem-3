@@ -136,16 +136,17 @@ class BindingGate:
         decision, reason = self._decide(request)
         event = None
         if self._ledger is not None:
+            valid_request = isinstance(request, BindingRequest)
             try:
                 event = self._ledger.append(
                     {
-                        "binding": request.binding if isinstance(request.binding, str) else "<invalid>",
-                        "capability": request.capability if isinstance(request.capability, str) else "<invalid>",
-                        "principal": request.principal if isinstance(request.principal, str) else "<invalid>",
+                        "binding": request.binding if valid_request and isinstance(request.binding, str) else "<invalid>",
+                        "capability": request.capability if valid_request and isinstance(request.capability, str) else "<invalid>",
+                        "principal": request.principal if valid_request and isinstance(request.principal, str) else "<invalid>",
                         "decision": int(decision),
                         "reason": reason,
-                        "provenance_present": bool(request.provenance),
-                        "value_sha256": _value_digest(request.value),
+                        "provenance_present": bool(request.provenance) if valid_request else False,
+                        "value_sha256": _value_digest(request.value) if valid_request else _value_digest(None),
                     }
                 )
             except (OSError, ValueError):
