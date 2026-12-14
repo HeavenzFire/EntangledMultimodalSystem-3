@@ -7,7 +7,7 @@
   "repository": "HeavenzFire/EntangledMultimodalSystem-3",
   "branch": "feat/uf-21-records-audit-evidence-20261214",
   "base_branch": "feat/karma-evidence-ledger",
-  "status": "IMPLEMENTED_PENDING_EXECUTION_AND_INDEPENDENT_VERIFICATION",
+  "status": "BRANCH_COMMITTED_TESTS_NOT_EXECUTED",
   "architecture": {
     "shared_event_contract": "heavenzfire.event.v1",
     "system_of_record": "src/karma/KarmaLedger",
@@ -19,7 +19,8 @@
     "Validate v1 event envelopes before persistence",
     "Reject duplicate event IDs and per-case stream sequence gaps",
     "Preserve the complete envelope inside KARMA record payloads",
-    "Add adversarial unit tests and security-boundary documentation"
+    "Add adversarial unit tests and security-boundary documentation",
+    "Include the canonical contracts/event-envelope-v1.schema.json in the UF-21 branch."
   ],
   "tests": {
     "authored": "src/records/test_event_audit.py",
@@ -27,7 +28,8 @@
       "python -m unittest tests.test_karma_ledger -v",
       "python -m unittest src.records.test_event_audit -v"
     ],
-    "execution": "NOT RUN IN THIS SESSION"
+    "execution": "NOT RUN: the connected ZDH desktop is offline; GitHub read/write operations do not execute Python tests.",
+    "github_actions": "No workflow run was started or observed for this branch."
   },
   "subworker_verdicts": {
     "builder": {
@@ -53,7 +55,9 @@
     "Bind role and actor to authenticated host principals",
     "Anchor trusted ledger head externally with signatures or independent storage",
     "Implement OS-level inter-process locking or a single-writer service",
-    "Validate full heavenzfire.event.v1 JSON Schema parity and cross-runtime test vectors"
+    "Validate full heavenzfire.event.v1 JSON Schema parity and cross-runtime test vectors",
+    "Run the authored test commands after a clean checkout; record stdout, stderr, exit code and runtime versions."
   ],
-  "merge_authority": "Repository owner; no merge performed"
+  "merge_authority": "Repository owner; no merge performed",
+  "source_commit": "63e1cb9bf5c8949712b18d9f3d82d3aa0c32c757"
 }
