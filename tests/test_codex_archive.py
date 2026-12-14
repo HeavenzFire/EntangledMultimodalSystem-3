@@ -56,6 +56,11 @@ class CodexArchiveTests(unittest.TestCase):
             self.make_record()
             CodexRecord.create(record_id="bad", kind="x", source="test", payload={}, created_at="2026-12-14T00:00:00")
 
+    def test_mutated_payload_fails_integrity_check(self):
+        record = self.make_record()
+        record.payload["title"] = "tampered"
+        self.assertFalse(record.verify())
+
     def test_jsonl_export_is_canonical_and_verifiable(self):
         archive = CodexArchive()
         archive.append(self.make_record())
