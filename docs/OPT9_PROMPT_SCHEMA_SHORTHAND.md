@@ -23,11 +23,14 @@ consumer expecting ordinary JSON Schema.
 
 ## Measurement
 
-Run `python benchmarks/opt9_schema_shorthand.py`. UTF-8 byte counts are exact.
-The included lexical token estimate is a tokenizer-independent proxy, **not**
-a model-token count. No model tokenizer or live UnifiedField runtime is assumed.
-The benchmark uses the same fixed schema on both sides and emits raw before/after
-counts plus percentage reduction.
+Run `python benchmarks/opt9_schema_shorthand.py`. For the fixed benchmark
+schema, local execution measured 871 -> 743 UTF-8 bytes: 128 bytes saved
+(14.70%). These byte counts are exact for the checked-in fixture.
+
+The lexical tokenizer-independent proxy measured 364 -> 407 units (+11.81%).
+That proxy is not a model tokenizer, and its increase is a warning against
+claiming token savings. No model tokenizer or live UnifiedField runtime was
+available for this run. The benchmark emits both deltas explicitly.
 
 ## Quality gates
 
@@ -54,7 +57,8 @@ repository patch does not claim a live UnifiedField handshake.
 
 ## Evidence status
 
-- Source and unit tests are committed on the OPT-9 branch only.
-- CI status and runtime measurements are not claimed until a workflow run
-  completes. No 16-agent orchestrator execution is claimed by this commit.
+- Source and six unit tests are committed on the OPT-9 branch only; all six
+  passed in a local execution of the same source and tests.
+- GitHub Actions status remains pending/unobserved; no CI pass is claimed.
+- No 16-agent orchestrator execution is claimed by this commit.
 - No deletion, main-branch update, or merge is performed.
