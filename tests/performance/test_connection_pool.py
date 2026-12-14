@@ -1,9 +1,10 @@
-"""Acceptance tests for OPT#21 connection pooling.
+"""Acceptance tests for OPT#21–OPT#25 connection pooling.
 
 Attribution: Zachary Dakota Hulse — HeavenzFire Services / UnifiedField.
 """
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
+from time import monotonic
 
 import pytest
 
@@ -65,7 +66,7 @@ def test_rejects_invalid_urls_before_opening_socket():
 
 def test_pool_close_is_idempotent_and_prevents_new_requests(server):
     pool = ConnectionPool()
-    assert pool.request("GET", server + "/") [0] == 200
+    assert pool.request("GET", server + "/")[0] == 200
     pool.close()
     pool.close()
     with pytest.raises(RuntimeError, match="closed"):
@@ -77,6 +78,7 @@ def test_connection_limit_and_idle_limit_are_validated():
         ConnectionPool(max_connections=0)
     with pytest.raises(ValueError):
         ConnectionPool(max_connections=1, max_idle_per_origin=2)
+
 
 def test_preconnect_warms_socket_without_sending_http_request(server):
     with ConnectionPool(max_connections=2) as pool:
@@ -112,6 +114,7 @@ def test_preconnect_respects_zero_idle_capacity(server):
         assert stats.idle == 0
         assert stats.open == 0
 
+
 def test_preconnect_is_idempotent_for_an_already_warm_origin(server):
     with ConnectionPool(max_connections=1) as pool:
         pool.preconnect(server)
@@ -122,3 +125,31 @@ def test_preconnect_is_idempotent_for_an_already_warm_origin(server):
         assert stats.created == 1
         assert stats.requests == 1
         assert stats.reused == 2
+
+
+def test_acquire_reclaims_expired_entries_behind_a_fresh_lifo_entry(server):
+    with ConnectionPool(max_connections=2, max_idle_per_origin=2, idle_timeout=10) as pool:
+        pool.preconnect(server)
+        key, _ = pool._origin(server)
+
+        # Seed a second, newer idle connection to reproduce the buried-stale
+        # case deterministically without relying on wall-clock sleeps.
+        second = pool._new_connection(key)
+        second.connect()
+        with pool._condition:
+            pool._open[key] = pool._open.get(key, 0) + 1
+            pool._created += 1
+        pool._release(key, second, True)
+        pool._idle[key][0].returned_at = monotonic() - pool.idle_timeout - 1
+
+        status, _, payload = pool.request("GET", server + "/reclaim")
+        stats = pool.stats()
+
+        assert status == 200
+        assert payload == b"ok:/reclaim"
+        assert stats.created == 2
+        assert stats.reused == 1
+        assert stats.discarded == 1
+        assert stats.requests == 1
+        assert stats.idle == 1
+        assert stats.open == 1
