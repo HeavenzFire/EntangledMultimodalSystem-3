@@ -249,11 +249,13 @@ class Journal:
             "consent_id": consent_id, "reason": reason[:1000],
         })
 
-    def _require_consent(self, consent_id: str, scope: str) -> dict[str, Any]:
+    def _require_consent(self, consent_id: str, scope: str, actor: str | None = None) -> dict[str, Any]:
         consents, revoked, _ = self._state()
         consent = consents.get(consent_id)
         if consent is None or consent_id in revoked or scope not in consent["scopes"]:
             raise ConsentError(f"active consent for {scope} is required")
+        if actor is not None and actor != consent.get("owner"):
+            raise ConsentError("only the consent owner may access this reflection journal")
         expiry = consent.get("expires_at")
         if expiry and datetime.fromisoformat(expiry.replace("Z", "+00:00")) <= datetime.now(timezone.utc):
             raise ConsentError("consent has expired")
@@ -263,7 +265,7 @@ class Journal:
         self, actor: str, consent_id: str, envelope: Mapping[str, Any],
         *, labels: Mapping[str, str] | None = None,
     ) -> str:
-        self._require_consent(consent_id, self.WRITE_SCOPE)
+        self._require_consent(consent_id, self.WRITE_SCOPE, actor)
         safe_envelope = _validate_envelope(envelope)
         # One unique DEK per reflection is mandatory for narrow crypto-erasure.
         existing = [
@@ -286,7 +288,7 @@ class Journal:
         return entry_id
 
     def list_reflections(self, actor: str, consent_id: str) -> list[dict[str, Any]]:
-        self._require_consent(consent_id, self.READ_SCOPE)
+        self._require_consent(consent_id, self.READ_SCOPE, actor)
         _, _, reflections = self._state()
         output = []
         for entry_id, item in reflections.items():
@@ -310,6 +312,16 @@ class Journal:
         # Retraction remains available after consent withdrawal or expiry.
         if not reason.strip():
             raise ValueError("retraction reason is required")
+        pending = {
+            e["data"]["entry_id"] for e in self._read_unlocked()
+            if e["action"] == "retraction.requested"
+            and e["data"]["request_id"] not in {
+                x["data"]["request_id"] for x in self._read_unlocked()
+                if x["action"] in {"retraction.rejected", "retraction.completed"}
+            }
+        }
+        if entry_id in pending:
+            raise RetractionError("a retraction request is already pending for this entry")
         request_id = str(uuid.uuid4())
         self._append(actor, "retraction.requested", {
             "request_id": request_id, "entry_id": entry_id, "reason": reason[:1000],
@@ -339,6 +351,9 @@ class Journal:
         if reviewer == requester:
             raise RetractionError("requester cannot review their own retraction")
         entry_id = request["data"]["entry_id"]
+        _, _, current_reflections = self._state()
+        if current_reflections[entry_id].get("retracted"):
+            raise RetractionError("reflection has already been retracted")
         if decision == "reject":
             self._append(reviewer, "retraction.rejected", {
                 "request_id": request_id, "entry_id": entry_id,
@@ -359,7 +374,7 @@ class Journal:
         })
 
     def export_metadata(self, actor: str, consent_id: str) -> list[dict[str, Any]]:
-        self._require_consent(consent_id, self.EXPORT_SCOPE)
+        self._require_consent(consent_id, self.EXPORT_SCOPE, actor)
         return [
             {k: v for k, v in event.items() if k != "data"}
             for event in self._read_unlocked()
