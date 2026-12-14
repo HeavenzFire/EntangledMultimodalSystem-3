@@ -4,6 +4,11 @@ Attribution: Zachary Dakota Hulse — OPT#21. Results are measurements, not clai
 Run: python benchmarks/connection_pool_mini.py
 """
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import sys
+
+# Make repository-root imports deterministic when invoked as a script.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from http.client import HTTPConnection
 from statistics import median
 from threading import Thread
