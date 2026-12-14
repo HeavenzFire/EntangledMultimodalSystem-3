@@ -229,6 +229,7 @@ def verify_stream(events: Iterable[Mapping[str, Any]]) -> VerificationResult:
     seen_ids: set[str] = set()
     previous_hash: Optional[str] = None
     previous_sequence = 0
+    stream_id: Optional[str] = None
     clocks: dict[str, int] = {}
     count = 0
 
@@ -239,6 +240,11 @@ def verify_stream(events: Iterable[Mapping[str, Any]]) -> VerificationResult:
         if shape_errors:
             errors.extend(prefix + ": " + item for item in shape_errors)
             continue
+
+        if stream_id is None:
+            stream_id = event["stream_id"]
+        elif event["stream_id"] != stream_id:
+            errors.append(prefix + ": stream_id changed within one verification stream")
 
         event_id = event["event_id"]
         if event_id in seen_ids:
