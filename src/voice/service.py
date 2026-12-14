@@ -133,8 +133,8 @@ class OpenAICompatibleVoiceProvider:
             audio, b"\r\n",
             ("--" + boundary + "--\r\n").encode("ascii"),
         ])
-        raw = await asyncio.to_thread(
-            self._post, self.transcription_path, b"".join(chunks),
+        raw = await asyncio.get_running_loop().run_in_executor(
+            None, self._post, self.transcription_path, b"".join(chunks),
             "multipart/form-data; boundary=" + boundary,
         )
         try:
@@ -151,8 +151,8 @@ class OpenAICompatibleVoiceProvider:
             "model": self.tts_model, "input": text, "voice": voice,
             "language": language, "response_format": self.response_format,
         }).encode("utf-8")
-        return await asyncio.to_thread(
-            self._post, self.speech_path, payload, "application/json"
+        return await asyncio.get_running_loop().run_in_executor(
+            None, self._post, self.speech_path, payload, "application/json"
         )
 
 
