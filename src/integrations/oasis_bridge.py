@@ -2,7 +2,7 @@
 
 The bridge is deliberately transport-agnostic and uses only the Python standard
 library. In hybrid mode events are recorded locally first; remote delivery is
-opt-in, independently authorized, and never attempted for restricted events.
+opt-in, independently authorized, and limited to explicitly public events.
 """
 from __future__ import annotations
 
@@ -119,7 +119,7 @@ class OasisBridge:
 
     Hybrid mode always records locally before attempting remote delivery.
     Remote delivery requires both allow_remote=True and a positive authorization
-    decision for the specific event and destination. Restricted data is local-only.
+    decision for the specific event and destination. Internal and restricted data are local-only.
     Failed remote sends remain queued in memory for explicit retry.
     """
 
