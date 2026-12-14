@@ -85,6 +85,34 @@ class EmbeddingCacheTests(unittest.TestCase):
         self.assertEqual(cache.invalidate(), 1)
         self.assertIsNone(cache.get("m", "v1", "a"))
 
+    def test_invalidation_detaches_inflight_and_prevents_stale_store(self):
+        cache = EmbeddingCache()
+        started = threading.Event()
+        release = threading.Event()
+        old_result = []
+
+        def slow_compute():
+            started.set()
+            release.wait(timeout=2)
+            return [1]
+
+        worker = threading.Thread(
+            target=lambda: old_result.append(
+                cache.get_or_compute("m", "v1", "x", slow_compute)
+            )
+        )
+        worker.start()
+        self.assertTrue(started.wait(timeout=2))
+        cache.invalidate("m")
+        self.assertEqual(
+            cache.get_or_compute("m", "v1", "x", lambda: [2]), (2.0,)
+        )
+        release.set()
+        worker.join(timeout=2)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(old_result, [(1.0,)])
+        self.assertEqual(cache.get("m", "v1", "x"), (2.0,))
+
     def test_failed_provider_is_not_cached_and_can_retry(self):
         cache = EmbeddingCache()
 
