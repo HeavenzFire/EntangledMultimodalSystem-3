@@ -10,7 +10,7 @@ Provide a small, dependency-free archive primitive for preserving Codex entries 
 
 ## Components
 
-- `src/quantum/cosmic/codex_archive.py`: immutable record envelope, canonical JSON hashing, validation, append-only in-memory chain, verification, JSONL export.
+- `src/quantum/cosmic/codex_archive.py`: frozen-dataclass record envelope, canonical JSON hashing, validation, append-only in-memory chain, verification, JSONL export.
 - `schemas/heavenzfire.event.v1.codex-record.schema.json`: machine-readable envelope schema.
 - `tests/test_codex_archive.py`: contract, integrity, chain, duplicate-ID, credential-key and export tests.
 
@@ -58,7 +58,7 @@ To append a second record, pass `previous_hash=archive.head_hash` to `CodexRecor
 Run:
 
 ```bash
-python -m unittest tests.test_codex_archive -v
+python -m unittest discover -s tests -p 'test_codex_archive.py' -v
 ```
 
 The tests are authored but have not been executed in this hosted repository-editing session. CI evidence must be attached after a runner executes them.
