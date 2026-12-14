@@ -12,6 +12,14 @@ class EngineTests(unittest.TestCase):
  def test_verified_claim_requires_registry_and_transport(self):
   c=MessageContext("Quarterly plan attached.","Avery","CFO","Example Org","avery@example.org",channel="corp-mail")
   self.assertEqual(self.e.analyze(c).authority_status,Evidence.VERIFIED)
+ def test_unapproved_channel_contradicts_authority(self):
+  c=MessageContext("Routine update.","Avery","CFO","Example Org","avery@example.org",channel="personal-chat")
+  self.assertEqual(self.e.analyze(c).authority_status,Evidence.CONTRADICTED)
+ def test_ambiguous_registry_is_rejected(self):
+  duplicate=Principal("Avery","CFO","Example Org","avery@example.org",("corp-mail",))
+  e=SocialDefenseEngine(AuthorityVerifier((duplicate,duplicate)))
+  c=MessageContext("Routine update.","Avery","CFO","Example Org","avery@example.org",channel="corp-mail")
+  self.assertEqual(e.analyze(c).authority_status,Evidence.CONTRADICTED)
  def test_claimed_title_is_not_proof(self):
   a=self.e.analyze(MessageContext("I am the CEO. Act now. Keep this secret.","Avery","CEO","Example Org","attacker@evil.test"))
   self.assertNotEqual(a.authority_status,Evidence.VERIFIED); self.assertTrue(a.escalation_required)
