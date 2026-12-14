@@ -24,7 +24,7 @@ UF-08 is a dependency-free boundary between a pose detector and avatar/room cons
 
 ## Event integration
 
-`createPoseEvent` projects only a validated observation into the canonical `heavenzfire.event.v1` envelope. Host-owned UUIDs, producer identity, aggregate revision, stream sequence and logical clock are mandatory. Event classification is `private`; the consent reference is attached to `consent_refs`. No raw frame, image, audio, biometric value or device identifier is emitted.
+`registerPoseEventContract(registry)` installs the event-specific payload validator. `createPoseEvent` revalidates the observation at the event boundary and projects only allow-listed pose fields into the canonical `heavenzfire.event.v1` envelope. Host-owned UUIDs, producer identity, aggregate revision, stream sequence and logical clock are mandatory. Event classification is `private`; the consent reference is attached to `consent_refs`. No raw frame, image, audio, biometric value or device identifier is emitted.
 
 `publishPoseObservation` requires an injected event bus with `publish` and an authenticated host principal. The host composition root must authenticate/authorize the principal, allocate monotonic stream sequence and logical clock, register `avatar.pose_observed` with the event contract registry, and use the durable event-store adapter. UF-08 does not claim to implement distributed consensus, durable storage, cryptographic signatures, or event replay.
 
