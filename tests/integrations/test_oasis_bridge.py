@@ -158,6 +158,19 @@ class OasisBridgeTests(unittest.TestCase):
         bridge.ledger._records[0]["hash"] = "f" * 64
         self.assertFalse(bridge.ledger.verify())
 
+
+    def test_local_transport_failure_does_not_commit_or_mark_seen(self):
+        local = MemoryTransport(fail=True)
+        bridge = OasisBridge(local_transport=local)
+        with self.assertRaises(RuntimeError):
+            bridge.publish(self.event(), allow_all)
+        self.assertEqual(bridge.seen_count, 0)
+        self.assertEqual(bridge.ledger.snapshot(), [])
+        local.fail = False
+        bridge.publish(self.event(), allow_all)
+        self.assertEqual(bridge.seen_count, 1)
+        self.assertTrue(bridge.ledger.verify())
+
     def test_online_mode_requires_remote_authorization(self):
         remote = MemoryTransport()
         bridge = OasisBridge(
