@@ -141,3 +141,17 @@ async def test_http_adapter_posts_audio_in_memory_and_returns_transcript():
     assert captured["path"] == "/v1/audio/transcriptions"
     assert b"sample-audio" in captured["body"]
     assert "multipart/form-data" in captured["content_type"]
+
+
+@pytest.mark.asyncio
+async def test_synthesis_output_is_size_limited():
+    service = VoiceService(local_provider=FakeProvider(), max_audio_bytes=3)
+    with pytest.raises(Exception, match="synthesized audio exceeds"):
+        await service.speak("hello")
+
+
+def test_online_status_does_not_claim_local_default():
+    service = VoiceService(local_provider=FakeProvider(),
+                           remote_provider=FakeProvider(), mode="online",
+                           allow_remote=True)
+    assert service.status()["default_route"] == "online"
