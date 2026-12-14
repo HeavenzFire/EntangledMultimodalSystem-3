@@ -143,3 +143,37 @@ test("invalid dimensions, duplicate actor IDs and viewport sizes fail closed", (
   assert.throws(() => r.resize(0, 100), /positive/);
   r.dispose();
 });
+test("dispose releases engine environment but preserves caller-owned actor and display resources", () => {
+  const r = new RoomEngine();
+  const actorGeometry = new THREE.BoxGeometry();
+  const actorMaterial = new THREE.MeshStandardMaterial();
+  const displayGeometry = new THREE.PlaneGeometry();
+  const displayMaterial = new THREE.MeshBasicMaterial();
+  let actorGeometryDisposed = false;
+  let actorMaterialDisposed = false;
+  let displayGeometryDisposed = false;
+  let displayMaterialDisposed = false;
+  actorGeometry.addEventListener("dispose", () => { actorGeometryDisposed = true; });
+  actorMaterial.addEventListener("dispose", () => { actorMaterialDisposed = true; });
+  displayGeometry.addEventListener("dispose", () => { displayGeometryDisposed = true; });
+  displayMaterial.addEventListener("dispose", () => { displayMaterialDisposed = true; });
+  const actor = new THREE.Mesh(actorGeometry, actorMaterial);
+  const display = new THREE.Mesh(displayGeometry, displayMaterial);
+  r.addActor("caller-owned-actor", actor);
+  r.addDisplay(display);
+  let environmentDisposed = false;
+  r.root.getObjectByName("RoomFloor").geometry.addEventListener(
+    "dispose", () => { environmentDisposed = true; }
+  );
+  r.dispose();
+  assert.equal(environmentDisposed, true);
+  assert.equal(actorGeometryDisposed, false);
+  assert.equal(actorMaterialDisposed, false);
+  assert.equal(displayGeometryDisposed, false);
+  assert.equal(displayMaterialDisposed, false);
+  // Caller remains responsible for its own resource cleanup.
+  actorGeometry.dispose();
+  actorMaterial.dispose();
+  displayGeometry.dispose();
+  displayMaterial.dispose();
+});
