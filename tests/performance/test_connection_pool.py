@@ -111,3 +111,14 @@ def test_preconnect_respects_zero_idle_capacity(server):
         assert stats.created == 1
         assert stats.idle == 0
         assert stats.open == 0
+
+def test_preconnect_is_idempotent_for_an_already_warm_origin(server):
+    with ConnectionPool(max_connections=1) as pool:
+        pool.preconnect(server)
+        pool.preconnect(server)
+        status, _, _ = pool.request("GET", server + "/")
+        stats = pool.stats()
+        assert status == 200
+        assert stats.created == 1
+        assert stats.requests == 1
+        assert stats.reused == 2
