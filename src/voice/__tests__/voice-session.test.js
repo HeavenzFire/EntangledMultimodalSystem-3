@@ -36,7 +36,7 @@ describe("heavenzfire.event.v1 voice ledger", () => {
     const ledger = new VoiceEventLedger();
     await Promise.all([
       ledger.append("voice.consent.granted", { source: "user-action" }, { at: fixedNow() }),
-      ledger.append("voice.capture.started", { deviceSelected: false }, { at: fixedNow() }),
+      ledger.append("voice.capture.started", { deviceSelected: false, sampleRate: null }, { at: fixedNow() }),
       ledger.append("voice.ptt.started", {}, { at: fixedNow() })
     ]);
     expect(ledger.snapshot().map(event => event.sequence)).toEqual([1, 2, 3]);
