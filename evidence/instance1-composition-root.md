@@ -17,6 +17,7 @@
 ## Delivered
 
 - `src/room/composition-root.js`: dependency-injected runtime composition, optional renderer ownership, host sizing/resize observation, lifecycle delegation, idempotent teardown, and rollback on composition failure.
+- `src/room/index.js`: exports `createRoomCompositionRoot` alongside the existing engine APIs; package-entry integration is covered by a real-engine test.
 - `tests/room-composition.test.cjs`: headless composition, renderer ownership, resize observer, canvas cleanup, idempotent teardown, and failure rollback cases.
 - `src/room/COMPOSITION.md`: host integration and ownership contract.
 - `.github/workflows/room-composition.yml`: isolated Three.js install, syntax check, and Node test execution on this branch / PR.
