@@ -9,7 +9,7 @@
     "branch": "feat/sophia-room-engine-20261213",
     "sha": "3de0df39de17aa3789f1b906ba0f44e9014b2dca"
   },
-  "latest_known_commit": "3fe0df9ed3fb7234fbf33c19d3331450a54a4f73",
+  "latest_known_commit": "117e68e6e45d077f224f682ae2a869cfa932e9eb",
   "artifacts": [
     "src/room/composition-root.js",
     "src/room/index.js",
@@ -33,5 +33,17 @@
   },
   "merge_authority": "Zach",
   "merge_performed": false,
-  "packet_note": "This packet is committed in the same branch; its commit SHA is recorded in the handoff message to avoid self-referential metadata."
+  "packet_note": "This packet is committed in the same branch; its commit SHA is recorded in the handoff message to avoid self-referential metadata.",
+  "branch_delta": {
+    "base_sha": "3de0df39de17aa3789f1b906ba0f44e9014b2dca",
+    "ahead_by": 12,
+    "behind_by": 0,
+    "status": "ahead"
+  },
+  "ci": {
+    "workflow": "Room composition root",
+    "latest_run_id": 49241514109,
+    "status": "queued",
+    "conclusion": null
+  }
 }
