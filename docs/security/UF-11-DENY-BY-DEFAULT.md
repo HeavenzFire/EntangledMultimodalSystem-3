@@ -66,3 +66,13 @@ Tests cover explicit deny precedence, default abstention, identity/capability bi
 - The logical clock is an instance-local causal hint, not a multi-process ledger authority. UF-02 assigns the authoritative SQLite sequence and hash chain; the adapter must return the exact event envelope produced by `MemoryLedger.to_event()`.
 - A successful policy decision is not sufficient to release an OS/browser/device capability unless the host boundary independently enforces it.
 - Production acceptance still requires host-level outbound-deny controls, browser/CSP/service-worker review, independent network observation, and a verified durable ledger integration.
+
+
+## Role-separated review record
+
+- **Builder pass:** implemented the tri-state authorization gate, exact-scope capability checks, deny precedence, timeout handling, and evidence receipt validation.
+- **Tester pass:** added Node.js adversarial tests for identity, capability, revocation, expiry, scope, deny precedence, abstention, evidence failure, queue ordering and malformed identifiers. Execution is delegated to the branch-specific GitHub Actions workflow.
+- **Adversary pass:** identified and closed a schema mismatch between the architecture envelope and UF-02's actual memory.recorded schema; the gate now accepts only the canonical UF-02 receipt. Residual risk: host identity, cryptographic key custody, atomic timeout semantics and the cross-runtime adapter remain deployment responsibilities.
+- **Documenter pass:** recorded the trust boundary, adapter contract, run commands and explicit non-guarantees.
+
+These are role-separated review passes performed within this implementation session, not four independent agents or independent attestations.
