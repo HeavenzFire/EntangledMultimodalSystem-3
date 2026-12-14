@@ -223,11 +223,24 @@ test("a noncanonical or incomplete ledger receipt cannot authorize", async () =>
   assert.equal(result.reason, "security-evidence-unavailable");
 });
 
-test("a noncanonical or incomplete ledger receipt cannot authorize", async () => {
-  const { security } = fixture({ appendEvent: async () => ({ schema: "heavenzfire.event.v1" }) });
+test("ledger receipt must bind to the evaluated decision", async () => {
+  const { security } = fixture({
+    appendEvent: async record => ({
+      schema: "heavenzfire.event.v1",
+      event_id: randomUUID(),
+      event_type: "memory.recorded",
+      occurred_at: record.occurred_at,
+      producer: record.producer,
+      subject_ref: record.subject_ref,
+      data: {
+        entry_id: randomUUID(), sequence: 1, memory_type: record.memory_type,
+        payload: { ...record.payload, decision: "DENY" },
+        previous_hash: "0".repeat(64), entry_hash: "a".repeat(64),
+      },
+    }),
+  });
   const result = await security.authorize(request);
   assert.equal(result.decision, SecurityDecision.DENY);
   assert.equal(result.allowed, false);
   assert.equal(result.evidenceRecorded, false);
-  assert.equal(result.reason, "security-evidence-unavailable");
 });
