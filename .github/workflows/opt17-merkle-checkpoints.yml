@@ -1,0 +1,40 @@
+name: OPT#17 Merkle checkpoint verification
+
+on:
+  push:
+    branches:
+      - fractal/opt17-ledger-merkle-checkpoints-20261214
+  pull_request:
+    branches:
+      - feat/uf-02-memory-ledger
+
+permissions:
+  contents: read
+
+jobs:
+  focused-tests:
+    name: Focused ledger and Merkle tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run existing ledger and batching tests
+        run: |
+          python -m unittest discover -s tests -p "test_memory_ledger*.py" -v
+      - name: Run Merkle checkpoint tests
+        run: |
+          python -m unittest discover -s tests -p "test_merkle_checkpoints.py" -v
+      - name: Run checkpoint microbenchmark
+        if: matrix.python-version == '3.13'
+        run: |
+          python benchmarks/benchmark_merkle_checkpoints.py --records 1000 --repeats 3
+
+# Workflow/artifact attribution: Zachary Dakota Hulse.
