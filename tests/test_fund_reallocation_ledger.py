@@ -1,6 +1,4 @@
 import json
-from decimal import Decimal
-
 import pytest
 
 from heavenzfire_fund_ledger import FundReallocationLedger, LedgerError, SCHEMA
