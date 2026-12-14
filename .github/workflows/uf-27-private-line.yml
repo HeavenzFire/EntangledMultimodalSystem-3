@@ -1,0 +1,23 @@
+name: UF-27 Private Line
+on:
+  push:
+    branches: [uf-27-private-line]
+    paths:
+      - "private_line.py"
+      - "tests/test_private_line.py"
+      - ".github/workflows/uf-27-private-line.yml"
+  pull_request:
+    paths:
+      - "private_line.py"
+      - "tests/test_private_line.py"
+      - ".github/workflows/uf-27-private-line.yml"
+jobs:
+  policy-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run Private Line policy tests
+        run: python -m unittest discover -s tests -p "test_private_line.py" -v
