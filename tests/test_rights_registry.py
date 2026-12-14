@@ -22,14 +22,16 @@ class RightsRegistryTests(unittest.TestCase):
                 "id": "pypi:requests", "name": "requests", "ecosystem": "pypi",
                 "review_status": "approved", "license_expression": "Apache-2.0",
                 "source_url": "https://pypi.org/project/requests/",
-                "evidence": "Upstream project metadata reviewed",
+                "evidence": "Upstream project metadata reviewed", "copyright": "No separate notice identified",
+                "attribution": "No additional attribution required per reviewed license",
                 "reviewed_by": "rights-reviewer", "reviewed_at": "2026-01-01"
             }],
             "assets": [{
                 "id": "asset:logo", "path": "assets/logo.svg",
                 "review_status": "approved", "license_expression": "MIT",
                 "source_url": "https://example.invalid/logo.svg",
-                "evidence": "Written grant retained in case file",
+                "evidence": "Written grant retained in case file", "copyright": "Copyright owner notice retained",
+                "attribution": "Attribution text included in asset metadata",
                 "reviewed_by": "rights-reviewer", "reviewed_at": "2026-01-01"
             }]
         }
