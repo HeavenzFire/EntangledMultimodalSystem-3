@@ -10,8 +10,6 @@ from pathlib import Path
 def audit_workflow(source: str, name: str = "<workflow>") -> list[str]:
     """Return policy violations; intentionally conservative and dependency-free."""
     issues: list[str] = []
-    lowered = source.lower()
-
     if re.search(r"(?m)^\s*permissions\s*:\s*write-all\s*$", source):
         issues.append(f"{name}: permissions: write-all is forbidden")
 
