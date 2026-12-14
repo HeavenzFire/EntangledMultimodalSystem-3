@@ -1,0 +1,51 @@
+{
+  "contract_version": "1.0.0",
+  "component_id": "UF-01",
+  "identity_id": "urn:heavenzfire:component:uf-01",
+  "deployment": {
+    "topology": "hybrid",
+    "local": {
+      "enabled": true,
+      "works_without_network": true,
+      "authority": "local_runtime_policy",
+      "credentials": "local_secret_store_only"
+    },
+    "online": {
+      "enabled": true,
+      "may_coexist_with_local": true,
+      "peer_trust": "authenticate_and_authorize_each_session",
+      "egress": "explicit_scoped_revocable_grant_only"
+    },
+    "network_loss": {
+      "retain_local_identity": true,
+      "retain_local_operation": true,
+      "queue_events_locally": true,
+      "replay_requires_idempotency": true,
+      "promote_queued_events_as_verified": false
+    }
+  },
+  "security": {
+    "default_authorization": "deny",
+    "manifest_is_authentication": false,
+    "manifest_grants_capabilities": false,
+    "peer_identity_from_labels": false,
+    "telemetry": "disabled",
+    "advertising": "prohibited",
+    "data_extraction": "prohibited",
+    "secrets_in_events": false,
+    "high_impact_actions": "human_approval_required"
+  },
+  "event_contract": {
+    "name": "heavenzfire.event.v1",
+    "lifecycle_types": [
+      "identity.manifest.registered",
+      "identity.manifest.verified",
+      "identity.manifest.revoked",
+      "identity.checkpoint.restored"
+    ],
+    "aggregate_type": "identity",
+    "producer_component_id": "UF-01",
+    "classification_minimum": "internal",
+    "evidence_refs": "sha256_content_addressed"
+  }
+}
