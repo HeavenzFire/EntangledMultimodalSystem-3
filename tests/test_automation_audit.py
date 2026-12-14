@@ -46,7 +46,7 @@ jobs:
         self.assertTrue(any("untrusted code" in x for x in audit_workflow(source)))
 
     def test_write_all_is_rejected(self):
-        self.assertTrue(audit_workflow("permissions:\n  write-all\n"))
+        self.assertTrue(audit_workflow("permissions: write-all\n"))
 
 
 if __name__ == "__main__":
