@@ -59,6 +59,7 @@ class EmbeddingCache:
         self._entries = OrderedDict()
         self._key_models: Dict[str, str] = {}
         self._in_flight: Dict[str, Future] = {}
+        self._flight_models: Dict[str, str] = {}
         self._model_epochs: Dict[str, int] = {}
         self._global_epoch = 0
         self._hits = self._misses = self._evictions = 0
@@ -156,6 +157,7 @@ class EmbeddingCache:
                 self._computations += 1
                 future = Future()
                 self._in_flight[key] = future
+                self._flight_models[key] = model
                 leader = True
                 epoch = (self._global_epoch, self._model_epochs.get(model, 0))
 
@@ -181,12 +183,13 @@ class EmbeddingCache:
             with self._lock:
                 if self._in_flight.get(key) is future:
                     del self._in_flight[key]
+                    self._flight_models.pop(key, None)
 
     def invalidate(self, model: Optional[str] = None) -> int:
-        """Invalidate all entries, or all entries for one model.
+        """Invalidate entries and detach old in-flight work from future callers.
 
-        In-flight work may finish for its existing callers, but epoch checks
-        prevent work started before invalidation from repopulating the cache.
+        Existing waiters may receive the result of work already underway, but
+        new callers start a fresh computation and old work cannot repopulate.
         """
         with self._lock:
             if model is None:
@@ -194,6 +197,8 @@ class EmbeddingCache:
                 self._entries.clear()
                 self._key_models.clear()
                 self._global_epoch += 1
+                self._in_flight.clear()
+                self._flight_models.clear()
                 return removed
             removed = 0
             for key, owner in list(self._key_models.items()):
@@ -202,6 +207,10 @@ class EmbeddingCache:
                     self._key_models.pop(key, None)
                     removed += 1
             self._model_epochs[model] = self._model_epochs.get(model, 0) + 1
+            for key, owner in list(self._flight_models.items()):
+                if owner == model:
+                    self._in_flight.pop(key, None)
+                    self._flight_models.pop(key, None)
             return removed
 
     def stats(self) -> CacheStats:
