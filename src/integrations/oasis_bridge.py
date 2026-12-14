@@ -187,8 +187,6 @@ class OasisBridge:
                     self.local_transport.send(event)
                 self.ledger.append(event)
 
-            self._seen.add(event.event_id)
-
             remote_requested = self.mode in (BridgeMode.HYBRID, BridgeMode.ONLINE)
             if remote_requested:
                 if (
@@ -201,9 +199,11 @@ class OasisBridge:
                         self.remote_transport.send(event)
                     except Exception as exc:
                         self._pending.append(event)
+                        self._seen.add(event.event_id)
                         raise DeliveryError("remote delivery failed; event queued") from exc
                 elif self.mode == BridgeMode.ONLINE:
                     raise AuthorizationError("online delivery is not enabled or authorized")
+            self._seen.add(event.event_id)
             return event.event_id
 
     def flush(self, authorize: Authorization) -> int:
