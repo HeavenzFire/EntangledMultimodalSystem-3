@@ -1,6 +1,6 @@
 """Bounded exact-match TTL cache with fail-closed admission controls."""
 from __future__ import annotations
-import hashlib, json, threading, time
+import hashlib, json, math, threading, time
 from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Optional, Tuple
@@ -33,8 +33,11 @@ def _canonical_json(value):
 class ExactMatchTTLCache:
     """Thread-safe LRU+TTL cache; exact key match only, no fuzzy similarity."""
     def __init__(self,*,ttl_seconds=30.0,max_entries=1024,clock=time.monotonic):
-        if ttl_seconds<=0 or max_entries<1: raise ValueError("ttl_seconds and max_entries must be positive")
-        self.ttl_seconds,self.max_entries,self._clock=float(ttl_seconds),int(max_entries),clock
+        if not math.isfinite(float(ttl_seconds)) or ttl_seconds<=0:
+            raise ValueError("ttl_seconds must be finite and positive")
+        if not isinstance(max_entries,int) or isinstance(max_entries,bool) or max_entries<1:
+            raise ValueError("max_entries must be a positive integer")
+        self.ttl_seconds,self.max_entries,self._clock=float(ttl_seconds),max_entries,clock
         self._entries: "OrderedDict[str, Tuple[float, Any]]"=OrderedDict()
         self._lock=threading.RLock()
         self.hits=self.misses=self.expired=0
@@ -46,6 +49,7 @@ class ExactMatchTTLCache:
         material={"request":request,"route":route_fingerprint,"policy":policy_version,"schema":schema_version}
         return hashlib.sha256(_canonical_json(material).encode("utf-8")).hexdigest()
     def get(self,key,*,authorization_verified,safety_verified):
+        if not isinstance(key,str) or not key: raise ValueError("cache key must be a non-empty string")
         # Auth and safety are re-evaluated for every lookup, never cached.
         if not authorization_verified or not safety_verified:
             with self._lock: self.admission_denied+=1; self.misses+=1
@@ -61,6 +65,8 @@ class ExactMatchTTLCache:
             return json.loads(_canonical_json(value))
     def put(self,key,value,*,authorization_verified,safety_verified,deterministic,
             independently_verified,side_effect_free,sensitive=False):
+        if not isinstance(key,str) or not key: raise ValueError("cache key must be a non-empty string")
+        if value is None: raise ValueError("None is reserved for cache miss; use a JSON object or scalar")
         decision=cache_admission(authorization_verified=authorization_verified,
             safety_verified=safety_verified,deterministic=deterministic,
             independently_verified=independently_verified,side_effect_free=side_effect_free,sensitive=sensitive)
