@@ -15,7 +15,7 @@ from .spatial_sensors import (
 class DigitalBody:
     """Framework for agent embodiment and interaction with the digital world."""
     
-    def __init__(self, name: str, capabilities: List[str], config: Optional[Dict] = None, voice_service: Optional[Any] = None):
+    def __init__(\n        self, name: str, capabilities: List[str],\n        config: Optional[Dict] = None, voice_service: Optional[Any] = None\n    ):
         self.name = name
         self.capabilities = capabilities
         self.config = config or {}
@@ -23,7 +23,7 @@ class DigitalBody:
         self.sensors = {}
         self.actuators = {}
         self.memory = {}
-        self.spatial_sensors = SpatialSensors(config.get('spatial_sensors', {}))
+        self.spatial_sensors = SpatialSensors(self.config.get('spatial_sensors', {}))
         self.environmental_data = None
         self.environmental_update_interval = 300  # 5 minutes
         self.current_position = None
