@@ -111,7 +111,7 @@ def make_event(
     timestamp: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Create a correctly hashed event; callers persist the returned envelope."""
-    timestamp = timestamp or datetime.now().astimezone().isoformat()
+    timestamp = datetime.now().astimezone().isoformat() if timestamp is None else timestamp
     event: Dict[str, Any] = {
         "contract_version": CONTRACT,
         "event_id": event_id,
@@ -153,7 +153,7 @@ def _verify_checkpoint(checkpoint: Mapping[str, Any]) -> None:
     required = {"checkpoint_version", "sequence", "state", "last_event_hash", "checksum"}
     if not isinstance(checkpoint, Mapping) or set(checkpoint) != required:
         raise StateReplayError("checkpoint fields do not match the versioned schema")
-    if checkpoint["checkpoint_version"] != CHECKPOINT_VERSION:
+    if isinstance(checkpoint["checkpoint_version"], bool) or checkpoint["checkpoint_version"] != CHECKPOINT_VERSION:
         raise StateReplayError("unsupported checkpoint_version")
     seq = checkpoint["sequence"]
     if isinstance(seq, bool) or not isinstance(seq, int) or seq < 0:
