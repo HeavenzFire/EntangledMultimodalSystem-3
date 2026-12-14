@@ -76,6 +76,7 @@ def test_replication_rejects_gaps_and_forks(tmp_path):
             json.dumps(unsigned, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
                        allow_nan=False).encode()
         ).hexdigest()
+        replica.ingest(second)
         with pytest.raises(EventConflictError):
             replica.ingest(fork)
 
