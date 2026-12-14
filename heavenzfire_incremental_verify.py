@@ -131,10 +131,12 @@ def verify_incremental(ledger_path: str | os.PathLike[str], *,
                         try:
                             events, head, end = _scan_suffix(path, connection, offset, old["events"], old["head"])
                             latest = path.stat()
-                            if _signature(latest)["size"] != end:
+                            if _signature(latest) != signature or end != current.st_size:
                                 raise LedgerError("ledger changed during incremental verification")
                             _save_meta(connection, _signature(latest), end, events, head)
                             connection.commit()
+                            if _signature(path.stat()) != signature:
+                                raise LedgerError("ledger changed after incremental verification")
                         except Exception:
                             connection.rollback()
                             connection.close()
@@ -150,8 +152,10 @@ def verify_incremental(ledger_path: str | os.PathLike[str], *,
                 connection = None
         events, head, end = _full_scan(path)
         latest = path.stat()
-        if _signature(latest)["size"] != end:
+        if _signature(latest) != signature or end != current.st_size:
             raise LedgerError("ledger changed during full verification")
         _rebuild_index(index, path, _signature(latest), events, head, end)
+        if _signature(path.stat()) != signature:
+            raise LedgerError("ledger changed while rebuilding verification index")
         return {"valid": True, "events": events, "head": head,
                 "mode": "full", "bytes_rechecked": end}
