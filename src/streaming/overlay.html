@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'">
+  <title>HeavenzFire — Room Overlay</title>
+  <link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+  <main id="room" aria-live="polite" aria-atomic="true">
+    <div class="eyebrow">HEAVENZFIRE · LIVE ROOM</div>
+    <h1 id="room-title">Waiting for room state</h1>
+    <div class="meta"><span id="status">OFFLINE</span><span id="scene"></span><span id="viewers"></span></div>
+    <div id="music" hidden><span class="music-label">NOW PLAYING</span><span id="track"></span><span id="artist"></span></div>
+    <div id="rights" class="rights" hidden></div>
+  </main>
+  <script src="overlay.js" defer></script>
+</body>
+</html>

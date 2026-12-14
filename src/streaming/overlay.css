@@ -1,0 +1,13 @@
+:root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; min-height: 100%; background: transparent; color: #f5f5f5; }
+body { padding: 24px; }
+#room { display: inline-flex; flex-direction: column; gap: 9px; max-width: min(720px, 96vw); padding: 18px 22px; border: 1px solid rgb(255 255 255 / 18%); border-radius: 14px; background: rgb(10 12 18 / 82%); box-shadow: 0 10px 40px rgb(0 0 0 / 28%); backdrop-filter: blur(12px); }
+.eyebrow, .music-label { color: #a7b5cc; font-size: 10px; font-weight: 800; letter-spacing: .18em; }
+h1 { margin: 0; font-size: clamp(22px, 3vw, 38px); line-height: 1.08; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; gap: 12px; color: #c3ccda; font-size: 13px; }
+#status { color: #9ce6c1; font-weight: 800; letter-spacing: .08em; }
+#music { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 10px; border-top: 1px solid rgb(255 255 255 / 14%); padding-top: 10px; font-size: 13px; }
+#track { font-weight: 700; overflow-wrap: anywhere; }
+#artist { color: #a7b5cc; }
+.rights { color: #e5c98b; font-size: 11px; }
