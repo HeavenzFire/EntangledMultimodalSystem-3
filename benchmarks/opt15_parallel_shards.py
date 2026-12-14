@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import statistics
 import time
 
 from heavenzfire.optimization.parallel_shards import verify_shards
@@ -27,44 +28,53 @@ def _digest_matches_secondary(payload: bytes) -> bool:
     return payload[:32] == hashlib.new("sha256", payload[32:]).digest()
 
 
-def run(shard_count: int, shard_bytes: int, workers: int) -> None:
+def run(shard_count: int, shard_bytes: int, workers: int, repeat: int) -> None:
     payloads = []
     for index in range(shard_count):
         body = ("shard-%08d-" % index).encode("ascii") + b"x" * shard_bytes
         payloads.append(hashlib.sha256(body).digest() + body)
     verifiers = [_digest_matches_primary, _digest_matches_secondary]
 
-    started = time.perf_counter()
-    baseline = verify_shards(payloads, verifiers, max_workers=1)
-    baseline_seconds = time.perf_counter() - started
+    baseline_samples = []
+    parallel_samples = []
+    equivalent = True
+    for _ in range(repeat):
+        started = time.perf_counter()
+        baseline = verify_shards(payloads, verifiers, max_workers=1)
+        baseline_samples.append(time.perf_counter() - started)
 
-    started = time.perf_counter()
-    parallel = verify_shards(payloads, verifiers, max_workers=workers)
-    parallel_seconds = time.perf_counter() - started
+        started = time.perf_counter()
+        parallel = verify_shards(payloads, verifiers, max_workers=workers)
+        parallel_samples.append(time.perf_counter() - started)
 
-    equivalent = (
-        baseline.consensus == parallel.consensus
-        and [item.sha256 for item in baseline.shards]
-        == [item.sha256 for item in parallel.shards]
-        and [item.verdicts for item in baseline.shards]
-        == [item.verdicts for item in parallel.shards]
-    )
+        equivalent = equivalent and (
+            baseline.consensus == parallel.consensus
+            and [item.sha256 for item in baseline.shards]
+            == [item.sha256 for item in parallel.shards]
+            and [item.verdicts for item in baseline.shards]
+            == [item.verdicts for item in parallel.shards]
+        )
+
     if not equivalent:
         raise SystemExit("FAIL: sequential and parallel verification differ")
 
+    baseline_median = statistics.median(baseline_samples)
+    parallel_median = statistics.median(parallel_samples)
     print(json.dumps({
         "shards": shard_count,
-        "bytes_per_shard_payload": shard_bytes,
+        "bytes_per_shard_payload": shard_bytes + 32,
         "verifiers_per_shard": len(verifiers),
         "workers": workers,
+        "repeat": repeat,
         "total_bytes": parallel.total_bytes,
-        "baseline_seconds": round(baseline_seconds, 6),
-        "parallel_seconds": round(parallel_seconds, 6),
-        "speedup": round(baseline_seconds / parallel_seconds, 4)
-        if parallel_seconds else None,
+        "baseline_median_seconds": round(baseline_median, 6),
+        "parallel_median_seconds": round(parallel_median, 6),
+        "speedup": round(baseline_median / parallel_median, 4)
+        if parallel_median else None,
         "equivalent": equivalent,
         "consensus": int(parallel.consensus),
-        "note": "single-run microbenchmark; repeat and report distributions",
+        "baseline_samples_seconds": [round(x, 6) for x in baseline_samples],
+        "parallel_samples_seconds": [round(x, 6) for x in parallel_samples],
     }, sort_keys=True))
 
 
@@ -73,7 +83,8 @@ if __name__ == "__main__":
     parser.add_argument("--shards", type=int, default=128)
     parser.add_argument("--bytes-per-shard", type=int, default=4096)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--repeat", type=int, default=5)
     args = parser.parse_args()
-    if min(args.shards, args.bytes_per_shard, args.workers) < 1:
+    if min(args.shards, args.bytes_per_shard, args.workers, args.repeat) < 1:
         parser.error("all numeric arguments must be positive")
-    run(args.shards, args.bytes_per_shard, args.workers)
+    run(args.shards, args.bytes_per_shard, args.workers, args.repeat)
