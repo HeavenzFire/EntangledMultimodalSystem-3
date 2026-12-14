@@ -73,6 +73,14 @@ function pointSegmentDistance(p, a, b) {
   return distance(p, closestPointOnSegment(p, a, b));
 }
 
+function polygonBoundaryDistance(p, polygon) {
+  let minimum = Infinity;
+  for (let i = 0; i < polygon.length; i++) {
+    minimum = Math.min(minimum, pointSegmentDistance(p, polygon[i], polygon[(i + 1) % polygon.length]));
+  }
+  return minimum;
+}
+
 function validatePolygon(poly, name) {
   if (!Array.isArray(poly) || poly.length < 3) throw new TypeError(name + ' must contain at least 3 points');
   const result = poly.map((p, i) => point(p, name + '[' + i + ']'));
@@ -264,7 +272,10 @@ function buildNavigationMesh(options) {
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const center = { x: origin.x + (x + 0.5) * cellSize, y: origin.y + (y + 0.5) * cellSize };
-      const inside = polygons.some(poly => pointInPolygon(center, poly));
+      const inside = polygons.some(poly =>
+        pointInPolygon(center, poly) &&
+        (clearance <= 0 || polygonBoundaryDistance(center, poly) + EPSILON >= clearance)
+      );
       const blocked = staticObstacles.some(obstacle => pointBlockedByObstacle(center, obstacle, clearance));
       if (inside && !blocked) walkable[y * width + x] = 1;
     }
