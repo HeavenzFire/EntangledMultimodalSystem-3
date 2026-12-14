@@ -58,6 +58,30 @@ function assertEventPayload(type, payload) {
   if (!allowed || Object.keys(payload).some(key => !allowed.includes(key))) {
     throw new Error(`Unsupported or privacy-sensitive field in ${type} event payload`);
   }
+  const keys = Object.keys(payload);
+  if (type === "voice.consent.granted" && payload.source !== "user-action") throw new Error("consent source must be user-action");
+  if (type === "voice.capture.started" &&
+      (typeof payload.deviceSelected !== "boolean" ||
+       !(payload.sampleRate === null || (Number.isInteger(payload.sampleRate) && payload.sampleRate >= 8000 && payload.sampleRate <= 384000)))) {
+    throw new TypeError("capture metadata requires a boolean deviceSelected and a valid sampleRate or null");
+  }
+  if (type === "voice.transcript.metadata" &&
+      (!Number.isInteger(payload.characters) || payload.characters < 0 || payload.characters > 100000 ||
+       typeof payload.partial !== "boolean" || typeof payload.language !== "string" ||
+       !/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(payload.language) || keys.length !== 3)) {
+    throw new TypeError("transcript metadata must contain only character count, partial flag, and language tag");
+  }
+  if (type === "voice.playback.started" &&
+      (!Number.isInteger(payload.characters) || payload.characters < 1 || payload.characters > 100000)) {
+    throw new TypeError("playback metadata requires a character count from 1 to 100000");
+  }
+  if (type === "voice.playback.stopped" &&
+      !["barge-in", "complete-or-cancelled"].includes(payload.reason)) {
+    throw new TypeError("playback stop reason is invalid");
+  }
+  if (type === "voice.error" && (typeof payload.code !== "string" || !/^[A-Z0-9._:-]{1,64}$/.test(payload.code))) {
+    throw new TypeError("voice error must use a compact error code");
+  }
 }
 
 async function sha256(text, cryptoProvider = globalThis.crypto) {
