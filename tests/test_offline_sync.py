@@ -81,3 +81,16 @@ def test_import_order_does_not_matter():
         result = target.import_envelope(envelope)
         assert result.imported == 2
         assert [e["sequence"] for e in target.events("x")] == [1, 2]
+
+
+def test_append_is_blocked_until_conflict_is_reconciled():
+    with OfflineSyncStore() as origin, OfflineSyncStore() as a, OfflineSyncStore() as b:
+        origin.append("x", "origin", "created", {})
+        seed = origin.export_envelope()
+        a.import_envelope(seed)
+        b.import_envelope(seed)
+        a.append("x", "a", "edit", {"v": 1})
+        b.append("x", "b", "edit", {"v": 2})
+        a.import_envelope(b.export_envelope())
+        with pytest.raises(EventValidationError, match="unresolved concurrent events"):
+            a.append("x", "a", "edit", {"v": 3})
