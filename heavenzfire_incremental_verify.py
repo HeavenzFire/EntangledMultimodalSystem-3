@@ -67,17 +67,12 @@ def _scan_suffix(path: Path, connection: sqlite3.Connection, offset: int,
             head = event["hash"]
         return events, head, stream.tell()
 
-def _full_scan(path: Path) -> tuple[int, str, list[str], int]:
+def _full_scan(path: Path) -> tuple[int, str, int]:
     state = MemoryLedger(path).verify()
-    ids: list[str] = []
-    with open(path, "rb") as stream:
-        for raw in stream:
-            ids.append(json.loads(raw.decode("utf-8"))["event_id"])
-        offset = stream.tell()
-    return state["events"], state["head"], ids, offset
+    return state["events"], state["head"], path.stat().st_size
 
-def _rebuild_index(index: Path, signature: dict[str, int], events: int,
-                   head: str, ids: list[str], offset: int) -> None:
+def _rebuild_index(index: Path, ledger_path: Path, signature: dict[str, int],
+                   events: int, head: str, offset: int) -> None:
     index.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary_name = tempfile.mkstemp(prefix=index.name + ".", suffix=".tmp", dir=index.parent)
     os.close(fd)
@@ -85,8 +80,11 @@ def _rebuild_index(index: Path, signature: dict[str, int], events: int,
     try:
         connection = _connect(temporary)
         with connection:
-            connection.executemany("INSERT INTO event_ids(event_id) VALUES (?)",
-                                    ((event_id,) for event_id in ids))
+            with open(ledger_path, "rb") as stream:
+                def event_ids():
+                    for raw in stream:
+                        yield (json.loads(raw.decode("utf-8"))["event_id"],)
+                connection.executemany("INSERT INTO event_ids(event_id) VALUES (?)", event_ids())
             _save_meta(connection, signature, offset, events, head)
         connection.close()
         os.replace(temporary, index)
@@ -130,12 +128,17 @@ def verify_incremental(ledger_path: str | os.PathLike[str], *,
                                 "mode": "cached", "bytes_rechecked": 0}
                     if same_file and current.st_size > offset and offset == old["size"]:
                         connection.execute("BEGIN IMMEDIATE")
-                        events, head, end = _scan_suffix(path, connection, offset, old["events"], old["head"])
-                        latest = path.stat()
-                        if _signature(latest)["size"] != end:
-                            raise LedgerError("ledger changed during incremental verification")
-                        _save_meta(connection, _signature(latest), end, events, head)
-                        connection.commit()
+                        try:
+                            events, head, end = _scan_suffix(path, connection, offset, old["events"], old["head"])
+                            latest = path.stat()
+                            if _signature(latest)["size"] != end:
+                                raise LedgerError("ledger changed during incremental verification")
+                            _save_meta(connection, _signature(latest), end, events, head)
+                            connection.commit()
+                        except Exception:
+                            connection.rollback()
+                            connection.close()
+                            raise
                         connection.close()
                         return {"valid": True, "events": events, "head": head,
                                 "mode": "incremental", "bytes_rechecked": end - offset}
@@ -145,10 +148,10 @@ def verify_incremental(ledger_path: str | os.PathLike[str], *,
                 if connection is not None:
                     connection.close()
                 connection = None
-        events, head, ids, end = _full_scan(path)
+        events, head, end = _full_scan(path)
         latest = path.stat()
         if _signature(latest)["size"] != end:
             raise LedgerError("ledger changed during full verification")
-        _rebuild_index(index, _signature(latest), events, head, ids, end)
+        _rebuild_index(index, path, _signature(latest), events, head, end)
         return {"valid": True, "events": events, "head": head,
                 "mode": "full", "bytes_rechecked": end}
