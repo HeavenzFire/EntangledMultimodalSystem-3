@@ -2,30 +2,8 @@ name: Rights Registry
 
 on:
   pull_request:
-    paths:
-      - "src/rights/**"
-      - "assets/**"
-      - "static/**"
-      - "public/**"
-      - "src/**/*.png"
-      - "src/**/*.jpg"
-      - "src/**/*.svg"
-      - "src/**/*.mp3"
-      - "src/**/*.mp4"
-      - "requirements*.txt"
-      - "package.json"
-      - ".github/workflows/rights-registry.yml"
-      - "tests/test_rights_registry.py"
   push:
     branches: [main]
-    paths:
-      - "src/rights/**"
-      - "assets/**"
-      - "static/**"
-      - "public/**"
-      - "requirements*.txt"
-      - "package.json"
-      - ".github/workflows/rights-registry.yml"
   workflow_dispatch:
 
 permissions:
