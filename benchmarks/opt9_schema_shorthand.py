@@ -49,16 +49,19 @@ def main() -> None:
     compact = encode_schema(SCHEMA)
     before = len(baseline.encode("utf-8"))
     after = len(compact.encode("utf-8"))
+    before_lex = lexical_token_estimate(baseline)
+    after_lex = lexical_token_estimate(compact)
     report = {
         "benchmark": "OPT-9 JSON Schema shorthand",
         "method": "same schema, canonical JSON vs reversible aliased-key envelope",
         "before_bytes": before,
         "after_bytes": after,
         "bytes_saved": before - after,
-        "reduction_percent": round((before - after) * 100 / before, 2),
-        "before_lexical_token_estimate": lexical_token_estimate(baseline),
-        "after_lexical_token_estimate": lexical_token_estimate(compact),
-        "token_estimate_warning": "Lexical proxy only; no model tokenizer was run.",
+        "byte_reduction_percent": round((before - after) * 100 / before, 2),
+        "before_lexical_token_estimate": before_lex,
+        "after_lexical_token_estimate": after_lex,
+        "lexical_estimate_change_percent": round((after_lex - before_lex) * 100 / before_lex, 2),
+        "token_estimate_warning": "Lexical proxy only; no model tokenizer was run. Do not interpret as model-token savings.",
         "lossless_round_trip_required": True,
     }
     print(json.dumps(report, indent=2, sort_keys=True))
