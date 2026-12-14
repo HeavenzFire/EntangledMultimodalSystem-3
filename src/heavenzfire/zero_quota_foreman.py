@@ -56,7 +56,9 @@ class Ledger:
 
     events: List[Dict[str, Any]] = field(default_factory=list)
 
-    def append(self, event_type: str, task_id: str, details: Mapping[str, Any]) -> Dict[str, Any]:
+    def append(
+        self, event_type: str, task_id: str, details: Mapping[str, Any]
+    ) -> Dict[str, Any]:
         body = {
             "schema": EVENT_SCHEMA,
             "sequence": len(self.events) + 1,
@@ -126,7 +128,9 @@ class ZeroQuotaForeman:
     def submit(self, task: TaskRequest) -> Admission:
         with self._lock:
             if not task.task_id or task.task_id in self._states:
-                return Admission(GateDecision.DENY, TaskState.DENIED, "empty or duplicate task_id")
+                return Admission(
+                    GateDecision.DENY, TaskState.DENIED, "empty or duplicate task_id"
+                )
             if task.worker_role not in WORKER_ROLES:
                 return self._reject(task, "unsupported worker role")
             if task.execution_mode not in ("local", "offline"):
@@ -146,7 +150,7 @@ class ZeroQuotaForeman:
             except (TypeError, ValueError):
                 decision = GateDecision.ABSTAIN
             if decision is not GateDecision.ALLOW:
-                state = TaskState.DENIED if decision is GateDecision.DENY else TaskState.ABSTAINED
+                state = (\n                    TaskState.DENIED\n                    if decision is GateDecision.DENY\n                    else TaskState.ABSTAINED\n                )
                 self._states[task.task_id] = state
                 self.ledger.append("task.admission_blocked", task.task_id, {
                     "decision": int(decision), "state": state.value,
@@ -173,13 +177,13 @@ class ZeroQuotaForeman:
                 return None
             task = self._queue.pop(0)
             self._states[task.task_id] = TaskState.RUNNING
-            self.ledger.append("task.started", task.task_id, {"worker_role": task.worker_role})
+            self.ledger.append(\n                "task.started", task.task_id, {"worker_role": task.worker_role}\n            )
         reserved = _validated_resources(task.estimate)
         try:
             result = self._executor(task)
             actual = result.get("usage", {}) if isinstance(result, Mapping) else {}
             actual = _validated_resources(actual)
-            if set(actual) - set(reserved) or any(actual.get(k, 0) > v for k, v in reserved.items()):
+            if set(actual) - set(reserved) or any(\n                actual.get(key, 0) > amount for key, amount in reserved.items()\n            ):
                 raise ValueError("executor usage exceeded its reservation")
             with self._lock:
                 self._release_reservation(reserved, actual)
@@ -189,7 +193,7 @@ class ZeroQuotaForeman:
                         key: reserved[key] - actual.get(key, 0) for key in reserved
                     },
                 })
-            return {"task_id": task.task_id, "state": TaskState.SUCCEEDED.value, "result": result}
+            return {\n                "task_id": task.task_id,\n                "state": TaskState.SUCCEEDED.value,\n                "result": result,\n            }
         except Exception as exc:
             with self._lock:
                 self._release_reservation(reserved, {})
@@ -201,11 +205,11 @@ class ZeroQuotaForeman:
             return {"task_id": task.task_id, "state": TaskState.FAILED.value,
                     "error": type(exc).__name__}
 
-    def _release_reservation(self, reserved: Mapping[str, int], actual: Mapping[str, int]) -> None:
+    def _release_reservation(\n        self, reserved: Mapping[str, int], actual: Mapping[str, int]\n    ) -> None:
         # Actual use is charged against capacity; unused reservation is returned.
         for name, amount in reserved.items():
             self._available[name] += amount - actual.get(name, 0)
-            if self._available[name] < 0 or self._available[name] > self._capacity[name]:
+            if (\n                self._available[name] < 0\n                or self._available[name] > self._capacity[name]\n            ):
                 raise RuntimeError("resource accounting invariant violated")
 
 
