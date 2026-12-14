@@ -1,5 +1,4 @@
 import base64
-import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -102,6 +101,21 @@ class JournalTests(unittest.TestCase):
         )
         with self.assertRaises(ConsentError):
             self.journal.export_metadata("sophia", consent)
+
+    def test_only_consent_owner_can_write_or_read(self):
+        self.vault.add("dek-1", "private")
+        with self.assertRaises(ConsentError):
+            self.journal.record_reflection("intruder", self.consent, envelope("dek-1"))
+        with self.assertRaises(ConsentError):
+            self.journal.list_reflections("intruder", self.consent)
+
+    def test_retraction_remains_available_after_consent_withdrawal(self):
+        self.vault.add("dek-1", "withdrawn")
+        entry = self.journal.record_reflection("sophia", self.consent, envelope("dek-1"))
+        self.journal.revoke_consent("sophia", self.consent, "withdrawn")
+        request = self.journal.request_retraction("sophia", entry, "erase after withdrawal")
+        self.journal.review_retraction("reviewer", request, decision="approve")
+        self.assertIn("dek-1", self.vault.destroyed)
 
     def test_expired_consent_is_rejected(self):
         with self.assertRaises(ValueError):
