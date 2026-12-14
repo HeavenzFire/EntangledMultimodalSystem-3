@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from swarm_ledger import (
@@ -142,3 +144,27 @@ def test_ledger_refuses_to_extend_corrupt_history(tmp_path):
         with pytest.raises(EventValidationError):
             ledger.append("task.done", {"ok": True}, "node-a", event_id="evt-2",
                           occurred_at="2026-12-14T08:00:01Z")
+
+
+def test_concurrent_connections_serialize_source_sequences(tmp_path):
+    database = tmp_path / "concurrent.db"
+    ledgers = [SwarmEventLedger(database) for _ in range(4)]
+
+    def write_batch(worker):
+        for step in range(25):
+            ledgers[worker].append(
+                "worker.progress",
+                {"worker": worker, "step": step},
+                "shared-node",
+                event_id=f"worker-{worker}-step-{step}",
+            )
+
+    try:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(write_batch, range(4)))
+        assert ledgers[0].verify("shared-node") == {
+            "valid": True, "sources": 1, "events": 100
+        }
+    finally:
+        for ledger in ledgers:
+            ledger.close()
