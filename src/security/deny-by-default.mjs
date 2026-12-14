@@ -90,7 +90,13 @@ export class DenyByDefaultSecurity {
     const prior = this.#appendTail;
     let release;
     this.#appendTail = new Promise(resolve => { release = resolve; });
-    await bounded(prior, this.timeoutMs, "security evidence queue");
+    try {
+      await bounded(prior, this.timeoutMs, "security evidence queue");
+    } catch (error) {
+      // Keep later writes blocked until the prior append actually settles.
+      prior.then(() => release(), () => release());
+      throw error;
+    }
     let appendStarted = false;
     try {
       const logicalCounter = ++this.#logicalClock;
