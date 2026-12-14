@@ -34,7 +34,7 @@ an auditable payload rather than inventing a second event format.
 Run from repository root:
 
 ```bash
-python -m unittest tests.test_karma_ledger -v
+python -m unittest discover -s tests -p 'test_karma_ledger.py' -v
 python -m unittest src.records.test_event_audit -v
 ```
 
