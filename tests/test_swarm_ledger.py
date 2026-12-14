@@ -129,3 +129,16 @@ def test_payload_size_limit_is_enforced(tmp_path):
     with SwarmEventLedger(tmp_path / "ledger.db") as ledger:
         with pytest.raises(EventValidationError):
             ledger.append("task.done", {"blob": "x" * (1024 * 1024 + 1)}, "node-a")
+
+
+def test_ledger_refuses_to_extend_corrupt_history(tmp_path):
+    with SwarmEventLedger(tmp_path / "ledger.db") as ledger:
+        ledger.append("task.done", {"ok": True}, "node-a", event_id="evt-1",
+                      occurred_at="2026-12-14T08:00:00Z")
+        ledger._db.execute(
+            "UPDATE swarm_events SET payload_json=? WHERE event_id=?",
+            ('{"ok":false}', "evt-1"),
+        )
+        with pytest.raises(EventValidationError):
+            ledger.append("task.done", {"ok": True}, "node-a", event_id="evt-2",
+                          occurred_at="2026-12-14T08:00:01Z")
