@@ -22,11 +22,13 @@ This is a parser contract, not a claim of multi-agent consensus or
 cryptographic verification.
 
 ## Validation
-Run: python -m unittest tests.test_opt14_streaming_memory
+Run: python -m unittest discover -s tests -p 'test_opt14_streaming_memory.py'
 
 Tests cover split UTF-8 code points, arbitrary chunk boundaries, CRLF,
 blank lines, oversized records, malformed JSON, final records without newline,
 and parser reset.
+
+Run the microbenchmark: python benchmarks/opt14_streaming_memory.py --records 20000 --chunk-bytes 4096
 
 ## Measurement status
 No before/after timings or memory figures have been measured in this session.
