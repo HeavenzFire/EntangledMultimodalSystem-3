@@ -83,9 +83,13 @@ class HashChainLedger:
     def append(self, event: OasisEvent) -> str:
         with self._lock:
             previous = self._records[-1]["hash"] if self._records else "0" * 64
-            digest = hashlib.sha256(previous.encode() + event.canonical_bytes()).hexdigest()
+            event_digest = hashlib.sha256(event.canonical_bytes()).hexdigest()
+            digest = hashlib.sha256(
+                previous.encode() + event_digest.encode()
+            ).hexdigest()
             self._records.append({
                 "event_id": event.event_id,
+                "event_digest": event_digest,
                 "previous_hash": previous,
                 "hash": digest,
             })
@@ -96,6 +100,11 @@ class HashChainLedger:
             previous = "0" * 64
             for record in self._records:
                 if record["previous_hash"] != previous:
+                    return False
+                expected = hashlib.sha256(
+                    previous.encode() + record["event_digest"].encode()
+                ).hexdigest()
+                if record["hash"] != expected:
                     return False
                 previous = record["hash"]
             return True
