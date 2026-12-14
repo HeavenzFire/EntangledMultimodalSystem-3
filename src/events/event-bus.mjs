@@ -1,4 +1,5 @@
-import { EventContractRegistry, ContractError } from "./contracts.mjs";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { EventContractRegistry } from "./contracts.mjs";
 const freezeDeep = value => {
   if (value && typeof value==="object" && !Object.isFrozen(value)) {
     Object.freeze(value);
@@ -13,7 +14,7 @@ export class EventBusError extends Error {
 // to an authenticated host principal; labels in the event are not authentication.
 export class EventBus {
   #store; #authorize; #registry; #subscriptions=new Map(); #eventIds=new Set();
-  #streams=new Map(); #clocks=new Map(); #tail=Promise.resolve(); #closed=false;
+  #streams=new Map(); #clocks=new Map(); #tail=Promise.resolve(); #closed=false; #context=new AsyncLocalStorage();
   constructor({store,registry=new EventContractRegistry(),authorizeProducer}) {
     if (!store || typeof store.append!=="function") throw new TypeError("store.append(event) is required");
     if (typeof authorizeProducer!=="function") throw new TypeError("authorizeProducer(principal, producer) is required; default-deny");
@@ -28,6 +29,7 @@ export class EventBus {
     return () => { bucket.delete(id); if (!bucket.size) this.#subscriptions.delete(type); };
   }
   publish(event,{principal}={}) {
+    if (this.#context.getStore()===this) return this.#publishSerial(event,principal);
     const run=()=>this.#publishSerial(event,principal);
     const result=this.#tail.then(run);
     this.#tail=result.catch(()=>{});
@@ -50,7 +52,7 @@ export class EventBus {
     this.#clocks.set(clockKey,event.logical_clock.counter);
     const failures=[];
     for (const [id,handler] of this.#subscriptions.get(event.type)??[]) {
-      try { await handler(immutable); }
+      try { await this.#context.run(this,()=>handler(immutable)); }
       catch (error) { failures.push(Object.freeze({subscription:String(id),message:String(error?.message??error)})); }
     }
     return Object.freeze({accepted:true,event:immutable,delivered:(this.#subscriptions.get(event.type)?.size??0)-failures.length,failures:Object.freeze(failures)});
