@@ -11,11 +11,11 @@ This optimization targets the append-only JSONL ledger introduced by PR #303. It
 - Cached: returns the last verified state without rereading ledger bytes when device, inode, size, mtime_ns, and ctime_ns exactly match the indexed snapshot.
 - Forced full: verify_incremental(path, force_full=True) bypasses the index.
 
-The index is a local performance hint, not authoritative evidence. An attacker who can modify the ledger and preserve/forge filesystem metadata, or modify both ledger and index, may defeat the fast path. Use full verification at trust boundaries, after copying/restoring files, or whenever the writer is not controlled. A signed external checkpoint is still required for hostile-admin resistance.
+The SQLite index is a local performance hint, not authoritative evidence. An attacker who can modify the ledger and preserve/forge filesystem metadata, or modify both ledger and index, may defeat the fast path. Use full verification at trust boundaries, after copying/restoring files, or whenever the writer is not controlled. A signed external checkpoint is still required for hostile-admin resistance.
 
 ## OPT cross-references
 
-- OPT#3 memory/LRU: keep this index bounded to one state snapshot per ledger; do not retain event payloads or unbounded in-process object caches. The current index stores event IDs for duplicate detection, so its metadata grows with event count. This memory/storage trade-off must be measured on production-scale ledgers before adoption.
+- OPT#3 memory/LRU: keep this index bounded to one state snapshot per ledger; do not retain event payloads or unbounded in-process object caches. A local SQLite sidecar stores event IDs in a disk-backed primary-key index for exact duplicate detection; RAM use does not grow with the number of IDs, while sidecar disk use does. This disk/storage trade-off must be measured on production-scale ledgers before adoption.
 - OPT#2 routing cache (PR #324): cache invalidation is explicit. Device/inode changes, same-size metadata changes, truncation, and malformed indexes trigger full verification; append-only growth verifies only the suffix. This is separate from routing-result caching and must not reuse routing cache keys.
 
 ## Measurement protocol
@@ -30,7 +30,7 @@ The benchmark reports median full-scan time, cached-check time, append-suffix ti
 
 ## Privacy and durability
 
-The sidecar index contains event IDs, hashes, sequence, file metadata, and offsets; it contains no event payloads. Keep the index beside the local ledger outside source control. The verify-index and temporary tmp files are runtime artifacts. This feature does not delete or rewrite ledger records. Index writes use atomic replacement and fsync before replacement.
+The SQLite sidecar contains event IDs, the verified head, sequence, file metadata, and offsets; it contains no event payloads. Keep the index beside the local ledger outside source control. The verify-index.sqlite3 file and short-lived temporary database are runtime artifacts. The index is rebuilt atomically after a full scan. This feature does not delete or rewrite ledger records. Index writes use atomic replacement and fsync before replacement.
 
 ## Review boundary
 
