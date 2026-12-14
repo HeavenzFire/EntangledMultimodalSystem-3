@@ -48,3 +48,28 @@ test("room collider snapshots obstacle coordinates against external mutation",()
   obstacle.minX=100;
   assert.deepEqual(room.obstacles[0],{minX:0,maxX:1,minZ:0,maxZ:1});
 });
+
+test("state observer emits immutable local transition snapshots without owning event envelopes",()=>{
+  const seen=[],rig=makeRig();
+  const controller=new AvatarController({rig,onStateChange:change=>seen.push(change)});
+  controller.setPosition(4,0,9);
+  controller.setMoveInput({forward:1});
+  controller.update(1/30);
+  assert.equal(seen.length,1);
+  assert.equal(seen[0].previousState,"idle");
+  assert.equal(seen[0].state,"walk");
+  assert.deepEqual(seen[0].position,{x:4,y:0,z:9});
+  assert.equal(Object.isFrozen(seen[0]),true);
+  assert.equal(Object.isFrozen(seen[0].position),true);
+  assert.throws(()=>{seen[0].position.x=100;},TypeError);
+  controller.dispose();
+});
+
+test("observer faults do not interrupt avatar locomotion",()=>{
+  const controller=new AvatarController({rig:makeRig(),onStateChange:()=>{throw new Error("ledger adapter unavailable");}});
+  controller.setMoveInput({forward:1});
+  assert.doesNotThrow(()=>controller.update(1/30));
+  assert.equal(controller.state,"walk");
+  assert.match(controller.lastObserverError.message,/ledger adapter unavailable/);
+  controller.dispose();
+});
