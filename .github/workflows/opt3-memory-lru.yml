@@ -1,0 +1,26 @@
+name: OPT3 memory LRU verification
+
+on:
+  push:
+    branches:
+      - fractal/opt3-memory-lru-bound-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  memory-lru:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run focused cache tests
+        run: python -m unittest discover -s tests -p "test_latency_routing_cache.py" -v
+      - name: Run bounded-memory benchmark
+        run: python benchmarks/memory_lru_bound.py --entries 10000 --max-bytes 65536
+      - name: Run OPT2 routing-latency benchmark
+        run: python benchmarks/latency_routing_cache.py --iterations 20000
