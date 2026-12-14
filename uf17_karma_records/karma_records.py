@@ -10,9 +10,10 @@ import json
 import re
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, Iterator, List
 
 GENESIS_HASH = "0" * 64
 SCHEMA = "heavenzfire.event.v1"
@@ -30,9 +31,7 @@ class KarmaRecordError(ValueError):
 
 
 def _canonical(value: Any) -> bytes:
-    return json.dumps(
-        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
-    ).encode("utf-8")
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
 def _digest(envelope: Dict[str, Any]) -> str:
@@ -62,10 +61,10 @@ def validate_record(record: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(action, str) or not _ACTION_RE.fullmatch(action):
         raise KarmaRecordError("action_type must be a lowercase action identifier")
     outcome = record["outcome"]
-    if outcome not in ALLOWED_OUTCOMES:
+    if not isinstance(outcome, str) or outcome not in ALLOWED_OUTCOMES:
         raise KarmaRecordError("outcome must be one of the documented evidence states")
     consent = record["consent_basis"]
-    if consent not in ALLOWED_CONSENT:
+    if not isinstance(consent, str) or consent not in ALLOWED_CONSENT:
         raise KarmaRecordError("consent_basis is not an allowed basis")
 
     evidence = record.get("evidence_refs", [])
@@ -88,18 +87,19 @@ def validate_record(record: Dict[str, Any]) -> Dict[str, Any]:
 
 
 class KarmaLedger:
-    """SQLite-backed single-node ledger with transactional append and hash checks.
+    """SQLite-backed ledger with transactional appends and hash verification.
 
-    Multiple processes may safely append through SQLite's BEGIN IMMEDIATE lock.
-    Replication is intentionally transport-agnostic: a trusted online adapter
-    sends pending_events() and acknowledges only accepted event IDs.
+    Multiple processes may append safely through SQLite's BEGIN IMMEDIATE lock.
+    Replication is transport-agnostic: an authorized adapter sends pending_events()
+    and acknowledges only event IDs accepted by the remote ledger.
     """
 
     def __init__(self, database: str | Path) -> None:
         self.database = str(database)
-        if self.database != ":memory:":
-            Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as connection:
+        if self.database == ":memory:":
+            raise KarmaRecordError("use a file-backed SQLite database for durable ledger semantics")
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        with self._session() as connection:
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS karma_events (
                     sequence INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -114,19 +114,41 @@ class KarmaLedger:
                 CREATE INDEX IF NOT EXISTS karma_events_unsynced
                 ON karma_events(synced, sequence)
             """)
+            connection.execute("""
+                CREATE TRIGGER IF NOT EXISTS karma_events_immutable
+                BEFORE UPDATE OF sequence, event_id, event_json, previous_hash, record_hash
+                ON karma_events
+                BEGIN
+                    SELECT RAISE(ABORT, 'karma event content is immutable');
+                END
+            """)
+            connection.execute("""
+                CREATE TRIGGER IF NOT EXISTS karma_events_no_delete
+                BEFORE DELETE ON karma_events
+                BEGIN
+                    SELECT RAISE(ABORT, 'karma events cannot be deleted');
+                END
+            """)
+
+    @contextmanager
+    def _session(self) -> Iterator[sqlite3.Connection]:
+        connection = self._connect()
+        try:
+            yield connection
+        finally:
+            connection.close()
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database, timeout=15, isolation_level=None)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA busy_timeout = 15000")
-        if self.database != ":memory:":
-            connection.execute("PRAGMA journal_mode = WAL")
-            connection.execute("PRAGMA synchronous = FULL")
+        connection.execute("PRAGMA journal_mode = WAL")
+        connection.execute("PRAGMA synchronous = FULL")
         return connection
 
     def append(self, record: Dict[str, Any]) -> Dict[str, Any]:
         payload = validate_record(record)
-        with self._connect() as connection:
+        with self._session() as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
                 latest = connection.execute(
@@ -157,7 +179,7 @@ class KarmaLedger:
 
     def verify(self) -> Dict[str, Any]:
         """Verify every stored envelope, digest, sequence link, and schema."""
-        with self._connect() as connection:
+        with self._session() as connection:
             rows = connection.execute(
                 "SELECT sequence, event_json, previous_hash, record_hash "
                 "FROM karma_events ORDER BY sequence"
@@ -168,31 +190,25 @@ class KarmaLedger:
                 envelope = json.loads(row["event_json"])
                 stored_hash = row["record_hash"]
                 if row["sequence"] != expected_sequence:
-                    return {"valid": False, "checked": expected_sequence - 1,
-                            "error": "sequence_gap"}
+                    return {"valid": False, "checked": expected_sequence - 1, "error": "sequence_gap"}
                 if envelope.get("schema") != SCHEMA:
-                    return {"valid": False, "checked": expected_sequence - 1,
-                            "error": "schema_mismatch"}
+                    return {"valid": False, "checked": expected_sequence - 1, "error": "schema_mismatch"}
                 if envelope.get("previous_hash") != expected_previous:
-                    return {"valid": False, "checked": expected_sequence - 1,
-                            "error": "chain_link_mismatch"}
+                    return {"valid": False, "checked": expected_sequence - 1, "error": "chain_link_mismatch"}
                 if row["previous_hash"] != expected_previous:
-                    return {"valid": False, "checked": expected_sequence - 1,
-                            "error": "index_link_mismatch"}
+                    return {"valid": False, "checked": expected_sequence - 1, "error": "index_link_mismatch"}
                 if _digest(envelope) != stored_hash:
-                    return {"valid": False, "checked": expected_sequence - 1,
-                            "error": "digest_mismatch"}
+                    return {"valid": False, "checked": expected_sequence - 1, "error": "digest_mismatch"}
                 expected_previous = stored_hash
             except (ValueError, TypeError, KeyError):
-                return {"valid": False, "checked": expected_sequence - 1,
-                        "error": "malformed_event"}
+                return {"valid": False, "checked": expected_sequence - 1, "error": "malformed_event"}
         return {"valid": True, "checked": len(rows), "head_hash": expected_previous}
 
     def pending_events(self, limit: int = 100) -> List[Dict[str, Any]]:
         """Return immutable event envelopes awaiting online synchronization."""
         if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 1000:
             raise KarmaRecordError("limit must be an integer from 1 to 1000")
-        with self._connect() as connection:
+        with self._session() as connection:
             rows = connection.execute(
                 "SELECT event_json, record_hash FROM karma_events "
                 "WHERE synced = 0 ORDER BY sequence LIMIT ?", (limit,)
@@ -212,7 +228,7 @@ class KarmaLedger:
                 raise KarmaRecordError("event_ids must contain UUIDs") from exc
         if not ids:
             return 0
-        with self._connect() as connection:
+        with self._session() as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
                 placeholders = ",".join("?" for _ in ids)
@@ -228,7 +244,7 @@ class KarmaLedger:
 
     def export_jsonl(self) -> str:
         """Export the full ledger as one canonical envelope per line."""
-        with self._connect() as connection:
+        with self._session() as connection:
             rows = connection.execute(
                 "SELECT event_json, record_hash FROM karma_events ORDER BY sequence"
             ).fetchall()
