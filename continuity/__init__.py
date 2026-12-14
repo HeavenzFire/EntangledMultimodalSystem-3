@@ -1,0 +1,1 @@
+"""HeavenzFire continuity primitives."""
