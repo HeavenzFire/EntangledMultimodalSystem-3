@@ -34,7 +34,7 @@ Privacy modes:
 - balanced: adds scene, viewer count, and rights-approved music metadata.
 - full: adds category and start time; it still uses a strict field allowlist and never forwards arbitrary payload fields.
 
-The API accepts no credentials, chat messages, email addresses, stream keys, private notes, viewer identities, or arbitrary URLs as overlay fields. Unknown keys are discarded. Text is control-character stripped and length-bounded.
+The API accepts no credentials, chat messages, email addresses, stream keys, private notes, viewer identities, or arbitrary URLs as overlay fields. Unknown keys are discarded. Text is control-character stripped, pattern-redacted for common emails, phone numbers, SSNs, URLs, and credential formats, then length-bounded. Pattern redaction is defense in depth, not a substitute for keeping sensitive material out of overlay fields.
 
 ## Rights-safe music display
 
@@ -55,7 +55,7 @@ Metadata display only: no audio playback, audio capture, lyrics, album art, embe
 
     node --test src/streaming/server.test.cjs
 
-Tests cover redaction, rights gating, allowlisting, auth failure, loopback binding, browser-source headers, origin checks, content type, and request size.
+Tests cover redaction, rights gating, allowlisting, auth failure, loopback binding, browser-source headers, origin checks, content type, request size, live SSE delivery, and content-level redaction.
 
 ## Explicit integration limits
 
