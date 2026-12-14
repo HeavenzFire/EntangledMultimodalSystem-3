@@ -50,10 +50,10 @@
     "parentLedgerPR": 254,
     "crossReviewedPRs": [294, 265],
     "newDraftPR": 300,
-    "changedFiles": 4,
-    "commitsOnBranch": 5,
-    "implementationGitBlobSha": "cd605a830590eaf65685490f39f95c752ee3ad57",
-    "testGitBlobSha": "7aefb6c5aa765e6a232d6e83cca4ff59b2e9b5ca",
+    "changedFiles": 7,
+    "commitsOnBranch": 8,
+    "implementationGitBlobSha": "98511720a1bd33b2b16bc8f42bb296dc1626b368",
+    "testGitBlobSha": "32d025993aa5ec792b985534c042243dd9aede82",
     "note": "Git blob IDs are not presented as SHA-256 content digests."
   },
   "failureSemantics": {
@@ -67,13 +67,13 @@
     "existingParentLocalEvidence": "7 passed, 0 failed; local transcript only",
     "newRegressionCases": 5,
     "focusedWorkflow": ".github/workflows/state-replay.yml",
-    "remoteCI": "pending; no workflow run observed at handoff time",
+    "remoteCI": "pending; no workflow run observed; stacked PR base is the parent feature branch, so the new workflow has not been observed to trigger",
     "localExecutionByInstance3": false
   },
   "hashes": {
     "gitObjectFormat": "SHA-1",
     "implementationBlob": "cd605a830590eaf65685490f39f95c752ee3ad57",
-    "newTestBlobAtCreation": "7aefb6c5aa765e6a232d6e83cca4ff59b2e9b5ca",
+    "newTestBlobAtCreation": "32d025993aa5ec792b985534c042243dd9aede82",
     "sha256ExecutionEvidence": null
   },
   "limitations": [
