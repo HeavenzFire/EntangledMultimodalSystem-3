@@ -67,11 +67,15 @@ describe('procedural animation mathematics', () => {
     const hips = new THREE.Bone();
     hips.name = 'hips';
     root.add(hips);
-    const bones = {
-      hips,
-      leftUpperLeg: new THREE.Bone(), leftLowerLeg: new THREE.Bone(), leftFoot: new THREE.Bone(),
-      rightUpperLeg: new THREE.Bone(), rightLowerLeg: new THREE.Bone(), rightFoot: new THREE.Bone()
-    };
+    const bones = { hips };
+    for (const side of ['left', 'right']) {
+      const leg = makeLeg(side === 'left' ? -0.1 : 0.1);
+      root.add(leg.root);
+      bones[side + 'UpperLeg'] = leg.root;
+      bones[side + 'LowerLeg'] = leg.mid;
+      bones[side + 'Foot'] = leg.end;
+    }
+    root.updateMatrixWorld(true);
     const track = () => new THREE.NumberKeyframeTrack('hips.position[y]', [0, 1], [0, 0.05]);
     const idle = new THREE.AnimationClip('idle', 1, [track()]);
     const walk = new THREE.AnimationClip('walk', 1, [track()]);
