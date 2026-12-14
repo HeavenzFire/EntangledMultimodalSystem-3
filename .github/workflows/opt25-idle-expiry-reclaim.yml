@@ -1,3 +1,4 @@
+# Attribution: Zachary Dakota Hulse — OPT#25 quality-gate workflow.
 name: OPT#25 idle-expiry reclamation quality gates
 
 on:
