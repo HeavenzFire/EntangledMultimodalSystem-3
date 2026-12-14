@@ -97,8 +97,8 @@ function normalizeObstacle(raw, index) {
   }
   const polygon = validatePolygon(raw.polygon, 'obstacle[' + index + '].polygon');
   const velocity = raw.velocity ? point(raw.velocity, 'obstacle[' + index + '].velocity') : { x: 0, y: 0 };
-  Object.freeze(polygon.map(Object.freeze));
-  return Object.freeze({ id, type: 'polygon', polygon: Object.freeze(polygon.map(p => Object.freeze(p))), velocity: Object.freeze(velocity) });
+  const frozenPolygon = Object.freeze(polygon.map(p => Object.freeze(p)));
+  return Object.freeze({ id, type: 'polygon', polygon: frozenPolygon, velocity: Object.freeze(velocity) });
 }
 
 function pointBlockedByObstacle(p, obstacle, radius = 0) {
@@ -144,8 +144,14 @@ function segmentsIntersect(a, b, c, d) {
   const o2 = orientation(a, b, d);
   const o3 = orientation(c, d, a);
   const o4 = orientation(c, d, b);
-  return ((o1 > EPSILON && o2 < -EPSILON) || (o1 < -EPSILON && o2 > EPSILON)) &&
-    ((o3 > EPSILON && o4 < -EPSILON) || (o3 < -EPSILON && o4 > EPSILON));
+  const opposite = (u, v) => (u > EPSILON && v < -EPSILON) || (u < -EPSILON && v > EPSILON);
+  const onSegment = (p, q, r) =>
+    Math.abs(orientation(p, q, r)) <= EPSILON &&
+    r.x >= Math.min(p.x, q.x) - EPSILON && r.x <= Math.max(p.x, q.x) + EPSILON &&
+    r.y >= Math.min(p.y, q.y) - EPSILON && r.y <= Math.max(p.y, q.y) + EPSILON;
+  if (opposite(o1, o2) && opposite(o3, o4)) return true;
+  return onSegment(a, b, c) || onSegment(a, b, d) ||
+    onSegment(c, d, a) || onSegment(c, d, b);
 }
 
 class ObstacleField {
