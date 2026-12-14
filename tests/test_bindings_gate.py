@@ -96,10 +96,10 @@ class BindingGateTests(unittest.TestCase):
             path = Path(directory) / "events.jsonl"
             ledger = JsonlEventLedger(path)
             gate = BindingGate(self.rules, ledger)
-            gate.evaluate(BindingRequest("model.primary", "inference", "agent-1", "v1"))
+            gate.evaluate(BindingRequest("model.primary", "inference", "agent-1", "config:v1"))
             path.write_text(path.read_text(encoding="utf-8").replace("explicit_rule_match", "forged"), encoding="utf-8")
             result = gate.evaluate(
-                BindingRequest("model.primary", "inference", "agent-1", "v1")
+                BindingRequest("model.primary", "inference", "agent-1", "config:v1")
             )
             self.assertEqual(result.decision, GateDecision.DENY)
             self.assertEqual(result.reason, "audit_unavailable")
