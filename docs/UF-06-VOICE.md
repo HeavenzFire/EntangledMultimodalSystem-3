@@ -18,7 +18,7 @@ Repository: `HeavenzFire/EntangledMultimodalSystem-3`
 
 Inject a local adapter backed by a local speech stack (for example, a local Whisper-compatible STT engine and Piper-compatible TTS engine). Inject a remote adapter only when the operator has configured and explicitly enabled that route. Credentials and endpoint URLs belong in environment/configuration owned by the adapter, never in the event ledger.
 
-The core intentionally does not assume a specific STT/TTS vendor, audio device, or cloud endpoint. This keeps offline deployments usable and makes adapters independently testable.
+The included `OpenAICompatibleVoiceProvider` implements multipart STT and JSON TTS against configurable OpenAI-compatible endpoints. Plain HTTP is accepted only for loopback hosts; remote endpoints must use HTTPS. It sends audio in-memory and does not create temporary audio files. Local Whisper/Piper-compatible servers can be configured as the local provider; a remote provider can be separately injected and remains subject to the explicit `allow_remote` policy. The core does not assume a particular audio device or wake-word engine.
 
 ## Shared event contract
 
