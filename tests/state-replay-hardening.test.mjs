@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   FileStore, GENESIS_HASH, HashChainedLedger, LedgerError,
-  makeEvent, replayEvents, sha256
+  canonical, makeEvent, replayEvents, sha256
 } from '../src/ledger/index.mjs';
 
 function event(fields) { return makeEvent(fields); }
@@ -83,4 +83,12 @@ test('replay rejects unsupported event versions even with a valid hash', () => {
   const { hash, ...body } = altered;
   const versionTwo = { ...body, hash: sha256(body) };
   assert.throws(() => replayEvents([versionTwo]), { code: 'UNSUPPORTED_VERSION' });
+});
+
+test('canonical hashing rejects values that JSON would silently erase or rewrite', () => {
+  assert.throws(() => canonical({ omitted: undefined }), { code: 'NON_CANONICAL_VALUE' });
+  assert.throws(() => canonical(Number.NaN), { code: 'NON_CANONICAL_VALUE' });
+  assert.throws(() => canonical({ value: Number.POSITIVE_INFINITY }), { code: 'NON_CANONICAL_VALUE' });
+  const cyclic = {}; cyclic.self = cyclic;
+  assert.throws(() => canonical(cyclic), { code: 'NON_CANONICAL_VALUE' });
 });
