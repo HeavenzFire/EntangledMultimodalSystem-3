@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.journal import ConsentError, Journal, JournalIntegrityError, RetractionError
+from src.journal import ConsentError, Journal, JournalIntegrityError, LocalWrappedKeyVault, RetractionError
 
 
 class MemoryVault:
@@ -116,6 +116,19 @@ class JournalTests(unittest.TestCase):
         request = self.journal.request_retraction("sophia", entry, "erase after withdrawal")
         self.journal.review_retraction("reviewer", request, decision="approve")
         self.assertIn("dek-1", self.vault.destroyed)
+
+    def test_local_wrapped_key_vault_encrypts_and_crypto_erases(self):
+        vault_dir = Path(self.tmp.name) / "wrapped-keys"
+        vault = LocalWrappedKeyVault(vault_dir, b"m" * 32)
+        envelope_value = vault.create_envelope("AES-GCM protected thought")
+        key_id = envelope_value["key_id"]
+        self.assertEqual(
+            vault.decrypt(key_id, envelope_value), b"AES-GCM protected thought"
+        )
+        receipt = vault.destroy_key(key_id)
+        self.assertTrue(receipt["destroyed"])
+        with self.assertRaises(KeyError):
+            vault.decrypt(key_id, envelope_value)
 
     def test_expired_consent_is_rejected(self):
         with self.assertRaises(ValueError):
