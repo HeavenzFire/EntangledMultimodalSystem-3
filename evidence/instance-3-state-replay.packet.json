@@ -70,12 +70,12 @@
     "existingParentLocalEvidence": "7 passed, 0 failed; local transcript only",
     "newRegressionCases": 8,
     "focusedWorkflow": ".github/workflows/state-replay.yml",
-    "remoteCI": "run #7 queued on an earlier PR head; no run observed for the latest branch head after subsequent API commits",
+    "remoteCI": "run #13 queued on commit 492cab1274879e51b8828ea386b146e5b61b42e1; this commit contains the final implementation and test sources; later commits changed evidence documents only",
     "localExecutionByInstance3": false
   },
   "hashes": {
     "gitObjectFormat": "SHA-1",
-    "implementationBlob": "cd605a830590eaf65685490f39f95c752ee3ad57",
+    "implementationBlob": "0c30ba41e6c0f17cfb11016a86dfd5dd5c1f0e3b",
     "newTestBlobAtHandoff": "cdc771ee1cf0c948d8ac823f21ac8c62d858bcc5",
     "sha256ExecutionEvidence": null
   },
