@@ -161,7 +161,16 @@ class SwarmEventLedger:
         _canonical_json(payload)
         event_id = event_id or str(uuid.uuid4())
         _validate_name(event_id, "event_id")
+        timestamp_was_supplied = occurred_at is not None
         occurred_at = occurred_at or _utc_now()
+        if not isinstance(occurred_at, str):
+            raise EventValidationError("occurred_at must be an ISO-8601 timestamp")
+        try:
+            parsed_time = datetime.fromisoformat(occurred_at.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise EventValidationError("occurred_at must be an ISO-8601 timestamp") from exc
+        if parsed_time.tzinfo is None or parsed_time.utcoffset() is None:
+            raise EventValidationError("occurred_at must include a timezone")
         with self._lock:
             self._db.execute("BEGIN IMMEDIATE")
             try:
@@ -170,11 +179,13 @@ class SwarmEventLedger:
                 ).fetchone()
                 if existing:
                     prior = self._row_to_event(existing)
-                    candidate = self._make_event(
-                        event_type, payload, source, prior["sequence"],
-                        occurred_at, prior["previous_hash"], event_id,
+                    same_identity = (
+                        prior["event_type"] == event_type
+                        and prior["source"] == source
+                        and prior["payload"] == payload
+                        and (not timestamp_was_supplied or prior["occurred_at"] == occurred_at)
                     )
-                    if candidate["event_hash"] != prior["event_hash"]:
+                    if not same_identity:
                         raise EventConflictError("event_id already exists with different contents")
                     self._db.execute("COMMIT")
                     return prior
