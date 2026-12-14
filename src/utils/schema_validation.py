@@ -56,7 +56,8 @@ def _validate(value: Any, schema: Mapping[str, Any], path: str,
     if expected is not None:
         types = [expected] if isinstance(expected, str) else expected
         if (not isinstance(types, list) or not types
-                or any(item not in _TYPES for item in types)):
+                or any(not isinstance(item, str) or item not in _TYPES
+                       for item in types)):
             raise ValueError("invalid 'type' declaration at {}".format(path or "$"))
         if not any(_TYPES[item](value) for item in types):
             errors.append("{}: expected {}, got {}".format(
@@ -86,12 +87,12 @@ def _validate(value: Any, schema: Mapping[str, Any], path: str,
                 errors.append("{}: string does not match pattern".format(path or "$"))
 
     if isinstance(value, (int, float)) and not isinstance(value, bool):
-        for key, failed in (("minimum", value < schema.get("minimum", value)),
-                            ("maximum", value > schema.get("maximum", value))):
+        for key in ("minimum", "maximum"):
             if key in schema:
                 limit = schema[key]
                 if not isinstance(limit, (int, float)) or isinstance(limit, bool):
                     raise ValueError("{} at {} must be numeric".format(key, path or "$"))
+                failed = value < limit if key == "minimum" else value > limit
                 if failed:
                     errors.append("{}: {}".format(
                         path or "$", "below minimum" if key == "minimum"
@@ -126,6 +127,9 @@ def _validate(value: Any, schema: Mapping[str, Any], path: str,
             if key in value:
                 _validate(value[key], child_schema, _child_path(path, key), errors)
         additional = schema.get("additionalProperties", True)
+        if not isinstance(additional, (bool, Mapping)):
+            raise ValueError("'additionalProperties' at {} must be a boolean or object".format(
+                path or "$"))
         for key in value:
             if key not in properties and additional is False:
                 errors.append("{}: unexpected property {!r}".format(
