@@ -85,6 +85,23 @@ describe("VoiceSession consent and lifecycle boundary", () => {
     expect(ledger.snapshot().some(e => e.type === "voice.transcript.metadata")).toBe(true);
   });
 
+
+  test("cancels a late microphone grant after consent is revoked", async () => {
+    const controller = fakeController();
+    let resolveStart;
+    controller.start.mockImplementation(() => new Promise(resolve => { resolveStart = resolve; }));
+    controller.stop = jest.fn(async () => ({ stopped: true }));
+    const session = new VoiceSession({ controller, ledger: new VoiceEventLedger(), now: fixedNow });
+    await session.grantConsent();
+    const starting = session.start();
+    await Promise.resolve();
+    await session.revokeConsent();
+    resolveStart({ state: STATES.READY, sampleRate: 48000 });
+    await expect(starting).rejects.toThrow(/consent changed/);
+    expect(controller.stop).toHaveBeenCalledTimes(1);
+    expect(session.captureActive).toBe(false);
+  });
+
   test("rejects transcript metadata outside active PTT and invalid language tags", async () => {
     const session = new VoiceSession({ controller: fakeController(), ledger: new VoiceEventLedger(), now: fixedNow });
     await session.grantConsent();
