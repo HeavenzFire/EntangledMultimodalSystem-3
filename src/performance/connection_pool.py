@@ -147,7 +147,8 @@ class ConnectionPool:
         connection = self._acquire(key)
         reusable = False
         try:
-            connection.connect()
+            if connection.sock is None:
+                connection.connect()
             reusable = connection.sock is not None
         finally:
             self._release(key, connection, reusable)
