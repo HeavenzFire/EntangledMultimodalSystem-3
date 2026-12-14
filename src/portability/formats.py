@@ -250,7 +250,7 @@ def validate_export(data: Any, format: Optional[str] = None) -> Dict[str, Any]:
         raise PortabilityError("Import exceeds the maximum allowed size.")
     fmt = (format or "").lower()
     if not fmt:
-        if raw.startswith(b"PK\\x03\\x04"):
+        if raw.startswith(b"PK\x03\x04"):
             fmt = "zip"
         else:
             first_line = raw.lstrip().splitlines()[0] if raw.strip() else b""
