@@ -7,7 +7,12 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import ipaddress
+import json
+import urllib.error
+import urllib.request
 import uuid
+from urllib.parse import urlsplit
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, Optional, Protocol, Tuple
 
@@ -43,6 +48,112 @@ _ALLOWED_AUDIO_TYPES = frozenset({
 })
 _DEFAULT_MAX_AUDIO_BYTES = 20 * 1024 * 1024
 _DEFAULT_MAX_TEXT_CHARS = 8_000
+
+
+class OpenAICompatibleVoiceProvider:
+    """In-memory adapter for OpenAI-compatible STT/TTS HTTP endpoints.
+
+    A loopback HTTP endpoint is accepted for local/offline engines. Non-loopback
+    endpoints must use HTTPS. The caller chooses the endpoint and owns secrets.
+    """
+
+    def __init__(
+        self,
+        *,
+        name: str,
+        base_url: str,
+        stt_model: str,
+        tts_model: str,
+        api_key: Optional[str] = None,
+        transcription_path: str = "/v1/audio/transcriptions",
+        speech_path: str = "/v1/audio/speech",
+        timeout_seconds: float = 45.0,
+        response_format: str = "wav",
+    ) -> None:
+        parsed = urlsplit(base_url)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise ValueError("base_url must be an absolute HTTP(S) URL")
+        if parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ValueError("base_url must not contain credentials, query, or fragment")
+        if parsed.scheme == "http":
+            host = parsed.hostname.lower()
+            is_loopback = host == "localhost"
+            try:
+                is_loopback = is_loopback or ipaddress.ip_address(host).is_loopback
+            except ValueError:
+                pass
+            if not is_loopback:
+                raise ValueError("non-loopback voice endpoints must use HTTPS")
+        if not stt_model or not tts_model or timeout_seconds <= 0:
+            raise ValueError("model names and positive timeout are required")
+        if not transcription_path.startswith("/") or not speech_path.startswith("/"):
+            raise ValueError("endpoint paths must be absolute paths")
+        self.name = name
+        self.base_url = base_url.rstrip("/")
+        self.stt_model = stt_model
+        self.tts_model = tts_model
+        self.api_key = api_key
+        self.transcription_path = transcription_path
+        self.speech_path = speech_path
+        self.timeout_seconds = timeout_seconds
+        self.response_format = response_format
+
+    def _post(self, path: str, body: bytes, content_type: str) -> bytes:
+        headers = {"Content-Type": content_type, "Accept": "application/json, audio/*"}
+        if self.api_key:
+            headers["Authorization"] = "Bearer " + self.api_key
+        request = urllib.request.Request(
+            self.base_url + path, data=body, headers=headers, method="POST"
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+                return response.read()
+        except urllib.error.HTTPError as exc:
+            raise VoiceError("voice provider returned HTTP %s" % exc.code) from None
+        except (urllib.error.URLError, OSError):
+            raise VoiceError("voice provider connection failed") from None
+
+    async def transcribe(self, audio: bytes, mime_type: str, language: str) -> str:
+        boundary = "hfvoice" + uuid.uuid4().hex
+        chunks = []
+
+        def field(name: str, value: str) -> None:
+            chunks.extend([
+                ("--" + boundary + "\\r\\n").encode("ascii"),
+                ('Content-Disposition: form-data; name="%s"\\r\\n\\r\\n' % name).encode("utf-8"),
+                value.encode("utf-8"), b"\\r\\n",
+            ])
+
+        field("model", self.stt_model)
+        field("language", language)
+        chunks.extend([
+            ("--" + boundary + "\\r\\n").encode("ascii"),
+            ('Content-Disposition: form-data; name="file"; filename="voice-input"\\r\\n').encode("ascii"),
+            ("Content-Type: %s\\r\\n\\r\\n" % mime_type).encode("ascii"),
+            audio, b"\\r\\n",
+            ("--" + boundary + "--\\r\\n").encode("ascii"),
+        ])
+        raw = await asyncio.to_thread(
+            self._post, self.transcription_path, b"".join(chunks),
+            "multipart/form-data; boundary=" + boundary,
+        )
+        try:
+            result = json.loads(raw.decode("utf-8"))
+            transcript = result.get("text")
+        except (UnicodeDecodeError, ValueError, AttributeError):
+            raise VoiceError("voice provider returned invalid transcription data") from None
+        if not isinstance(transcript, str):
+            raise VoiceError("voice provider response omitted transcription text")
+        return transcript
+
+    async def synthesize(self, text: str, language: str, voice: str) -> bytes:
+        payload = json.dumps({
+            "model": self.tts_model, "input": text, "voice": voice,
+            "language": language, "response_format": self.response_format,
+        }).encode("utf-8")
+        return await asyncio.to_thread(
+            self._post, self.speech_path, payload, "application/json"
+        )
 
 
 class VoiceService:
