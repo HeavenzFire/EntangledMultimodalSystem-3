@@ -74,7 +74,7 @@ def test_nonportable_values_are_rejected(bad):
 
 
 def test_top_level_state_must_be_object():
-    with pytest.raises(PortabilityError, match="JSON object"):
+    with pytest.raises(PortabilityError, match="mapping"):
         export_state(["not", "an", "object"], exported_at=FIXED_TIME)
 
 
