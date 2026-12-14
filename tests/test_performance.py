@@ -1,4 +1,5 @@
 """Correctness and adversarial tests for UF-19 performance instrumentation."""
+import tracemalloc
 import unittest
 
 from src.entangled_multimodal_system.performance import (
@@ -50,6 +51,28 @@ class PerformanceBenchmarkTests(unittest.TestCase):
     def test_rejects_invalid_event_metrics(self):
         with self.assertRaises(TypeError):
             build_performance_event(["not", "a", "mapping"])
+
+    def test_rejects_unapproved_fields_that_could_carry_user_data(self):
+        with self.assertRaises(ValueError):
+            build_performance_event({"iterations": 1, "user_email": "person@example.test"})
+        with self.assertRaises(ValueError):
+            build_performance_event({"runtime": {"platform": "ok", "raw_request": "private"}})
+
+    def test_rejects_invalid_source_identifier(self):
+        with self.assertRaises(ValueError):
+            build_performance_event({"iterations": 1}, source="user supplied private text")
+
+    def test_preserves_an_existing_tracemalloc_session(self):
+        tracemalloc.start()
+        try:
+            benchmark_callable(lambda: [1, 2, 3], warmups=0, iterations=2)
+            self.assertTrue(tracemalloc.is_tracing())
+        finally:
+            tracemalloc.stop()
+
+    def test_rejects_non_finite_metric_values(self):
+        with self.assertRaises(ValueError):
+            build_performance_event({"throughput_ops_per_second": float("inf")})
 
 
 if __name__ == "__main__":
