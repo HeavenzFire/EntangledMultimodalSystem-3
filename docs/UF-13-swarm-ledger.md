@@ -38,7 +38,9 @@ NaN/Infinity. Payloads are limited to 1 MiB. Each source has an independent hash
   with different content is rejected.
 - Replication rejects gaps, sequence collisions, and broken previous hashes.
 - Replay verifies the complete source chain before returning events.
-- Tampering is detected; hashes do not authenticate the event's sender.
+- Existing source history is verified before appends and replication writes; corrupted history fails closed.
+- Hashes detect changes against a trusted checkpoint, but an attacker with direct database write access can rewrite an entire chain. Periodically export and independently sign or publish chain-head checkpoints for stronger tamper evidence.
+- Hashes do not authenticate the event's sender.
 - A hash chain is not a consensus protocol. Conflicting source histories require
   explicit operator resolution; this implementation fails closed.
 - No network listener, cloud dependency, telemetry, or automatic data export is
