@@ -1,5 +1,7 @@
 """Adversarial and regression tests for the UF-10 event verifier."""
 import copy
+import json
+from pathlib import Path
 import unittest
 from uuid import uuid4
 
@@ -42,6 +44,28 @@ class VerifierTests(unittest.TestCase):
         self.assertTrue(result.accepted, result.errors)
         self.assertEqual(result.event_count, 2)
         self.assertEqual(result.head_hash, second["event_hash"])
+
+    def test_matches_canonical_event_schema_top_level_contract(self):
+        schema = json.loads(Path("contracts/event-envelope-v1.schema.json").read_text())
+        from unified_field.verifier import (
+            SCHEMA_ID, _TOP_LEVEL_OPTIONAL, _TOP_LEVEL_REQUIRED,
+        )
+        self.assertEqual(schema["properties"]["schema"]["const"], SCHEMA_ID)
+        self.assertEqual(set(schema["required"]), _TOP_LEVEL_REQUIRED)
+        self.assertEqual(set(schema["properties"]), _TOP_LEVEL_REQUIRED | _TOP_LEVEL_OPTIONAL)
+
+    def test_rejects_non_string_object_keys(self):
+        event = make_event()
+        event[7] = "not-json-object-key"
+        self.assertFalse(verify_event(event).accepted)
+
+    def test_rejects_unhashable_classification_without_crashing(self):
+        event = make_event()
+        event["classification"] = ["internal"]
+        event["event_hash"] = calculate_event_hash(event)
+        result = verify_event(event)
+        self.assertFalse(result.accepted)
+        self.assertTrue(any("classification" in error for error in result.errors))
 
     def test_rejects_unknown_fields(self):
         event = make_event()
