@@ -594,7 +594,7 @@
       "id": "pypi:cryptography",
       "name": "cryptography",
       "ecosystem": "pypi",
-      "version_specifier": ">=49.0.0",
+      "version_specifier": ">=48.0.0",
       "source_files": [
         "requirements.txt"
       ],
@@ -1085,7 +1085,7 @@
       "id": "pypi:openfermion",
       "name": "openfermion",
       "ecosystem": "pypi",
-      "version_specifier": ">=1.8.0",
+      "version_specifier": ">=1.8.1",
       "source_files": [
         "requirements.txt"
       ],
