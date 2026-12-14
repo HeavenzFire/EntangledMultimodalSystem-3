@@ -14,7 +14,7 @@ Base: `feat/sophia-voice-presence` (`2444de89f617248b122abd4a266ed5f912d7b04d`)
 
 ## Evidence
 
-- GitHub compare confirms this branch is 6 commits ahead of `feat/sophia-voice-presence`, 0 behind, with changes limited to `src/voice/README.md`, `src/voice/__tests__/voice.test.js`, `src/voice/local-adapters.js`, and `src/voice/voice-controller.js`.
+- GitHub compare confirms this branch is 7 commits ahead of `feat/sophia-voice-presence`, 0 behind, with changes limited to `src/voice/README.md`, `src/voice/__tests__/voice.test.js`, `src/voice/local-adapters.js`, and `src/voice/voice-controller.js`.
 - Focused Jest command documented by the module: `npx jest src/voice/__tests__ --runInBand`.
 - Regression tests are authored, but execution is **NOT VERIFIED** in this handoff. The connected Windows device did not return terminal execution results, and no GitHub Actions run was associated with the branch commits.
 - Real browser microphone permission, hardware capture, acoustic quality, local STT/TTS engines, avatar/room wiring, and outbound-network denial are **NOT VERIFIED**.
