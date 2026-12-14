@@ -24,7 +24,7 @@ class VoiceController {
     this.machine = new VoiceStateMachine();
     this.stream = null; this.pendingCapture = null; this.context = null; this.source = null; this.analyser = null;
     this.samples = null; this.raf = null; this.pushToTalk = false; this.vadEnabled = true;
-    this.deviceId = null; this.generation = 0;
+    this.deviceId = null; this.generation = 0; this.playbackGeneration = 0;
   }
   get state() { return this.machine.state; }
   async start({ deviceId } = {}) {
@@ -83,12 +83,20 @@ class VoiceController {
   }
   async speak(text, options = {}) {
     if (!this.speechOutput || typeof text !== "string" || !text.trim()) throw new Error("A local speech output adapter and non-empty text are required");
+    if (this.state === STATES.SPEAKING) {
+      await this.speechOutput.stop?.();
+      if (this.state === STATES.SPEAKING) this.machine.transition(STATES.READY);
+    }
     if (!this.machine.is(STATES.READY, STATES.LISTENING)) throw new Error(`Cannot speak from ${this.state}`);
-    Promise.resolve(this.speechInput?.stop?.()).catch(this.onError);
-    this.onSpeechEnd({ reason: "playback" });
+    const playbackGeneration = ++this.playbackGeneration;
+    await this.speechInput?.stop?.();
+    if (this.state === STATES.LISTENING) this.onSpeechEnd({ reason: "playback" });
     this.machine.transition(STATES.SPEAKING);
-    try { return await this.speechOutput.start(text, { ...options, onViseme: frame => this.visemes.onViseme(frame) }); }
-    finally { if (this.state === STATES.SPEAKING) this.machine.transition(STATES.READY); }
+    try {
+      return await this.speechOutput.start(text, { ...options, onViseme: frame => this.visemes.onViseme(frame) });
+    } finally {
+      if (playbackGeneration === this.playbackGeneration && this.state === STATES.SPEAKING) this.machine.transition(STATES.READY);
+    }
   }
   async stop() {
     if (this.state === STATES.IDLE) return { stopped: true, tracksStopped: true };
@@ -98,8 +106,8 @@ class VoiceController {
     // Await its settlement so a late-granted stream is stopped before stop() reports success.
     if (this.pendingCapture) { try { await this.pendingCapture; } catch (_) {} this.pendingCapture = null; }
     this.pushToTalk = false;
-    Promise.resolve(this.speechInput?.stop?.()).catch(this.onError);
-    Promise.resolve(this.speechOutput?.stop?.()).catch(this.onError);
+    ++this.playbackGeneration;
+    await Promise.allSettled([this.speechInput?.stop?.(), this.speechOutput?.stop?.()]);
     const tracks = this.stream?.getTracks?.() || [];
     await this._releaseResources();
     this.vad.reset(); this.visemes.reset();
