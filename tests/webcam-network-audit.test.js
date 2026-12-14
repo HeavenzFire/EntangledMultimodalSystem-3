@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const sourceFiles = [
   new URL("../src/webcam/webcam-pipeline.js", import.meta.url),
   new URL("../src/webcam/device-catalog.js", import.meta.url),
+  new URL("../src/webcam/webcam-event-ledger.js", import.meta.url),
 ];
 
 test("webcam modules contain no recording or network-egress primitives", async () => {
@@ -24,6 +25,7 @@ test("webcam modules contain no recording or network-egress primitives", async (
   assert.match(source, /getUserMedia/);
   assert.match(source, /enumerateDevices/);
   assert.match(source, /new this\.THREE\.VideoTexture/);
+  assert.match(source, /heavenzfire\.event\.v1/);
 });
 
 test("capture requests explicitly disable audio", async () => {
