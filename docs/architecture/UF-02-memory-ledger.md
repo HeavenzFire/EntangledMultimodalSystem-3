@@ -1,62 +1,49 @@
 # UF-02 — Memory Ledger
 
-**Status:** implementation proposal on branch feat/uf-02-memory-ledger.  
-**Repository:** HeavenzFire/EntangledMultimodalSystem-3.
+**Repository:** `HeavenzFire/EntangledMultimodalSystem-3`  
+**Branch:** `feat/uf-02-memory-ledger`  
+**Contract:** `heavenzfire.event.v1`
 
-## Guarantees and non-guarantees
+## Role in the Unified Field
 
-The implementation provides a local SQLite append-only table, transaction-serialized appends, SHA-256 hash chaining, and a verifier that detects altered payloads, broken links, and sequence gaps. SQLite triggers reject ordinary UPDATE and DELETE statements.
+The ledger is the durable memory-record store for the hybrid system. It persists locally in SQLite and can construct versioned event envelopes for a separately configured online event transport. Local append, retrieval, verification, correction, and export continue to work offline. This branch does not claim that a remote bus, peer replication, or online delivery has been connected.
 
-It is not a distributed ledger, encrypted store, authenticated identity system, access-control layer, signed audit log, backup system, or event-bus connection. A privileged actor able to rewrite the database and recompute the chain can defeat an unsigned hash chain. Deploy on an encrypted volume, restrict filesystem/database access, keep protected backups, and use signed checkpoints or an independently held HMAC/signing key if hostile-admin tampering is in scope.
+## Guarantees
 
-## Data minimization and safety
+- SQLite append transactions are serialized with `BEGIN IMMEDIATE`.
+- Canonical JSON and SHA-256 create a sequential integrity chain.
+- Database triggers reject ordinary UPDATE and DELETE operations.
+- Verification checks SQLite page integrity, sequence continuity, previous-hash links, and recomputed entry hashes.
+- Retrieval by ID and pseudonymous subject reference.
+- Corrections append a new record that points to the superseded record; history is not overwritten.
+- Canonical JSON export includes a verification summary and all records.
+- A file-backed database survives process restart; in-memory databases are rejected.
 
-- Store references and the minimum facts needed; avoid raw conversations, credentials, tokens, government identifiers, and unnecessary sensitive data.
-- subject_ref should be a pseudonymous application-owned reference, not a person's name or contact details.
-- Define consent, purpose, retention, deletion/cryptographic-erasure, export, and access policy before production use.
-- Append-only is an integrity property, not a reason to retain information forever. A production deployment needs a documented retention mechanism and corresponding audit evidence.
-- Never use memory alone to authorize safety-critical actions. Re-check current evidence and require human review for consequential decisions.
+## Event integration
 
-## heavenzfire.event.v1 envelope
+`to_event()` creates a `heavenzfire.event.v1` `memory.recorded` envelope. It does not publish, replicate, or guarantee delivery. Online integration must use an authenticated transport with TLS, producer identity, replay/deduplication, bounded retries, and explicit delivery receipts. Consumers must validate the shared JSON Schema and independently verify the chain. Do not silently merge divergent histories.
 
-A memory append can be represented as this transport-neutral event. to_event() constructs the envelope but does not publish it or claim other instances received it.
+## Privacy and security boundary
 
-```json
-{
-  "schema": "heavenzfire.event.v1",
-  "event_id": "UUID",
-  "event_type": "memory.recorded",
-  "occurred_at": "RFC3339 UTC timestamp",
-  "producer": "service identifier",
-  "subject_ref": "pseudonymous subject reference",
-  "data": {
-    "entry_id": "UUID",
-    "sequence": 1,
-    "memory_type": "preference | decision | observation | ...",
-    "payload": {},
-    "previous_hash": "64 lowercase hex characters",
-    "entry_hash": "64 lowercase hex characters"
-  }
-}
-```
+This is an integrity primitive, not encryption, authorization, identity, signed audit, secure deletion, or distributed consensus. Deploy on encrypted storage, restrict file and backup permissions, use pseudonymous subject references, minimize payloads, and define consent, retention, export, and deletion/cryptographic-erasure policies. Do not store credentials, access tokens, government identifiers, or unnecessary sensitive data. Hash chaining does not protect against a privileged attacker who can rewrite the database and recompute the chain; use independently held signed checkpoints for that threat model.
 
-Consumers must validate the schema/version, deduplicate by event_id and entry_id, validate hash formats, and independently verify chain continuity before trusting imported records. Delivery semantics, authentication, replay protection, ordering across producers, and conflict resolution belong to a separately specified transport.
+Append-only is not a mandate to retain personal data forever. A production deployment must implement its approved retention and erasure policy without claiming that SQLite triggers alone satisfy it.
 
-## Local validation
+## Validation
 
-From repository root:
+Run:
 
 ```bash
 python -m pytest tests/test_memory_ledger.py -q
 ```
 
-Tests cover append/verify, hash linkage, invalid inputs, ordinary mutation rejection, tamper detection after bypassing SQLite triggers, and event-envelope construction. They do not prove encryption, authorization, multi-process deployment hardening, crash recovery across every filesystem, or distributed replication.
+Coverage includes append/verify, invalid input rejection, UPDATE/DELETE guards, tamper detection, versioned event construction, retrieval, append-only correction, deterministic export, and restart persistence. CI is the execution authority; a branch commit or test file is not evidence of a passing run.
 
-## Mini-worker review record
+## Role-based review passes
 
-- Builder: implement local SQLite append-only ledger and event envelope.
-- Tester: add unit tests for chain, validation, mutation guards, tamper detection, and event serialization.
-- Adversary: identify unsigned-chain recomputation, privileged database rewrite, payload privacy, retention/deletion, and unauthenticated event delivery as residual risks; these are explicitly documented, not claimed solved.
-- Documenter: document contract, guarantees, limitations, deployment controls, and test command.
+- **Builder:** SQLite append-only store, hash chain, query, correction, export, and event-envelope interface.
+- **Tester:** adversarial tamper, invalid input, append-only, restart, and contract tests.
+- **Adversary:** identified privileged database rewrite, lack of encryption/authorization/signatures, and missing remote transport/delivery semantics as residual risks.
+- **Documenter:** recorded guarantees, non-guarantees, privacy requirements, and validation instructions.
 
-These are role-based review passes within this task, not independent agents or external attestations.
+These are role-based review passes, not independent agents or external attestations.
