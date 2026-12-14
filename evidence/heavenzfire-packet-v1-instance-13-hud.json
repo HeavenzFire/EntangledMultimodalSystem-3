@@ -10,14 +10,14 @@
   "local_verification": {
     "runtime": "Node.js v22.16.0",
     "command": "node --test tests/hud-controller.node.test.mjs tests/hud-event-projection.test.mjs tests/diegetic-hud.test.mjs",
-    "passed": 13,
+    "passed": 14,
     "failed": 0,
     "syntax_checks": "passed",
     "renderer_harness": "fake Three.js and canvas; not a real browser/GPU/XR test"
   },
   "role_verdicts": {
     "builder": "IMPLEMENTED",
-    "tester": "PASS: 13/13 local tests; CI and browser acceptance pending",
+    "tester": "PASS: 14/14 local tests; CI and browser acceptance pending",
     "adversary": "CONDITIONAL PASS: host producer authentication and event contract registration remain external",
     "documenter": "PASS",
     "cross_verifier": "LIMITED STATIC REVIEW of sibling PR #302 and PR #303; no sibling code execution claimed"
