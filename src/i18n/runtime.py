@@ -223,7 +223,10 @@ class I18n:
     ) -> str:
         self._require_babel()
         return format_percent(
-            value, format=pattern, locale=self.locale, decimal_quantization=False,
+            value,
+            format=pattern,
+            locale=self.locale,
+            decimal_quantization=False,
             numbering_system="default",
         )
 
