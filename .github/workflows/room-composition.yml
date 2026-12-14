@@ -1,0 +1,27 @@
+name: Room composition root
+on:
+  push:
+    branches: [feat/instance1-composition-root-20261214]
+    paths:
+      - "src/room/**"
+      - "tests/room-*.test.cjs"
+      - ".github/workflows/room-composition.yml"
+  pull_request:
+    paths:
+      - "src/room/**"
+      - "tests/room-*.test.cjs"
+      - ".github/workflows/room-composition.yml"
+jobs:
+  room-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install isolated Three.js runtime dependency
+        run: npm install --prefix "$RUNNER_TEMP/room-deps" --no-save --ignore-scripts --no-audit --no-fund three@0.181.2
+      - name: Syntax-check composition root
+        run: node --check src/room/composition-root.js
+      - name: Run room engine and composition tests
+        run: NODE_PATH="$RUNNER_TEMP/room-deps/node_modules" node --test tests/room-engine.test.cjs tests/room-composition.test.cjs
