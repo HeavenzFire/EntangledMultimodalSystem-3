@@ -89,7 +89,10 @@ def verify_shards(
     outcomes = {}
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
         futures = {
-            pool.submit(_run_verifier, verifier, payload): (shard_index, verifier_index)
+            pool.submit(_run_verifier, verifier, payload): (
+                shard_index,
+                verifier_index,
+            )
             for shard_index, payload in enumerate(payloads)
             for verifier_index, verifier in enumerate(verifiers)
         }
@@ -117,7 +120,9 @@ def verify_shards(
             )
         )
 
-    all_verdicts = [verdict for result in results for verdict in result.verdicts]
+    all_verdicts = [
+        verdict for result in results for verdict in result.verdicts
+    ]
     return VerificationReport(
         shards=tuple(results),
         consensus=_consensus(all_verdicts),
@@ -127,7 +132,9 @@ def verify_shards(
     )
 
 
-def _run_verifier(verifier: Verifier, payload: bytes):
+def _run_verifier(
+    verifier: Verifier, payload: bytes
+) -> Tuple[Verdict, Union[str, None]]:
     try:
         return _normalize(verifier(payload)), None
     except Exception as exc:  # fail closed: an unavailable verifier is ABSTAIN
