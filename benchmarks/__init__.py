@@ -1,1 +1,1 @@
-"""Reproducible, non-production benchmark helpers for HeavenzFire."""
+"""OPT#27 benchmark package. Attribution: Zachary Dakota Hulse."""
