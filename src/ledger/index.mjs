@@ -54,10 +54,11 @@ export class FileStore {
   async readAll() { try { return await readFile(this.path, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return ''; throw e; } }
 }
 export class HashChainedLedger {
-  constructor(store = new MemoryStore()) { this.store = store; this.events = []; this.eventIds = new Set(); this.logicalTime = 0; this.head = GENESIS_HASH; }
+  constructor(store = new MemoryStore()) { this.store = store; this.events = []; this.eventIds = new Set(); this.logicalTime = 0; this.head = GENESIS_HASH; this.loaded = false; }
   async load() {
+    if (this.loaded) return this;
     const raw = await this.store.readAll();
-    if (!raw) return this;
+    if (!raw) { this.loaded = true; return this; }
     if (!raw.endsWith('\n')) throw new LedgerError('TORN_TAIL', 'Incomplete final record; preserve it for forensic recovery.');
     // Stage and verify the complete candidate before mutating live in-memory state.
     const loadedEvents = [];
@@ -70,6 +71,7 @@ export class HashChainedLedger {
     this.eventIds = new Set(loadedEvents.map(event => event.eventId));
     this.head = verified.headHash;
     this.logicalTime = verified.logicalTime;
+    this.loaded = true;
     return this;
   }
   #validateIntegrity(event) {
@@ -83,6 +85,7 @@ export class HashChainedLedger {
     if (this.eventIds.has(event.eventId)) throw new LedgerError('DUPLICATE_EVENT', 'Duplicate event ID.');
   }
   async append({ type, attemptId, actor, payload = {}, observedTime = 0, eventId = randomUUID() }) {
+    await this.load(); // Restore and validate an existing durable history before extending it.
     required(type, 'type'); required(attemptId, 'attemptId'); required(actor, 'actor');
     if (!EVENT_TYPES.includes(type)) throw new LedgerError('UNKNOWN_EVENT', 'Unsupported event type: ' + type);
     if (this.eventIds.has(eventId)) throw new LedgerError('DUPLICATE_EVENT', 'Event ID already exists: ' + eventId);
