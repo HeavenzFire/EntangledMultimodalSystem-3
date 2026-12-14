@@ -1,0 +1,26 @@
+name: Instance 16 Adversarial Verifier
+
+on:
+  pull_request:
+    paths:
+      - "src/core/multimodel_roster.py"
+      - "tests/test_uf29_adversarial.py"
+      - ".github/workflows/instance-16-adversarial.yml"
+  push:
+    branches:
+      - "feat/instance-16-adversarial-verifier-20261214"
+
+permissions:
+  contents: read
+
+jobs:
+  independent-probes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run adversarial detection probes
+        run: python -m unittest discover -s tests -p 'test_uf29_adversarial.py' -v

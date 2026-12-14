@@ -1,0 +1,57 @@
+{
+  "protocol": "heavenzfire.packet.v1",
+  "packetId": "HF-PACKET-INSTANCE-16-ADVERSARIAL-20261214-001",
+  "sessionId": "HF-SOPHIA-ROOM-20261213-V1",
+  "component": {
+    "name": "adversarial-verifier",
+    "version": "1.0.0",
+    "instance": 16,
+    "status": "draft-independent-review"
+  },
+  "source": {
+    "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+    "branch": "feat/instance-16-adversarial-verifier-20261214",
+    "baseBranch": "feat/uf-29-multi-model-roster",
+    "reviewedPullRequest": 320
+  },
+  "crossVerification": {
+    "siblingPullRequests": [
+      303,
+      317,
+      320
+    ],
+    "verifiedClaims": [
+      "PR #320 describes its roster ledger as in-memory and not durable",
+      "PR #303 specifies a distinct JSONL event envelope",
+      "PR #320 invoke path selects before adapter invocation; quarantine can interleave"
+    ],
+    "sharedLedgerAppend": "not-performed; no authoritative shared transport was established"
+  },
+  "findings": [
+    {
+      "id": "HF-I16-001",
+      "severity": "HIGH",
+      "status": "REPRODUCER_AUTHORED",
+      "title": "Quarantine-to-invoke TOCTOU race",
+      "impact": "An adapter can still be invoked after its seat is quarantined between selection and adapter lookup.",
+      "remediation": "Atomic authorization or revocable generation-bound invocation lease; regression must assert adapter is not called."
+    },
+    {
+      "id": "HF-I16-002",
+      "severity": "HIGH",
+      "status": "CONTRACT_MISMATCH_IDENTIFIED",
+      "title": "heavenzfire.event.v1 envelope incompatibility",
+      "impact": "UF-29 EventRecord shape does not match PR #303 ledger-required envelope fields.",
+      "remediation": "Canonical schema, explicit translation, and cross-component golden contract tests."
+    }
+  ],
+  "roleVerdicts": {
+    "builder": "IMPLEMENTATION_AUTHORED — independent probes, report, workflow, and packet.",
+    "tester": "PENDING_EXECUTION — dedicated Python 3.11 workflow added; no runtime result claimed yet.",
+    "adversary": "FAIL — two high-priority findings documented; first has a deterministic regression detector.",
+    "documenter": "PASS — findings, remediation, scope, and limitations recorded."
+  },
+  "mergeAuthority": "Zach only",
+  "mergeAuthorized": false,
+  "deploymentAuthorized": false
+}
