@@ -12,7 +12,7 @@
     "branch": "feat/state-replay-hardening-instance-3-20261214"
   },
   "type": "STATE_REPLAY_HARDENING_UPDATED",
-  "aggregateRevision": "385caccf071ac3815af404fe43ae9a615ab55306",
+  "aggregateRevision": "3abebef8a753d6bea6697173545ce405fc15b43a",
   "correlationId": "HF-SOPHIA-ROOM-20261213-V1",
   "causationId": "PR-254",
   "classification": "repository-evidence",
@@ -29,7 +29,7 @@
       "canonical hashing rejects undefined, non-finite, cyclic, sparse-array, and non-plain-object values",
       "fresh ledger instances restore and verify durable history before appending"
     ],
-    "verificationStatus": "remote workflow not yet observed; local execution not claimed",
+    "verificationStatus": "workflow run #7 remains queued on an earlier PR head; latest branch head has no observed run; local execution not claimed",
     "sharedLedgerAppendStatus": "not-appended; no authoritative shared cross-instance ledger path was located in the repository"
   },
   "evidenceRefs": [
