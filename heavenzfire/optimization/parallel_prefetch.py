@@ -49,7 +49,7 @@ async def parallel_prefetch(
 
     If validators are supplied, every result must receive unanimous ALLOW (+1).
     DENY (-1), ABSTAIN (0), malformed votes, and validator exceptions fail closed.
-    Exceptions raised by fetcher propagate; asyncio.gather preserves input order.
+    Fetcher failures cancel and await sibling tasks before propagating.
     """
     if max_concurrency < 1:
         raise ValueError("max_concurrency must be at least 1")
@@ -64,7 +64,15 @@ async def parallel_prefetch(
         async with semaphore:
             return await fetcher(item)
 
-    results = await asyncio.gather(*(bounded_fetch(item) for item in materialized))
+    tasks = [asyncio.create_task(bounded_fetch(item)) for item in materialized]
+    try:
+        results = await asyncio.gather(*tasks)
+    except BaseException:
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
 
     for index, result in enumerate(results):
         if validators:
