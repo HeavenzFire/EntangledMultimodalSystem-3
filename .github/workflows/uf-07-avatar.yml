@@ -1,0 +1,21 @@
+name: UF-07 Avatar Rig Verification
+
+on:
+  push:
+    branches: [uf-07/avatar-rig-hardening-20261214]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  avatar-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run avatar controller and adversarial regression tests
+        run: node --test tests/avatar-controller.test.mjs tests/avatar-hardening.test.mjs
