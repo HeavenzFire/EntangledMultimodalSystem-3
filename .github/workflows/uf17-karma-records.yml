@@ -1,0 +1,24 @@
+name: UF-17 Karma Records
+on:
+  push:
+    branches: ["uf-17-karma-records"]
+    paths:
+      - "uf17_karma_records/**"
+      - ".github/workflows/uf17-karma-records.yml"
+  pull_request:
+    paths:
+      - "uf17_karma_records/**"
+      - ".github/workflows/uf17-karma-records.yml"
+permissions:
+  contents: read
+jobs:
+  karma-records:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run Karma Records tests
+        working-directory: uf17_karma_records
+        run: python -m unittest -v
