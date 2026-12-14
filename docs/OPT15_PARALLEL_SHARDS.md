@@ -28,7 +28,7 @@ or mutated concurrently.
 Run the focused tests:
 
 ```bash
-python -m unittest tests.test_opt15_parallel_shards
+python -m unittest discover -s tests -p 'test_opt15_parallel_shards.py'
 ```
 
 Run the benchmark:
