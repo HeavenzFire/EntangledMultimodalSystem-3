@@ -13,11 +13,18 @@ import time
 from heavenzfire.optimization.parallel_shards import verify_shards
 
 
-def _digest_matches(payload: bytes) -> bool:
-    # Payload format: 32-byte SHA-256 prefix followed by the body.
+def _digest_matches_primary(payload: bytes) -> bool:
+    # Independent implementation A: hashlib.sha256.
     if len(payload) < 32:
         return False
     return payload[:32] == hashlib.sha256(payload[32:]).digest()
+
+
+def _digest_matches_secondary(payload: bytes) -> bool:
+    # Independent implementation B: hashlib.new.
+    if len(payload) < 32:
+        return False
+    return payload[:32] == hashlib.new("sha256", payload[32:]).digest()
 
 
 def run(shard_count: int, shard_bytes: int, workers: int) -> None:
@@ -25,7 +32,7 @@ def run(shard_count: int, shard_bytes: int, workers: int) -> None:
     for index in range(shard_count):
         body = ("shard-%08d-" % index).encode("ascii") + b"x" * shard_bytes
         payloads.append(hashlib.sha256(body).digest() + body)
-    verifiers = [_digest_matches, _digest_matches]
+    verifiers = [_digest_matches_primary, _digest_matches_secondary]
 
     started = time.perf_counter()
     baseline = verify_shards(payloads, verifiers, max_workers=1)
