@@ -251,13 +251,19 @@ def make_checkpoint(state: Mapping[str, Any], sequence: int = 0,
     _canonical(state)
     if sequence == 0 and last_event_hash not in (None, GENESIS_HASH):
         raise StateReplayError("sequence-zero checkpoint must use the genesis hash")
+    if not isinstance(stream_id, str) or not stream_id:
+        raise StateReplayError("checkpoint stream_id must be non-empty")
+    clocks = dict(logical_clocks or {})
+    for node, counter in clocks.items():
+        if not isinstance(node, str) or not node or isinstance(counter, bool) or not isinstance(counter, int) or counter < 1:
+            raise StateReplayError("checkpoint logical_clocks entries must be positive integer counters")
     core = {
         "checkpoint_version": CHECKPOINT_VERSION,
         "sequence": sequence,
         "state": copy.deepcopy(dict(state)),
         "last_event_hash": last_event_hash or GENESIS_HASH,
         "stream_id": stream_id,
-        "logical_clocks": dict(logical_clocks or {}),
+        "logical_clocks": clocks,
     }
     return {**core, "checksum": _digest(core)}
 
