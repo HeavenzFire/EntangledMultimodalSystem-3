@@ -1,0 +1,68 @@
+{
+  "packet_version": "heavenzfire.packet.v1",
+  "packet_id": "HF-SOPHIA-ROOM-20261213-V1-LEGION-17-DOCUMENTATION",
+  "instance": 17,
+  "component": "documentation",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "docs/legion-17-documentation-20261214",
+  "base_branch": "feat/instance9-event-contract-bus-20261214",
+  "base_commit": "63c0213864b67675e29fdb6184a017582710f610",
+  "code_commit_before_packet": "d7c027063cddd900b1287352e39eb87a43015efe",
+  "pull_request": null,
+  "draft": true,
+  "merge_authority": "Zach only; do not merge",
+  "files": [
+    "docs/legion/INSTANCE-17-DOCUMENTATION.md",
+    "handoffs/legion-17/documentation.packet.v1.json"
+  ],
+  "event_contract": {
+    "name": "heavenzfire.event.v1",
+    "canonical_reference": "src/events/contracts.mjs on feat/instance9-event-contract-bus-20261214",
+    "storage": "EventBus requires an injected store; durable persistence is a host adapter responsibility",
+    "compatibility": "Package-local ledger records require explicit adapters and contract tests before canonical-envelope use",
+    "privacy": "Metadata-only; no credentials, raw media, transcript text, or unnecessary personal data"
+  },
+  "cross_verification": [
+    {
+      "sibling": "Instance 9",
+      "reference": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/302",
+      "head": "63c0213864b67675e29fdb6184a017582710f610",
+      "verdict": "Reviewed event envelope, registry, EventBus semantics, tests and limitations; no CI run returned for inspected head."
+    },
+    {
+      "sibling": "Instance 12",
+      "reference": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/315",
+      "head": "f163f2a44ad65deacdb36dd98e08ff51f937ad83",
+      "verdict": "Reviewed voice README and packet; ledger is in-memory and host persistence/sync remains unimplemented."
+    },
+    {
+      "sibling": "UF-09",
+      "reference": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/316",
+      "head": "0cdc64b686c481ec97c1d3735611137a3ddc6aa4",
+      "verdict": "Reviewed consensus evidence and docs; local 22-test result is reported, GitHub Actions run 49243556811 was queued."
+    }
+  ],
+  "role_verdicts": {
+    "builder": "PASS — documentation and packet authored; no runtime code changed.",
+    "tester": "PASS — handoff JSON and provenance fields structurally validated; application test suite not run for docs-only change.",
+    "adversary": "PASS WITH FINDINGS — documented persistence, wire-compatibility, identity, distributed-consensus, and CI limitations.",
+    "documenter": "PASS — source hierarchy, evidence rules, integration gates, and next-instance handoff recorded."
+  },
+  "validation": {
+    "packet_json": "validated before commit",
+    "markdown": "reviewed for headings, code fences, references, and claim qualification",
+    "application_tests": "not run; documentation-only change",
+    "ci": "not yet available for this branch at packet creation"
+  },
+  "limitations": [
+    "No shared writable evidence-ledger endpoint was established.",
+    "No production durable store, restart hydration, or cross-device replication was verified.",
+    "Voice package-local ledger wire compatibility with the canonical EventBus envelope remains unproven.",
+    "Cryptographic producer/voter/coordinator identity and independently anchored checkpoints remain integration requirements.",
+    "Sibling PR #302 had no workflow run returned for its inspected head.",
+    "Sibling PR #316 workflow run 49243556811 was queued, not passed.",
+    "Review roles were performed as separate passes by this instance, not independently authenticated autonomous agents.",
+    "No merge or production deployment was performed."
+  ],
+  "handoff": "Next instance: re-fetch cited heads and CI; implement/test explicit adapters from local ledger formats to the canonical event envelope; define a durable host-owned store and restart hydration; retain Zach-only merge authority."
+}
