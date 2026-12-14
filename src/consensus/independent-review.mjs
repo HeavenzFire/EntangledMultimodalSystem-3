@@ -147,7 +147,7 @@ export function evaluateIndependentConsensus(proposal, reviews, options = {}) {
     REQUIRED_GATES.every(g => r.gates[g] === true) && r.claim_results.every(c => c.verdict === VERDICTS.ACCEPT));
   const independent = key => new Set(accepted.map(r => r[key])).size >= required;
   let decision = 0, code = 'INSUFFICIENT_INDEPENDENT_EVIDENCE';
-  if (reproduced.length || failedGates.length) { decision = -1; code = reproduced.length ? 'REPRODUCED_COUNTEREXAMPLE' : 'MANDATORY_GATE_FAILED'; }
+  if (reproduced.length || failedGates.length || valid.some(r => r.verdict === VERDICTS.REJECT)) { decision = -1; code = reproduced.length ? 'REPRODUCED_COUNTEREXAMPLE' : failedGates.length ? 'MANDATORY_GATE_FAILED' : 'REVIEWER_REJECTED'; }
   else if (disagreements.length) code = 'UNRESOLVED_DISAGREEMENT';
   else if (accepted.length >= required && independent('reviewer_id') && independent('execution_id') && independent('isolation_id')) { decision = 1; code = 'ALL_GATES_PASSED'; }
   const body = {
