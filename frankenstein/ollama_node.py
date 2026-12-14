@@ -1,7 +1,7 @@
 """Hardened, dependency-free client for a local Ollama node.
 
-The client never starts Ollama, downloads models, or sends data to non-loopback
-hosts. Callers must choose an installed model explicitly.
+The client never starts Ollama, downloads models, follows redirects, or sends
+data to non-loopback hosts. Callers must choose an installed model explicitly.
 """
 from __future__ import annotations
 
@@ -33,12 +33,18 @@ class OllamaProtocolError(OllamaNodeError):
 
 
 def _is_loopback(host: str) -> bool:
-    if host.lower() == "localhost":
-        return True
+    # Require an IP literal. Even localhost can be overridden in a hosts file.
     try:
         return ipaddress.ip_address(host).is_loopback
     except ValueError:
         return False
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Prevent a local service from redirecting prompts to another host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 @dataclass(frozen=True)
@@ -50,10 +56,14 @@ class OllamaNodeConfig:
 
     def __post_init__(self) -> None:
         parsed = urllib.parse.urlparse(self.base_url)
-        if parsed.scheme != "http" or not parsed.hostname or not parsed.port:
-            raise ValueError("Ollama base_url must be http://<loopback-host>:<port>")
+        try:
+            port = parsed.port
+        except ValueError:
+            port = None
+        if parsed.scheme != "http" or not parsed.hostname or not port:
+            raise ValueError("Ollama base_url must be http://<loopback-IP>:<port>")
         if not _is_loopback(parsed.hostname):
-            raise ValueError("Ollama is local-only: base_url host must be loopback")
+            raise ValueError("Ollama is local-only: base_url host must be a loopback IP literal")
         if parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ValueError("Ollama base_url must not contain credentials, query, or fragment")
         if parsed.path not in ("", "/"):
@@ -100,8 +110,11 @@ class OllamaNode:
     def __init__(self, config: OllamaNodeConfig | None = None) -> None:
         self.config = config or OllamaNodeConfig()
         self._origin = self.config.base_url.rstrip("/")
+        self._http = urllib.request.build_opener(_NoRedirectHandler())
 
     def _request(self, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+        if path not in ("/api/version", "/api/tags", "/api/chat"):
+            raise ValueError("Unsupported Ollama API path")
         url = self._origin + path
         data = None if payload is None else json.dumps(payload).encode("utf-8")
         request = urllib.request.Request(
@@ -112,7 +125,7 @@ class OllamaNode:
         )
         timeout = self.config.timeout_seconds if payload is None else self.config.request_timeout_seconds
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
+            with self._http.open(request, timeout=timeout) as response:
                 raw = response.read(self.config.max_response_bytes + 1)
         except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as exc:
             reason = getattr(exc, "reason", None) or type(exc).__name__
