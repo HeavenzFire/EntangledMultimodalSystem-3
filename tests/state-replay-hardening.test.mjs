@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   FileStore, GENESIS_HASH, HashChainedLedger, LedgerError,
-  canonical, makeEvent, replayEvents, sha256
+  canonical, makeEvent, replayEvents, sha256, verifyLedger
 } from '../src/ledger/index.mjs';
 
 function event(fields) { return makeEvent(fields); }
@@ -91,4 +91,32 @@ test('canonical hashing rejects values that JSON would silently erase or rewrite
   assert.throws(() => canonical({ value: Number.POSITIVE_INFINITY }), { code: 'NON_CANONICAL_VALUE' });
   const cyclic = {}; cyclic.self = cyclic;
   assert.throws(() => canonical(cyclic), { code: 'NON_CANONICAL_VALUE' });
+});
+
+test('a fresh ledger instance restores durable history before appending', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'hf-replay-restart-'));
+  const path = join(dir, 'events.jsonl');
+  try {
+    const first = new HashChainedLedger(new FileStore(path));
+    await first.append({
+      type: 'PROPOSE', attemptId: 'a', actor: 'builder',
+      payload: { invariant: 'x', proposalDigest: 'digest-x' }
+    });
+    const restarted = new HashChainedLedger(new FileStore(path));
+    await restarted.append({
+      type: 'CHALLENGE', attemptId: 'a', actor: 'adversary',
+      payload: { reason: 'restart replay check' }
+    });
+    await restarted.load();
+    assert.equal(restarted.events.length, 2);
+    assert.equal(verifyLedger(restarted.events).eventCount, 2);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('canonical hashing rejects sparse arrays', () => {
+  const sparse = [];
+  sparse.length = 1;
+  assert.throws(() => canonical(sparse), { code: 'NON_CANONICAL_VALUE' });
 });
