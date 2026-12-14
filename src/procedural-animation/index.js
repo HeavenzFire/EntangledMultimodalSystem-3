@@ -226,7 +226,8 @@ class ProceduralAnimationController {
     const foot = stance
       ? hip.clone().addScaledVector(frame.forward, 0.5 * c.strideLength)
       : hip.clone().addScaledVector(frame.forward, (localPhase - 0.5) * c.strideLength);
-    if (!stance) foot.y += c.footLift * Math.sin(Math.PI * localPhase);
+    foot.y = (c.groundHeight ?? 0) + c.footGroundOffset
+      + (stance ? 0 : c.footLift * Math.sin(Math.PI * localPhase));
     return { foot, stance, localPhase };
   }
 
@@ -265,8 +266,10 @@ class ProceduralAnimationController {
     this.gaze.lerp(desired, alpha);
     const head = this.bones.head;
     const neck = this.bones.neck;
-    if (!head && !neck) return;
-    const origin = (head || neck).getWorldPosition(new THREE.Vector3());
+    const leftEye = this.bones.leftEye;
+    const rightEye = this.bones.rightEye;
+    if (!head && !neck && !leftEye && !rightEye) return;
+    const origin = (head || neck || this.root).getWorldPosition(new THREE.Vector3());
     const direction = this.gaze.clone().sub(origin).normalize();
     const localForward = new THREE.Vector3(0, 0, 1);
     const desiredWorld = new THREE.Quaternion().setFromUnitVectors(localForward, direction);
@@ -283,7 +286,7 @@ class ProceduralAnimationController {
     }
     // Eye bones are optional; their smaller correction keeps gaze legible
     // without forcing a particular eye-rig topology.
-    for (const eye of [this.bones.leftEye, this.bones.rightEye]) {
+    for (const eye of [leftEye, rightEye]) {
       if (!eye) continue;
       const q = worldToLocalQuaternion(eye, desiredWorld);
       eye.quaternion.slerp(q, alpha * 0.45);
