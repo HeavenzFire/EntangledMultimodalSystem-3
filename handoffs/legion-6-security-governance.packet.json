@@ -1,0 +1,76 @@
+{
+  "protocol": "heavenzfire.packet.v1",
+  "component": "security-governance",
+  "version": "0.1.0-review",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "feat/legion-6-security-governance-20261214",
+  "base": "main",
+  "base_sha": "59cb88ab489f6d5706be234e495f70d8bec13228",
+  "commit": "934ed1bd61eb116f2efd0756a08e83e5b4aa25e4",
+  "pull_request": 301,
+  "exports": [
+    "security-governance-review",
+    "integration-acceptance-gates"
+  ],
+  "dependencies": [
+    "PR #294 Agent 58 governance",
+    "PR #282 Agent 43 safety-consent",
+    "PR #280 Agent 20 GitHub auditor",
+    "PR #254 hash-chained ledger"
+  ],
+  "operations": [
+    "read-only-review",
+    "evidence-verification",
+    "deny-on-unknown"
+  ],
+  "consumed_events": [
+    "proposal.created",
+    "vote.cast",
+    "decision.finalized",
+    "consent.granted",
+    "consent.revoked"
+  ],
+  "emitted_events": [
+    "security.review.completed",
+    "security.gate.blocked",
+    "governance.evidence.attested"
+  ],
+  "capabilities": [
+    "read-only source review",
+    "evidence classification",
+    "acceptance-gate definition"
+  ],
+  "ownership": "Legion instance 6; no merge or deployment authority",
+  "snapshot": "Source fetched from named PR branches; Agent 20 repository baseline dated 2026-12-13",
+  "failures": [
+    "No authenticated actor identity",
+    "No distributed ledger transaction/consensus",
+    "Repository enforcement not freshly verified"
+  ],
+  "tests": {
+    "source_review": "completed",
+    "runtime_tests": "not executed",
+    "remote_ci": "not verified",
+    "readback": "passed"
+  },
+  "ci": "No CI result claimed",
+  "evidence_hashes": {
+    "agent58_models_py": "fd89ea9fc8039b6886bea56a6385994e1bcd9595",
+    "agent58_engine_py": "5b4ddbc9ace931e393683630136df563a0a77cf9",
+    "agent58_ledger_py": "f10fa7839a7f9f312a0d16b21b99ea3e0b835833",
+    "agent58_tests_py": "73064d6cc8e331f410d76d946fbada89ef8cedcc",
+    "agent43_gate_py": "8235403b4e9e928d48135187c95316890923eaa8",
+    "agent20_readme_md": "c2f79b0bcda69622824a063224119bc493e43ff8",
+    "agent20_baseline_md": "1ce3e5189c454e2648544c126fc347ed51ad4dff",
+    "ledger_protocol_readme_md": "f7b06fd91aa91c37213460d8237d7a3383bca5be"
+  },
+  "limitations": [
+    "Source-level review only",
+    "No runtime exploit validation",
+    "No fresh live branch-protection read",
+    "No CI run",
+    "No production certification",
+    "No shared-ledger write API available in this session; handoff is committed to the shared repository branch"
+  ],
+  "decision": "draft-only; Zach retains merge authority"
+}
