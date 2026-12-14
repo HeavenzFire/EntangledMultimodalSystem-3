@@ -213,7 +213,28 @@ export function registerPoseEventContract(registry) {
     if (!finite(payload.observed_at_ms) || payload.observed_at_ms <= 0) issue("$.observed_at_ms", "must be a positive finite timestamp");
     if (payload.coordinate_space !== "mediapipe_normalized_image") issue("$.coordinate_space", "unsupported coordinate space");
     if (!Number.isInteger(payload.landmark_count) || payload.landmark_count < MIN_LANDMARKS || payload.landmark_count > MAX_LANDMARKS) issue("$.landmark_count", "must be an integer from 17 to 33");
-    if (!Array.isArray(payload.landmarks) || payload.landmarks.length !== payload.landmark_count) issue("$.landmarks", "must match landmark_count");
+    if (!Array.isArray(payload.landmarks) || payload.landmarks.length !== payload.landmark_count) {
+      issue("$.landmarks", "must match landmark_count");
+    } else {
+      const seen = new Set();
+      payload.landmarks.forEach((point, index) => {
+        const path = "$.landmarks[" + index + "]";
+        if (!point || typeof point !== "object" || Array.isArray(point)) {
+          issue(path, "must be an object");
+          return;
+        }
+        const fields = new Set(["index", "x", "y", "z", "visibility", "presence"]);
+        for (const key of Object.keys(point)) if (!fields.has(key)) issue(path + "." + key, "unknown property");
+        if (!Number.isInteger(point.index) || point.index < 0 || point.index >= MAX_LANDMARKS) issue(path + ".index", "must be an integer from 0 to 32");
+        else if (seen.has(point.index)) issue(path + ".index", "duplicate landmark index");
+        else seen.add(point.index);
+        if (!bounded(point.x, 0, 1) || !bounded(point.y, 0, 1)) issue(path, "x and y must be finite values in [0, 1]");
+        if (!bounded(point.z, -5, 5)) issue(path + ".z", "must be finite and within [-5, 5]");
+        for (const key of ["visibility", "presence"]) {
+          if (key in point && !bounded(point[key], 0, 1)) issue(path + "." + key, "must be finite and in [0, 1]");
+        }
+      });
+    }
     if (!payload.confidence || typeof payload.confidence !== "object" ||
         !(payload.confidence.mean === null || bounded(payload.confidence.mean, 0, 1)) ||
         !Number.isInteger(payload.confidence.samples) || payload.confidence.samples < 0 ||
