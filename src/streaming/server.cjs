@@ -121,7 +121,7 @@ function createStreamingServer(options = {}) {
       res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive', 'x-content-type-options': 'nosniff' });
       res.write('event: state\ndata: ' + JSON.stringify(state) + '\n\n');
       clients.add(res);
-      req.on('close', () => clients.delete(res));
+      res.on('close', () => clients.delete(res));
       return;
     }
     if (req.method === 'POST' && url.pathname === '/v1/state') {
