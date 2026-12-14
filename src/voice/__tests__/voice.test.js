@@ -94,3 +94,30 @@ describe("VoiceController lifecycle", () => {
     expect(scheduler.cancelAnimationFrame).toHaveBeenCalledWith(1);
   });
 });
+
+describe("VoiceController adversarial cleanup", () => {
+  test("synchronous adapter stop failures cannot prevent microphone teardown", async () => {
+    const track = { readyState: "live", stop() { this.readyState = "ended"; } };
+    const stream = { getTracks: () => [track] };
+    const mediaDevices = { getUserMedia: async () => stream };
+    class MockAudioContext {
+      constructor() { this.sampleRate = 48000; this.state = "running"; }
+      createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
+      createAnalyser() { return { fftSize: 0, getFloatTimeDomainData(a) { a.fill(0); }, disconnect() {} }; }
+      async resume() {}
+      async close() { this.state = "closed"; }
+    }
+    const controller = new VoiceController({
+      mediaDevices,
+      AudioContextCtor: MockAudioContext,
+      frameScheduler: { requestAnimationFrame: () => 1, cancelAnimationFrame() {} },
+      speechInput: { local: true, start() {}, stop() { throw new Error("adapter stop failure"); } }
+    });
+    await controller.start();
+    const result = await controller.stop();
+    await Promise.resolve();
+    expect(result.tracksStopped).toBe(true);
+    expect(track.readyState).toBe("ended");
+    expect(controller.state).toBe(STATES.IDLE);
+  });
+});
