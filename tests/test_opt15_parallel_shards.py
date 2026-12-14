@@ -50,6 +50,8 @@ class ParallelShardVerificationTests(unittest.TestCase):
             verify_shards([b"x"], [lambda _: True], 0)
         with self.assertRaises(ValueError):
             verify_shards([b"x"], [], 1)
+        with self.assertRaises(ValueError):
+            verify_shards([b"x"], [lambda _: True], 1, max_in_flight=0)
 
     def test_rejects_non_bytes_shard(self):
         with self.assertRaises(TypeError):
