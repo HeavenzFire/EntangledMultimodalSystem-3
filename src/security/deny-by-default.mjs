@@ -91,7 +91,7 @@ export class DenyByDefaultSecurity {
     const prior = this.#appendTail;
     let release;
     this.#appendTail = new Promise(resolve => { release = resolve; });
-    await prior;
+    await bounded(prior, this.timeoutMs, "security evidence queue");
     const sequence = this.#sequence + 1;
     const logicalCounter = this.#logicalClock + 1;
     const event = {
