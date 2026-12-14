@@ -374,9 +374,7 @@ class EvidenceLedger:
 
             try:
                 record = EvidenceRecord(**json.loads(row["payload_json"]))
-                actual_verdict, actual_discrepancy, actual_rationale = evaluate(
-                    record
-                )
+                actual_verdict, actual_discrepancy, actual_rationale = evaluate(record)
             except (TypeError, ValueError, KeyError, json.JSONDecodeError):
                 actual_verdict = None
                 actual_discrepancy = None
