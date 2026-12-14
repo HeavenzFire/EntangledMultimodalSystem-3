@@ -16,7 +16,7 @@ ledger adapter once that adapter's contract is present.
 ## Run
 
 ```bash
-python -m unittest tests.test_performance -v
+python -m unittest discover -s tests -p "test_performance.py" -v
 python benchmarks/run_performance.py --warmups 3 --iterations 30
 python benchmarks/run_performance.py --warmups 5 --iterations 100 --output performance.json
 ```
