@@ -122,7 +122,7 @@ export class AutonomousLoop {
       error_code: details.errorCode ?? null
     });
     const accepted = await this.#audit(record);
-    if (accepted === false) throw new AutonomousLoopError("AUDIT_REJECTED", "Audit adapter rejected a required record");
+    if (accepted !== true) throw new AutonomousLoopError("AUDIT_REJECTED", "Audit adapter must return exactly true after durable append");
   }
 
   async #delay(ms, signal) {
