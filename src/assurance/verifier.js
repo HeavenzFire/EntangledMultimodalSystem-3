@@ -199,10 +199,11 @@ function verifyLedger(events, options = {}) {
     }
     logicalCounters.set(event.logical_clock.node_id, event.logical_clock.counter);
 
-    if (previousEventHash === null) {
-      if (event.previous_hash !== undefined) findings.push(issue('GENESIS_PREVIOUS_HASH', 'First ledger event must not claim a previous_hash'));
+    const previousEventHash = previousEventHashes.get(event.stream_id);
+    if (previousEventHash === undefined) {
+      if (event.previous_hash !== undefined) findings.push(issue('GENESIS_PREVIOUS_HASH', `First event in stream ${event.stream_id} must not claim a previous_hash`));
     } else if (event.previous_hash !== previousEventHash) {
-      findings.push(issue('HASH_CHAIN_BROKEN', `Event ${event.event_id} does not link to the preceding event hash`));
+      findings.push(issue('HASH_CHAIN_BROKEN', `Event ${event.event_id} does not link to the preceding hash in stream ${event.stream_id}`));
     }
 
     let computedHash;
@@ -221,7 +222,13 @@ function verifyLedger(events, options = {}) {
       findings.push(issue('PRODUCER_TRUST_UNAVAILABLE', 'No producer identity trust verifier was supplied', DECISION.ABSTAIN));
       hasAbstention = true;
     } else {
-      const trusted = options.verifyProducer(event.producer, event);
+      let trusted;
+      try {
+        trusted = options.verifyProducer(event.producer, event);
+      } catch (error) {
+        findings.push(issue('PRODUCER_TRUST_ERROR', `Producer trust adapter failed: ${error.message}`, DECISION.ABSTAIN));
+        hasAbstention = true;
+      }
       if (trusted === false) findings.push(issue('PRODUCER_UNTRUSTED', `Producer for event ${event.event_id} is not trusted`));
       else if (trusted !== true) {
         findings.push(issue('PRODUCER_TRUST_INDETERMINATE', `Producer trust for event ${event.event_id} is indeterminate`, DECISION.ABSTAIN));
@@ -236,7 +243,14 @@ function verifyLedger(events, options = {}) {
         hasAbstention = true;
         continue;
       }
-      const bytes = options.resolveEvidence(ref, event);
+      let bytes;
+      try {
+        bytes = options.resolveEvidence(ref, event);
+      } catch (error) {
+        findings.push(issue('EVIDENCE_RESOLVER_ERROR', `Evidence resolver failed: ${error.message}`, DECISION.ABSTAIN));
+        hasAbstention = true;
+        continue;
+      }
       if (bytes === null || bytes === undefined) {
         findings.push(issue('EVIDENCE_UNAVAILABLE', `Evidence ${ref.sha256} could not be resolved`, DECISION.ABSTAIN));
         hasAbstention = true;
