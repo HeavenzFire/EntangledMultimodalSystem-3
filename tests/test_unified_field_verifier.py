@@ -94,6 +94,15 @@ class VerifierTests(unittest.TestCase):
         self.assertFalse(result.accepted)
         self.assertTrue(any("contiguous" in error for error in result.errors))
 
+    def test_rejects_mixed_stream_ids(self):
+        first = make_event()
+        second = make_event(sequence=2, previous_hash=first["event_hash"])
+        second["stream_id"] = "different-stream"
+        second["event_hash"] = calculate_event_hash(second)
+        result = verify_stream([first, second])
+        self.assertFalse(result.accepted)
+        self.assertTrue(any("stream_id changed" in error for error in result.errors))
+
     def test_rejects_duplicate_event_id(self):
         first = make_event()
         second = make_event(sequence=2, previous_hash=first["event_hash"])
