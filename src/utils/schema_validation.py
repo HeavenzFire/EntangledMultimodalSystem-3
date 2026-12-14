@@ -1,7 +1,8 @@
 """Small deterministic JSON-Schema subset validator.
 
 Author: Zachary Dakota Hulse
-OPT#20: error/schema-validation. This module deliberately supports a documented,
+OPT#20: error/schema-validation. Cross-reference OPT#19 embedding-cache: validate
+cache key and metadata payloads before cache reads/writes. This module supports a documented,
 fail-closed subset instead of silently accepting unsupported schema keywords.
 It has no network, filesystem, or telemetry behavior.
 """
