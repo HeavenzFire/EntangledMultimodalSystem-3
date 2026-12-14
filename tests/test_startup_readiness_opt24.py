@@ -1,14 +1,20 @@
 """OPT#24 tests — author: Zachary Dakota Hulse."""
 
+import importlib.util
 import unittest
+from pathlib import Path
 
-from src.runtime.startup_readiness import (
-    ABSTAIN,
-    ALLOW,
-    DENY,
-    StartupReadiness,
-    ternary_consensus,
-)
+# Load the focused module directly without initializing the unrelated app.
+_MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "runtime" / "startup_readiness.py"
+_SPEC = importlib.util.spec_from_file_location("heavenzfire_startup_readiness", _MODULE_PATH)
+_MODULE = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(_MODULE)
+
+ABSTAIN = _MODULE.ABSTAIN
+ALLOW = _MODULE.ALLOW
+DENY = _MODULE.DENY
+StartupReadiness = _MODULE.StartupReadiness
+ternary_consensus = _MODULE.ternary_consensus
 
 
 class TestTernaryConsensus(unittest.TestCase):
@@ -88,7 +94,6 @@ class TestStartupReadiness(unittest.TestCase):
         self.assertGreaterEqual(report["results"]["local"]["duration_ms"], 0)
 
     def test_console_report_is_sorted_and_repeatable(self):
-        from src.runtime.startup_readiness import format_console_report
         report = self.readiness.run({
             "z-network": lambda: True,
             "a-local": lambda: True,
