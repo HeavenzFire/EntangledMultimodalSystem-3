@@ -155,6 +155,12 @@ class OasisBridgeTests(unittest.TestCase):
         with self.assertRaises(EventValidationError):
             bridge.publish(self.event(payload={"bad": object()}), allow_all)
 
+    def test_oversized_event_is_rejected(self):
+        bridge = OasisBridge()
+        event = self.event(payload={"blob": "x" * 70000})
+        with self.assertRaises(EventValidationError):
+            bridge.publish(event, allow_all)
+
     def test_missing_authorizer_is_rejected(self):
         bridge = OasisBridge()
         with self.assertRaises(AuthorizationError):
