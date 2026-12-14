@@ -13,10 +13,9 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Sequence, Set, Tuple
+from typing import Any, Dict, List, Mapping, Sequence, Set, Tuple
 
 REGISTRY_RELATIVE = Path("src/rights/registry.json")
-NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.@/-]*$")
 REQUIREMENT_RE = re.compile(r"^([A-Za-z0-9_.-]+)(?:\[[^\]]+\])?\s*(.*)$")
 APPROVED = "approved"
 VALID_STATUSES = {"pending", "approved", "rejected", "needs_correction"}
@@ -76,9 +75,7 @@ def discover_assets(root: Path, roots: Sequence[str], extensions: Sequence[str])
         if not folder.exists():
             continue
         for path in folder.rglob("*"):
-            if not path.is_file() or path.is_symlink():
-                continue
-            if path.suffix.lower() in allowed:
+            if path.suffix.lower() in allowed and (path.is_file() or path.is_symlink()):
                 result.add(path.relative_to(root).as_posix())
     return result
 
@@ -121,7 +118,7 @@ def validate_registry(root: Path, strict: bool = True) -> Tuple[List[str], Dict[
             if strict and status != APPROVED:
                 errors.append(f"{record_id}: rights status is {status!r}, not approved")
             if status == APPROVED:
-                for field in ("license_expression", "source_url", "evidence", "reviewed_by", "reviewed_at"):
+                for field in ("license_expression", "source_url", "evidence", "reviewed_by", "reviewed_at", "copyright", "attribution"):
                     if not str(record.get(field, "")).strip():
                         errors.append(f"{record_id}: approved record requires {field}")
                 if str(record.get("license_expression", "")).strip().upper() in {"NOASSERTION", "UNKNOWN", "UNLICENSED"}:
@@ -132,9 +129,16 @@ def validate_registry(root: Path, strict: bool = True) -> Tuple[List[str], Dict[
                     errors.append(f"{record_id}: asset record requires path")
                 elif not (root / file_path).is_file():
                     errors.append(f"{record_id}: asset path does not exist: {file_path}")
+                candidate = root / file_path if file_path else root
+                try:
+                    candidate.resolve().relative_to(root.resolve())
+                except ValueError:
+                    errors.append(f"{record_id}: asset path escapes repository root: {file_path}")
+                if candidate.is_symlink():
+                    errors.append(f"{record_id}: symlink assets require manual review: {file_path}")
                 expected = str(record.get("sha256", "")).strip()
-                if expected and file_path and (root / file_path).is_file():
-                    actual = hashlib.sha256((root / file_path).read_bytes()).hexdigest()
+                if expected and file_path and candidate.is_file() and not candidate.is_symlink():
+                    actual = hashlib.sha256(candidate.read_bytes()).hexdigest()
                     if actual.lower() != expected.lower():
                         errors.append(f"{record_id}: SHA-256 mismatch for {file_path}")
 
@@ -142,6 +146,12 @@ def validate_registry(root: Path, strict: bool = True) -> Tuple[List[str], Dict[
     for key, dependency in discovered.items():
         if key not in dependency_records:
             errors.append(f"unregistered dependency: {key} (from {', '.join(dependency['source_files'])})")
+        else:
+            registered = dependency_records[key]
+            if str(registered.get("version_specifier", "")) != dependency["version_specifier"]:
+                errors.append(f"{key}: version specifier differs from source manifest")
+            if sorted(registered.get("source_files", [])) != sorted(dependency["source_files"]):
+                errors.append(f"{key}: source_files differ from discovered dependency manifests")
     for key in dependency_records:
         if key not in discovered:
             errors.append(f"stale dependency record: {key}")
@@ -175,6 +185,10 @@ def create_case(root: Path, case_type: str, subject: str, source_url: str,
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     safe_subject = re.sub(r"[^a-zA-Z0-9-]+", "-", subject).strip("-").lower()[:36] or "item"
     destination = (root / output) if output else root / "src/rights/requests" / f"{stamp}-{case_type}-{safe_subject}.json"
+    try:
+        destination.resolve().relative_to(root.resolve())
+    except ValueError:
+        raise ValueError("case output must remain inside the repository root") from None
     destination.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "schema_version": 1,
