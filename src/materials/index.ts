@@ -18,14 +18,26 @@ export function createHeavenzFireMaterial(preset: MaterialPreset, options: Mater
   if (!releaseReservation) {
     if (options.allowFallback === false) throw new Error('Shader budget exhausted for ' + programKey);
     const material = new MeshPhysicalMaterial({ ...base, ...options.parameters, name: 'HeavenzFire/' + preset + '/PBR-fallback' });
-    return { material, preset, quality: 'fallback', programKey: null, release: () => material.dispose() };
+    return { material, preset, quality: 'fallback', programKey: null, setTime: () => undefined, setEffectStrength: () => undefined, release: () => material.dispose() };
   }
   const material = new MeshPhysicalMaterial({ ...base, ...options.parameters, name: 'HeavenzFire/' + preset });
-  material.onBeforeCompile = (shader) => applyPresetShader(preset, shader);
-  material.customProgramCacheKey = () => 'heavenzfire-materials-v1:' + preset;
+  let shaderUniforms: Record<string, { value: unknown }> | null = null;
   let released = false;
+  material.onBeforeCompile = (shader) => {
+    applyPresetShader(preset, shader);
+    shaderUniforms = shader.uniforms;
+  };
+  material.customProgramCacheKey = () => 'heavenzfire-materials-v1:' + preset;
+  const setTime = (seconds: number) => {
+    if (!Number.isFinite(seconds)) throw new TypeError('Shader time must be finite');
+    if (!released && shaderUniforms?.hfTime) shaderUniforms.hfTime.value = seconds;
+  };
+  const setEffectStrength = (strength: number) => {
+    if (!Number.isFinite(strength)) throw new TypeError('Effect strength must be finite');
+    if (!released && shaderUniforms?.hfEffectStrength) shaderUniforms.hfEffectStrength.value = Math.max(0, Math.min(1, strength));
+  };
   const release = () => { if (released) return; released = true; material.dispose(); releaseReservation(); };
-  return { material, preset, quality: 'full', programKey, release };
+  return { material, preset, quality: 'full', programKey, setTime, setEffectStrength, release };
 }
 export function createPbrFallback(preset: MaterialPreset, parameters: MeshPhysicalMaterialParameters = {}): MeshPhysicalMaterial {
   const base = PRESETS[preset];
