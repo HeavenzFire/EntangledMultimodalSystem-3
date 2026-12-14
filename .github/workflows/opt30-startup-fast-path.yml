@@ -28,6 +28,6 @@ jobs:
       - name: Compile
         run: python -m compileall -q src/runtime/startup_readiness.py benchmarks/opt30_single_probe_fast_path.py
       - name: Focused acceptance tests
-        run: python -m unittest tests.test_startup_readiness_opt24 -v
+        run: python -m unittest discover -s tests -p 'test_startup_readiness_opt24.py' -v
       - name: Before/after microbenchmark
         run: python benchmarks/opt30_single_probe_fast_path.py
