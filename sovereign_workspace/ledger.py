@@ -8,7 +8,7 @@ import re
 import stat
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Optional
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Union
 
 
 SCHEMA = "heavenzfire.event.v1"
@@ -37,7 +37,7 @@ def _safe_details(details: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
 
 
 class EventLedger:
-    def __init__(self, path: os.PathLike[str] | str) -> None:
+    def __init__(self, path: Union[os.PathLike, str]) -> None:
         self.path = Path(path)
 
     def _read(self) -> List[Dict[str, Any]]:
