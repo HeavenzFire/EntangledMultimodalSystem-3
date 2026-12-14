@@ -53,9 +53,7 @@ def handler_for(ledger: EvidenceLedger) -> Type[BaseHTTPRequestHandler]:
                 try:
                     limit = int(params.get("limit", ["500"])[0])
                 except ValueError:
-                    return self.respond(
-                        {"error": "limit must be an integer"}, 400
-                    )
+                    return self.respond({"error": "limit must be an integer"}, 400)
                 return self.respond(
                     {"evidence": ledger.list_evidence(component, limit)}
                 )
