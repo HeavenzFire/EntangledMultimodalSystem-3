@@ -61,6 +61,15 @@ class RouteSelector:
         self.cache.put(key, chosen)
         return Route(chosen, cached=False)
 
+    def select_uncached(self, task_type: str, modalities: Iterable[str] = (),
+                        required: Iterable[str] = ()) -> Route:
+        """Reference path without cache access, used for fair baseline measurement."""
+        key = self._key(task_type, modalities, required)
+        needed = set(key[2])
+        eligible = [c for c in self._candidates if c.healthy and needed.issubset(c.capabilities)]
+        eligible.sort(key=lambda c: (-c.priority, c.name))
+        return Route(eligible[0].name if eligible else self.fallback_name, cached=False)
+
     def replace_registry(self, candidates: Iterable[RouteCandidate], version: str) -> None:
         self._candidates = tuple(candidates)
         self._by_name = {candidate.name: candidate for candidate in self._candidates}

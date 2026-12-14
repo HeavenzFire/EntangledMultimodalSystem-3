@@ -21,7 +21,7 @@ def main():
     parser.add_argument("--iterations", type=int, default=20000)
     args = parser.parse_args()
     candidates = [RouteCandidate(f"worker-{i:02d}", frozenset({"text", "json"}), i) for i in range(16)]
-    uncached = RouteSelector(candidates, cache=RouteCache(max_entries=1))
+    uncached = RouteSelector(candidates, cache=RouteCache(max_entries=32))
     cached = RouteSelector(candidates, cache=RouteCache(max_entries=32))
     # Warm only optimized cache; both execute identical routing metadata and candidates.
     cached.select("completion", ("text",), ("json",))
@@ -29,7 +29,7 @@ def main():
     for label, selector in (("baseline_uncached", uncached), ("optimized_cached", cached)):
         for _ in range(args.iterations):
             start = time.perf_counter_ns()
-            selector.select("completion", ("text",), ("json",))
+            (selector.select_uncached("completion", ("text",), ("json",)) if label == "baseline_uncached" else selector.select("completion", ("text",), ("json",)))
             samples[label].append(time.perf_counter_ns() - start)
     report = {}
     for label, values in samples.items():

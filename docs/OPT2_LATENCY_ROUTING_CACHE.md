@@ -12,7 +12,7 @@ An additive, standard-library-only mini-component under `src/latency_routing`. I
 - No network, telemetry, external cache, or file deletion.
 
 ## Baseline and measurement
-Run `python benchmarks/latency_routing_cache.py --iterations 20000`. It compares identical candidate sets and route metadata with cache capacity 1 (effectively no reuse for a single repeated key? See note below) and cache capacity 32. The script reports p50/p95/mean nanoseconds and operations/second. This is a microbenchmark of decision overhead only; it is not evidence of end-to-end service latency improvement.
+Run `python benchmarks/latency_routing_cache.py --iterations 20000`. It compares identical candidate sets and route metadata using an explicit uncached reference path and a warmed cache of capacity 32. The script reports p50/p95/mean nanoseconds and operations/second. This is a microbenchmark of decision overhead only; it is not evidence of end-to-end service latency improvement.
 
 ## OPT#1 cross-reference
 OPT#1 token-efficiency/prompt-compression should supply a stable routing metadata schema and compact policy/version fingerprint. Do not put compressed prompt text or user content in this cache key. Combined evaluation should report token count and route-selection latency separately, then jointly for the same replay corpus. OPT#2 must remain correct if OPT#1 is disabled.
