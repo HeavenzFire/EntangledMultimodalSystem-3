@@ -20,10 +20,12 @@ test('budget has bounded reservations, reference counts and idempotent release',
   for (const token of ['maxPrograms', 'maxComplexity', 'references', 'rejectedReservations']) assert.ok(source.includes(token));
   assert.match(source, /if \(released\) return/);
 });
-test('budget exhaustion exposes PBR fallback and fail-closed mode', async () => {
+test('budget exhaustion exposes PBR fallback, fail-closed mode and runtime controls', async () => {
   const source = await read('../src/materials/index.ts');
   assert.match(source, /quality: 'fallback'/);
   assert.match(source, /allowFallback === false/);
   assert.match(source, /createPbrFallback/);
   assert.match(source, /customProgramCacheKey/);
+  assert.match(source, /setTime/);
+  assert.match(source, /setEffectStrength/);
 });
