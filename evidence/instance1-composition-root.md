@@ -6,6 +6,7 @@
 - Base: `feat/sophia-room-engine-20261213` at `3de0df39de17aa3789f1b906ba0f44e9014b2dca`
 - Working branch: `feat/instance1-composition-root-20261214`
 - No merge or main-branch write performed.
+- Branch comparison at handoff check: 12 commits ahead of the recorded base, 0 behind; all changed paths are the composition root, its tests, workflow, docs, evidence, and packet.
 
 ## Verified prior state
 
@@ -18,6 +19,7 @@
 
 - `src/room/composition-root.js`: dependency-injected runtime composition, optional renderer ownership, host sizing/resize observation, lifecycle delegation, idempotent teardown, and rollback on composition failure.
 - `src/room/index.js`: exports `createRoomCompositionRoot` alongside the existing engine APIs; package-entry integration is covered by a real-engine test.
+- GitHub Actions run `49241514109` for the test workflow was observed queued, not completed. The connected workstation command timed out before returning output.
 - `tests/room-composition.test.cjs`: headless composition, renderer ownership, resize observer, canvas cleanup, idempotent teardown, and failure rollback cases.
 - `src/room/COMPOSITION.md`: host integration and ownership contract.
 - `.github/workflows/room-composition.yml`: isolated Three.js install, syntax check, and Node test execution on this branch / PR.
