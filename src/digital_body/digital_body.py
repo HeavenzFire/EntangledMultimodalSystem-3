@@ -96,9 +96,31 @@ class DigitalBody:
             "active": False,
             "sample_rate": self.config.get("audio_sample_rate", 44100),
             "channels": self.config.get("audio_channels", 2),
-            "processing_pipeline": []
+            "processing_pipeline": [self._process_audio_data]
         }
-    
+
+    async def _process_audio_data(self, data: Dict) -> Dict:
+        """Transcribe caller-supplied audio through the configured voice service."""
+        if self.voice_service is None:
+            return {"status": "error", "message": "Voice service is not configured"}
+        if not isinstance(data, dict):
+            return {"status": "error", "message": "Audio input must include audio and mime_type"}
+        audio = data.get("audio")
+        mime_type = data.get("mime_type", "audio/wav")
+        language = data.get("language")
+        try:
+            transcript = await self.voice_service.transcribe(
+                audio, mime_type, language=language
+            )
+        except Exception as exc:
+            self.logger.warning("Voice transcription failed: %s", type(exc).__name__)
+            return {"status": "error", "message": "Voice transcription failed"}
+        return {
+            "type": "transcription",
+            "text": transcript,
+            "timestamp": datetime.now().isoformat()
+        }
+
     def _initialize_text_processing(self) -> Dict:
         """Initialize text processing capabilities."""
         return {
