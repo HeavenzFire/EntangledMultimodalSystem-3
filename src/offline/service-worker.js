@@ -37,7 +37,10 @@ async function navigation(request) {
   const cache = await caches.open(SHELL_CACHE);
   try {
     const response = await fetch(request);
-    if (response.ok) await verifiedCachePut(cache, request, response);
+    if (response.ok) {
+      if (!(await integrityValid(response))) return Response.error();
+      await verifiedCachePut(cache, request, response);
+    }
     return response;
   } catch (_) { return (await cache.match(request)) || (await cache.match('/src/offline/offline.html')) || Response.error(); }
 }
@@ -49,7 +52,9 @@ async function asset(request) {
   }
   if (cached) await cache.delete(request);
   try {
-    const response = await fetch(request); await verifiedCachePut(cache, request, response); await trimRuntimeCache(); return response;
+    const response = await fetch(request);
+    if (response.ok && !(await integrityValid(response))) return Response.error();
+    await verifiedCachePut(cache, request, response); await trimRuntimeCache(); return response;
   } catch (_) { return cached || Response.error(); }
 }
 self.addEventListener('fetch', event => {
