@@ -15,7 +15,10 @@ from .spatial_sensors import (
 class DigitalBody:
     """Framework for agent embodiment and interaction with the digital world."""
     
-    def __init__(\n        self, name: str, capabilities: List[str],\n        config: Optional[Dict] = None, voice_service: Optional[Any] = None\n    ):
+    def __init__(
+        self, name: str, capabilities: List[str],
+        config: Optional[Dict] = None, voice_service: Optional[Any] = None
+    ):
         self.name = name
         self.capabilities = capabilities
         self.config = config or {}
