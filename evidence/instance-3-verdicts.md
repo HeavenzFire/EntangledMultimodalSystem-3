@@ -10,7 +10,7 @@ These are four separate review passes performed against the same branch. They ar
 
 ## Tester
 **Verdict: PENDING EXECUTION**
-- Added five focused regression cases: duplicate IDs, clock regression, orphan recovery, atomic failed restore, unsupported version.
+- Added eight focused regression cases: duplicate IDs, clock regression, orphan recovery, atomic failed restore, unsupported version, canonical JSON edge cases, durable restart append, and sparse arrays.
 - Added a Node 22 workflow to run both the original ledger suite and the new tests.
 - No local runtime execution is claimed; GitHub Actions had not reported a run at handoff.
 
