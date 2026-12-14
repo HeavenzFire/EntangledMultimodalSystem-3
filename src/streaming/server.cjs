@@ -14,7 +14,15 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1', 'localhost']);
 
 function cleanText(value, max = 120) {
   if (typeof value !== 'string') return '';
-  return value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  let text = value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  text = text
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[redacted email]')
+    .replace(/\b\d{3}-\d{2}-\d{4}\b/g, '[redacted number]')
+    .replace(/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g, '[redacted credential]')
+    .replace(/\b(api[_-]?key|access[_-]?token|token|password|secret)\s*[:=]\s*[^\s,;]+/gi, '$1=[redacted]')
+    .replace(/https?:\/\/[^\s]+/gi, '[link hidden]')
+    .replace(/\+?\d[\d\s().-]{8,}\d/g, match => (match.match(/\d/g) || []).length >= 10 ? '[redacted phone]' : match);
+  return text.slice(0, max);
 }
 
 function normalizeMusic(input) {
