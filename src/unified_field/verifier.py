@@ -16,7 +16,7 @@ from typing import Any, Iterable, Mapping, Optional
 from uuid import UUID
 
 SCHEMA_ID = "heavenzfire.event.v1"
-_EVENT_TYPE = re.compile(r"^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*){1,5}$")
+_EVENT_TYPE = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){1,5}$")
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
 _ALLOWED_CLASSIFICATIONS = {"public", "internal", "private", "restricted"}
 _TOP_LEVEL_REQUIRED = {
