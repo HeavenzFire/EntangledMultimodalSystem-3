@@ -37,4 +37,11 @@ def handle_error(error, logger):
     return {
         "error": str(error),
         "type": error.__class__.__name__
-    } 
+    }
+
+class SchemaValidationError(ValidationError):
+    """Raised when structured input does not satisfy its declared schema."""
+
+    def __init__(self, errors):
+        self.errors = tuple(errors)
+        super().__init__("Schema validation failed: " + "; ".join(self.errors))
