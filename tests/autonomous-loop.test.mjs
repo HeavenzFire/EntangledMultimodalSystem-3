@@ -8,7 +8,7 @@ const harness = (overrides = {}) => {
   const loop = new AutonomousLoop({
     runIteration: async context => { calls.push(context); return { ok: true }; },
     authorize: async () => true,
-    audit: async record => { records.push(record); },
+    audit: async record => { records.push(record); return true; },
     ...overrides
   });
   return { loop, records, calls };
