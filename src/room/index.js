@@ -1,2 +1,6 @@
 "use strict";
-module.exports = require("./room-engine");
+
+const engine = require("./room-engine");
+const { createRoomCompositionRoot } = require("./composition-root");
+
+module.exports = { ...engine, createRoomCompositionRoot };
