@@ -19,6 +19,9 @@ function canonicalValue(value, ancestors) {
   if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null) {
     throw new LedgerError('NON_CANONICAL_VALUE', 'Canonical JSON accepts only plain objects and arrays.');
   }
+  if (Array.isArray(value) && Object.keys(value).length !== value.length) {
+    throw new LedgerError('NON_CANONICAL_VALUE', 'Canonical JSON rejects sparse arrays and extra array properties.');
+  }
   ancestors.add(value);
   try {
     if (Array.isArray(value)) return '[' + value.map(item => canonicalValue(item, ancestors)).join(',') + ']';
