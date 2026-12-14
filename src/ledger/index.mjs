@@ -40,12 +40,17 @@ export class HashChainedLedger {
     const raw = await this.store.readAll();
     if (!raw) return this;
     if (!raw.endsWith('\n')) throw new LedgerError('TORN_TAIL', 'Incomplete final record; preserve it for forensic recovery.');
+    // Stage and verify the complete candidate before mutating live in-memory state.
+    const loadedEvents = [];
     for (const line of raw.trimEnd().split('\n')) {
       let event; try { event = JSON.parse(line); } catch { throw new LedgerError('INVALID_JSON', 'Malformed ledger JSON.'); }
-      this.#validateIntegrity(event);
-      this.events.push(event); this.eventIds.add(event.eventId); this.head = event.hash; this.logicalTime = event.logicalTime;
+      loadedEvents.push(event);
     }
-    replayEvents(this.events);
+    const verified = verifyLedger(loadedEvents);
+    this.events = loadedEvents;
+    this.eventIds = new Set(loadedEvents.map(event => event.eventId));
+    this.head = verified.headHash;
+    this.logicalTime = verified.logicalTime;
     return this;
   }
   #validateIntegrity(event) {
@@ -72,10 +77,22 @@ export class HashChainedLedger {
   replay() { return replayEvents(this.events); }
 }
 export function replayEvents(events) {
+  if (!Array.isArray(events)) throw new LedgerError('INVALID_EVENTS', 'Replay input must be an event array.');
   const state = new Map();
+  const eventIds = new Set();
+  let previousLogicalTime = 0;
   for (let i = 0; i < events.length; i++) {
-    const e = events[i], { hash, ...body } = e;
+    const e = events[i];
+    if (!e || typeof e !== 'object' || Array.isArray(e)) throw new LedgerError('INVALID_EVENT', 'Event must be an object at sequence ' + i);
+    const { hash, ...body } = e;
+    if (e.version !== 1) throw new LedgerError('UNSUPPORTED_VERSION', 'Unsupported event version at sequence ' + i);
+    required(e.eventId, 'eventId'); required(e.actor, 'actor'); required(e.attemptId, 'attemptId');
+    if (eventIds.has(e.eventId)) throw new LedgerError('DUPLICATE_EVENT', 'Duplicate event ID at sequence ' + i);
+    if (!EVENT_TYPES.includes(e.type)) throw new LedgerError('UNKNOWN_EVENT', 'Unknown event type at sequence ' + i);
+    if (!Number.isSafeInteger(e.logicalTime) || e.logicalTime <= previousLogicalTime) throw new LedgerError('STALE_CLOCK', 'Logical clock must increase at sequence ' + i);
     if (e.sequence !== i || e.previousHash !== (i ? events[i - 1].hash : GENESIS_HASH) || hash !== sha256(body)) throw new LedgerError('REPLAY_TAMPER', 'Integrity failure at sequence ' + i);
+    eventIds.add(e.eventId);
+    previousLogicalTime = e.logicalTime;
     const s = state.get(e.attemptId);
     switch (e.type) {
       case 'PROPOSE':
@@ -99,8 +116,10 @@ export function replayEvents(events) {
         if (e.payload.proposalDigest !== s.proposalDigest || e.payload.attestationDigest !== s.attestationDigest) throw new LedgerError('COMMIT_BINDING_MISMATCH', 'Commit does not bind to exact proposal and attestation.');
         s.status = 'COMMITTED'; s.coordinator = e.actor; s.stateDigest = e.payload.stateDigest; s.commitEventId = e.eventId; break;
       case 'RECOVER':
-        if (s && s.status === 'COMMITTED') throw new LedgerError('RECOVER_COMMITTED', 'Committed attempts cannot be recovered.');
-        if (s && !['CHALLENGED', 'PROPOSED', 'ATTESTED'].includes(s.status)) throw new LedgerError('RECOVER_INVALID', 'Attempt is not retryable.');
+        if (!s) throw new LedgerError('MISSING_FAILED_ATTEMPT', 'Recovery must reference an existing failed attempt.');
+        if (s.status === 'COMMITTED') throw new LedgerError('RECOVER_COMMITTED', 'Committed attempts cannot be recovered.');
+        if (!['CHALLENGED', 'PROPOSED', 'ATTESTED'].includes(s.status)) throw new LedgerError('RECOVER_INVALID', 'Attempt is not retryable.');
+        required(e.payload.reason, 'payload.reason');
         required(e.payload.newAttemptId, 'payload.newAttemptId');
         if (e.payload.newAttemptId === e.attemptId || state.has(e.payload.newAttemptId)) throw new LedgerError('ATTEMPT_ID_REUSE', 'Recovery requires a fresh attempt ID.');
         state.set(e.payload.newAttemptId, { status: 'RECOVERED', recoveredFrom: e.attemptId, recoveryActor: e.actor }); break;
