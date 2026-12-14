@@ -28,7 +28,11 @@ class FakeOllamaHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         type(self).calls.append(("GET", self.path, None))
-        if self.path == "/api/version":
+        if self.path == "/api/version" and type(self).mode == "redirect":
+            self.send_response(302)
+            self.send_header("Location", "http://203.0.113.9:11434/api/version")
+            self.end_headers()
+        elif self.path == "/api/version":
             self._send({"version": "0.6.0"})
         elif self.path == "/api/tags":
             self._send({"models": [
@@ -86,6 +90,8 @@ class OllamaNodeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             OllamaNodeConfig(base_url="https://127.0.0.1:11434")
         with self.assertRaises(ValueError):
+            OllamaNodeConfig(base_url="http://localhost:11434")
+        with self.assertRaises(ValueError):
             OllamaNodeConfig(base_url="http://localhost")
 
     def test_health_checks_version_and_model_inventory(self):
@@ -123,6 +129,12 @@ class OllamaNodeTests(unittest.TestCase):
         FakeOllamaHandler.mode = "malformed"
         with self.assertRaises(OllamaProtocolError):
             self.node.chat("qwen2.5:3b", "hello")
+
+    def test_local_service_redirect_is_not_followed(self):
+        FakeOllamaHandler.mode = "redirect"
+        health = self.node.health()
+        self.assertFalse(health.ok)
+        self.assertIn("Local Ollama request failed", health.error)
 
     def test_base_url_cannot_embed_credentials_or_paths(self):
         with self.assertRaises(ValueError):
