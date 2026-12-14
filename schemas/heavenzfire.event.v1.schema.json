@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "heavenzfire.event.v1",
+  "title": "HeavenzFire append-only event",
+  "type": "object",
+  "required": ["schema", "event_id", "occurred_at", "event_type", "previous_hash", "binding", "capability", "principal", "decision", "reason", "provenance_present", "value_sha256", "event_hash"],
+  "properties": {
+    "schema": {"const": "heavenzfire.event.v1"},
+    "event_id": {"type": "string", "format": "uuid"},
+    "occurred_at": {"type": "string", "format": "date-time"},
+    "event_type": {"const": "binding.gate.decision"},
+    "previous_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "binding": {"type": "string", "minLength": 1},
+    "capability": {"type": "string", "minLength": 1},
+    "principal": {"type": "string", "minLength": 1},
+    "decision": {"type": "integer", "enum": [-1, 0, 1]},
+    "reason": {"type": "string", "minLength": 1},
+    "provenance_present": {"type": "boolean"},
+    "value_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "event_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  },
+  "additionalProperties": false
+}
