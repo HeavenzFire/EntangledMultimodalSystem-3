@@ -1,6 +1,6 @@
 """Bounded HTTP/1.1 connection pooling for local service integrations.
 
-Attribution: Zachary Dakota Hulse — OPT#21 / HeavenzFire Services.
+Attribution: Zachary Dakota Hulse — OPT#21 / OPT#22 / OPT#25, HeavenzFire Services.
 This module is stdlib-only; it does not add telemetry or external dependencies.
 """
 from __future__ import annotations
@@ -96,13 +96,23 @@ class ConnectionPool:
                     raise RuntimeError("connection pool is closed")
                 idle = self._idle.setdefault(key, deque())
                 now = monotonic()
+
+                # Prune the entire idle deque before taking the newest socket.
+                # A fresh LIFO entry must not keep older expired sockets parked
+                # indefinitely and consuming the per-origin connection budget.
+                fresh: deque[_IdleConnection] = deque()
                 while idle:
-                    item = idle.pop()
+                    item = idle.popleft()
                     if now - item.returned_at > self.idle_timeout or item.connection.sock is None:
                         item.connection.close()
                         self._open[key] -= 1
                         self._discarded += 1
-                        continue
+                    else:
+                        fresh.append(item)
+                idle.extend(fresh)
+
+                if idle:
+                    item = idle.pop()
                     self._reused += 1
                     return item.connection
                 current = self._open.get(key, 0)
