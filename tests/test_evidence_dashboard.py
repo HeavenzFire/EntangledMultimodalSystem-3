@@ -42,12 +42,12 @@ def test_directional_metrics():
 
 def test_reject_nonfinite_values_and_negative_tolerance():
     try:
-        record(float("nan")).validate()
+        EvidenceLedger._validate(record(float("nan")))
         assert False, "NaN must be rejected"
     except ValueError:
         pass
     try:
-        record(10, tolerance=-1).validate()
+        EvidenceLedger._validate(record(10, tolerance=-1))
         assert False, "negative tolerance must be rejected"
     except ValueError:
         pass
