@@ -8,6 +8,7 @@ Local-first voice I/O primitives for the Sophia Three.js room. This package deli
 - Capture is audio-only. No `MediaRecorder`, file writer, upload code, fetch, WebSocket, analytics, or remote speech endpoint exists in this module.
 - `stop()` cancels the animation loop, disconnects Web Audio nodes, stops every media track, closes the AudioContext, and resets mouth state.
 - Speech recognition and synthesis are injected adapters. Each must declare `local: true`; any declared endpoint must be loopback-only. The module does not ship a model or claim speech recognition works without one.
+- `local: true` is an adapter trust declaration, not a sandbox or proof of zero network egress. The host must run trusted local engines and enforce outbound-network denial independently (for example, with a restrictive CSP plus process/network policy). Do not treat this module alone as a network isolation boundary.
 - Device selection is supported through `start({ deviceId })`. Enumerate devices in the host UI after permission is granted, and let the user select one.
 
 ## Integration
