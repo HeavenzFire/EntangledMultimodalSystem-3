@@ -1,0 +1,43 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "token": "HF-SOPHIA-ROOM-20261213-V1",
+  "instance": "2",
+  "component": "memory-ledger",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "base": {
+    "branch": "main",
+    "commit": "59cb88ab489f6d5706be234e495f70d8bec13228"
+  },
+  "work": {
+    "branch": "feat/memory-ledger-instance-2-20261214",
+    "head": "e166e61885fec0c600ec55b975f0e18643b73b37",
+    "pull_request": 303,
+    "url": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/303"
+  },
+  "files": [
+    "heavenzfire_memory_ledger.py",
+    "tests/test_heavenzfire_memory_ledger.py",
+    "docs/MEMORY_LEDGER.md",
+    "schemas/heavenzfire.event.v1.schema.json"
+  ],
+  "contract": "Append-only JSONL events using heavenzfire.event.v1, canonical JSON SHA-256 hash chaining, sequence continuity, idempotent event IDs, advisory append lock, fsync, and credential-key rejection.",
+  "validation": {
+    "source_commits_verified": true,
+    "branch_created": true,
+    "pull_request_created": true,
+    "automated_tests_executed": false,
+    "ci_runs_observed": 0,
+    "independent_sibling_review": false,
+    "main_modified": false,
+    "merge_authorized": false
+  },
+  "known_limits": [
+    "Hash chains do not prevent full-history rewrite by an actor who controls the file; externally signed checkpoints are required for stronger tamper evidence.",
+    "Advisory locking coordinates cooperating local processes only; it is not a distributed multi-host consensus protocol.",
+    "No live heavenzfire.event.v1 bus or shared cross-instance ledger was accessible in this session."
+  ],
+  "handoff": {
+    "next_action": "A separate reviewer must run the documented unittest command on Windows and Linux, inspect the implementation and schema, attempt adversarial mutations, then append a review event or update this packet with exact results.",
+    "merge_policy": "Do not merge without Zach's explicit approval."
+  }
+}
