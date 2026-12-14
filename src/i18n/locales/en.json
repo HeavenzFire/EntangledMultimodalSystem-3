@@ -1,0 +1,14 @@
+{
+  "common": {
+    "app_name": "Entangled Multimodal System",
+    "loading": "Loading…",
+    "error": "An unexpected error occurred."
+  },
+  "items": {
+    "count": {
+      "one": "{count} item",
+      "other": "{count} items"
+    }
+  },
+  "welcome": "Welcome, {name}."
+}
