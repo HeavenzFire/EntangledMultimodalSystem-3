@@ -291,17 +291,23 @@ class VoiceService:
 
     def status(self) -> Dict[str, Any]:
         """Return safe capability metadata; never includes credentials or content."""
+        if self.mode == "local":
+            default_route = "local" if self.local_provider is not None else "unavailable"
+        elif self.mode == "online":
+            default_route = "online" if self.allow_remote and self.remote_provider is not None else "unavailable"
+        elif self.local_provider is not None:
+            default_route = "local"
+        elif self.allow_remote and self.remote_provider is not None:
+            default_route = "online"
+        else:
+            default_route = "unavailable"
         return {
             "component": "voice",
             "mode": self.mode,
             "local_available": self.local_provider is not None,
             "remote_available": self.remote_provider is not None and self.allow_remote,
             "remote_enabled": self.allow_remote,
-            "default_route": (
-                "local" if self.local_provider is not None
-                else "online" if self.mode != "local" and self.allow_remote
-                and self.remote_provider is not None else "unavailable"
-            ),
+            "default_route": default_route,
             "audio_persistence": False,
             "transcript_persistence": False,
             "event_schema": "heavenzfire.event.v1",
