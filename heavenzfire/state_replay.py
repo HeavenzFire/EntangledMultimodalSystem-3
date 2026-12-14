@@ -251,12 +251,16 @@ def make_checkpoint(state: Mapping[str, Any], sequence: int = 0,
     _canonical(state)
     if sequence == 0 and last_event_hash not in (None, GENESIS_HASH):
         raise StateReplayError("sequence-zero checkpoint must use the genesis hash")
+    if sequence > 0 and (not last_event_hash or last_event_hash == GENESIS_HASH):
+        raise StateReplayError("nonzero checkpoint requires a non-genesis event hash")
     if not isinstance(stream_id, str) or not stream_id:
         raise StateReplayError("checkpoint stream_id must be non-empty")
     clocks = dict(logical_clocks or {})
     for node, counter in clocks.items():
         if not isinstance(node, str) or not node or isinstance(counter, bool) or not isinstance(counter, int) or counter < 1:
             raise StateReplayError("checkpoint logical_clocks entries must be positive integer counters")
+    if sequence > 0 and not clocks:
+        raise StateReplayError("nonzero checkpoint requires logical-clock high-water marks")
     core = {
         "checkpoint_version": CHECKPOINT_VERSION,
         "sequence": sequence,
@@ -285,6 +289,8 @@ def _verify_checkpoint(checkpoint: Mapping[str, Any]) -> None:
         raise StateReplayError("checkpoint last_event_hash must be a SHA-256 digest")
     if seq == 0 and checkpoint["last_event_hash"] != GENESIS_HASH:
         raise StateReplayError("sequence-zero checkpoint must use the genesis hash")
+    if seq > 0 and checkpoint["last_event_hash"] == GENESIS_HASH:
+        raise StateReplayError("nonzero checkpoint requires a non-genesis event hash")
     if not isinstance(checkpoint["stream_id"], str) or not checkpoint["stream_id"]:
         raise StateReplayError("checkpoint stream_id must be non-empty")
     clocks = checkpoint["logical_clocks"]
@@ -293,6 +299,8 @@ def _verify_checkpoint(checkpoint: Mapping[str, Any]) -> None:
     for node, counter in clocks.items():
         if not isinstance(node, str) or not node or isinstance(counter, bool) or not isinstance(counter, int) or counter < 1:
             raise StateReplayError("checkpoint logical_clocks entries must be positive integer counters")
+    if seq > 0 and not clocks:
+        raise StateReplayError("nonzero checkpoint requires logical-clock high-water marks")
     core = {key: checkpoint[key] for key in required if key != "checksum"}
     if not isinstance(checkpoint["checksum"], str) or _digest(core) != checkpoint["checksum"]:
         raise StateReplayError("checkpoint checksum mismatch")
