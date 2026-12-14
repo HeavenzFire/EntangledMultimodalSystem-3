@@ -30,3 +30,6 @@ jobs:
       - name: Compile check
         working-directory: opt29_console_readiness
         run: python -m py_compile readiness_gate.py test_readiness_gate.py benchmark.py
+      - name: Measure uncached versus cached readiness (synthetic)
+        working-directory: opt29_console_readiness
+        run: python benchmark.py
