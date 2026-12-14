@@ -55,3 +55,16 @@ workspace, model aggregator, child-protection detector, emergency-response
 system, or financial reallocation authority. It does not validate the truth or
 safety of executor output. Human review and application-specific policy remain
 required for consequential actions.
+
+## Test coverage
+
+The focused suite in `tests/test_zero_quota_foreman.py` exercises admission,
+budget reservation, explicit DENY/ABSTAIN handling, policy exceptions, duplicate
+IDs, invalid roles and budgets, online-mode rejection, executor failures,
+reservation overruns, FIFO worker order, and hash-chain tamper detection.
+
+Run it from the repository root:
+
+```sh
+python -m pytest -q tests/test_zero_quota_foreman.py
+```

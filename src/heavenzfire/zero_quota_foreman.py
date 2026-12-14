@@ -143,7 +143,7 @@ class ZeroQuotaForeman:
                 return self._reject(task, "insufficient local resource budget")
             try:
                 decision = GateDecision(self._policy(task))
-            except (TypeError, ValueError):
+            except Exception:
                 decision = GateDecision.ABSTAIN
             if decision is not GateDecision.ALLOW:
                 state = (
