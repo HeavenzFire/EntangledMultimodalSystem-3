@@ -53,6 +53,16 @@ describe("local adapter boundary", () => {
     expect(() => assertLocalAdapter({ local: true, endpoint: "https://example.com", start() {} }, "test")).toThrow(/loopback-only/);
     expect(assertLocalAdapter({ local: true, endpoint: "http://127.0.0.1:5000", start() {} }, "test")).toBeTruthy();
   });
+  test("local wrappers retain trust metadata for controller enforcement", () => {
+    const { LocalSpeechInput, LocalSpeechOutput } = require("../local-adapters");
+    expect(new LocalSpeechInput({ local: true, start() {} }).local).toBe(true);
+    expect(new LocalSpeechOutput({ local: true, start() {} }).local).toBe(true);
+  });
+  test("controller rejects injected adapters without an explicit local declaration", () => {
+    const { VoiceController } = require("../voice-controller");
+    expect(() => new VoiceController({ speechInput: { start() {} } })).toThrow(/local: true/);
+    expect(() => new VoiceController({ speechOutput: { local: true, endpoint: "https://example.com", start() {} } })).toThrow(/loopback-only/);
+  });
 });
 
 const { VoiceController } = require("../voice-controller");
