@@ -10,10 +10,6 @@
 const THREE = require('three');
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const smoothstep = (a, b, x) => {
-  const t = clamp((x - a) / (b - a), 0, 1);
-  return t * t * (3 - 2 * t);
-};
 const finite = (v, name) => {
   if (!Number.isFinite(v)) throw new TypeError(name + ' must be finite');
   return v;
@@ -124,7 +120,6 @@ class ProceduralAnimationController {
       footLift: 0.13,
       footGroundOffset: 0.08,
       hipWidth: 0.18,
-      legLength: 0.9,
       proceduralWeight: 1,
       maxPelvisShift: 0.045,
       balanceGain: 0.18,
@@ -231,7 +226,7 @@ class ProceduralAnimationController {
     return { foot, stance, localPhase };
   }
 
-  _solveFoot(side, phase, frame, rootPosition, dt) {
+  _solveFoot(side, phase, frame, rootPosition) {
     const upper = this.bones[side + 'UpperLeg'];
     const lower = this.bones[side + 'LowerLeg'];
     const footBone = this.bones[side + 'Foot'];
@@ -353,8 +348,8 @@ class ProceduralAnimationController {
     const frame = this._frame();
     const leftPhase = this.phase;
     const rightPhase = (this.phase + 0.5) % 1;
-    const left = this._solveFoot('left', leftPhase, frame, rootPosition, dt);
-    const right = this._solveFoot('right', rightPhase, frame, rootPosition, dt);
+    const left = this._solveFoot('left', leftPhase, frame, rootPosition);
+    const right = this._solveFoot('right', rightPhase, frame, rootPosition);
     const balance = this._updateBalance(frame, rootPosition, left, right);
     this._updateGaze(dt);
     this.root.updateMatrixWorld(true);
