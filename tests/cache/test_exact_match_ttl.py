@@ -63,12 +63,17 @@ def test_lru_eviction():
     assert c.get("b",authorization_verified=True,safety_verified=True) is None
     assert c.get("a",authorization_verified=True,safety_verified=True)=={"k":"a"}
 
-def test_invalid_limits_and_non_json_rejected():
+def test_invalid_limits_keys_and_values_rejected():
     with pytest.raises(ValueError): ExactMatchTTLCache(ttl_seconds=0)
+    with pytest.raises(ValueError): ExactMatchTTLCache(ttl_seconds=float("nan"))
     with pytest.raises(ValueError): ExactMatchTTLCache(max_entries=0)
+    with pytest.raises(ValueError): ExactMatchTTLCache(max_entries=1.5)
     c=ExactMatchTTLCache()
     with pytest.raises(ValueError):
-        c.put("k",object(),authorization_verified=True,safety_verified=True,deterministic=True,
+        c.put("k",None,authorization_verified=True,safety_verified=True,deterministic=True,
+          independently_verified=True,side_effect_free=True)
+    with pytest.raises(ValueError):
+        c.put("",{},authorization_verified=True,safety_verified=True,deterministic=True,
           independently_verified=True,side_effect_free=True)
     with pytest.raises(ValueError):
         c.make_key({"x":float("nan")},route_fingerprint="r",policy_version="p")
