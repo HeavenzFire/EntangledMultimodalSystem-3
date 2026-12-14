@@ -13,6 +13,8 @@ Token: `HF-SOPHIA-ROOM-20261213-V1`
 import * as THREE from "three";
 import {createProceduralAvatarRig} from "./src/avatar/procedural-rig.mjs";
 import {AvatarController,RoomBoundsCollider} from "./src/avatar/avatar-controller.mjs";
+import {registerAvatarEventContract} from "./src/avatar/event-contract.mjs";
+registerAvatarEventContract(eventBus.registry);
 const rig=createProceduralAvatarRig(THREE); scene.add(rig.root);
 const controller=new AvatarController({rig,camera,domElement:renderer.domElement,
  collisionWorld:new RoomBoundsCollider({minX:-5,maxX:5,minZ:-5,maxZ:5,
