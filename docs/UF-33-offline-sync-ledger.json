@@ -1,0 +1,23 @@
+{
+  "schema": "heavenzfire.event.v1",
+  "work_item": "UF-33",
+  "component": "offline-sync",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "feat/uf-33-offline-sync-20261214",
+  "status": "implemented-pending-execution-verification",
+  "acceptance": {
+    "local_first": true,
+    "network_calls": false,
+    "telemetry": false,
+    "idempotent_import": true,
+    "atomic_import": true,
+    "concurrent_edit_visibility": true,
+    "silent_last_write_wins": false
+  },
+  "verification": {
+    "automated_tests": "not_run_in_remote_git_object_workflow",
+    "runtime_integration": "not_verified",
+    "peer_authentication": "not_implemented",
+    "payload_encryption": "delegated_to_host_application"
+  }
+}
