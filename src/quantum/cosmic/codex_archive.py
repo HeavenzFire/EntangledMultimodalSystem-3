@@ -103,6 +103,8 @@ class CodexRecord:
         payload_copy = dict(payload)
         _check_payload(payload_copy)
         timestamp = created_at or datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+        if not isinstance(timestamp, str):
+            raise ArchiveValidationError("created_at must be an ISO-8601 timestamp string")
         try:
             parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
         except (TypeError, ValueError) as exc:
