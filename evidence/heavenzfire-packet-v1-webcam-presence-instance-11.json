@@ -1,0 +1,122 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "packet_id": "HF-WEBCAM-PRESENCE-I11-20261214-01",
+  "parent_packet": "HF-PRESENCE-ADAPTER-I7-20261214-01",
+  "task_id": "HF-SOPHIA-ROOM-20261213-V1",
+  "component": {
+    "id": "webcam.presence",
+    "version": "1.0.0",
+    "owner_instance": "legion-11"
+  },
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "legion/instance-11-webcam-presence-20261214",
+  "base_branch": "legion/instance-7-presence-adapter-20261214",
+  "base_commit": "837bae78c1b24c9dd7af8d2bc44e3bdb5cebe020",
+  "source_commit": "37e3e15f4c285d69d4c581ddf26f88dd8aa9a675",
+  "proposal": {
+    "summary": "Add a browser-facing, user-gesture-driven, local-only webcam acquisition and lifecycle controller composed with Legion 7 PresenceAdapter.",
+    "files": [
+      "src/presence/webcam-presence.mjs",
+      "tests/webcam-presence.test.mjs",
+      "docs/webcam-presence.md",
+      "evidence/webcam-presence-verification.md"
+    ],
+    "dependencies": [
+      "navigator.mediaDevices.getUserMedia or compatible injected mediaDevices",
+      "Legion 7 PresenceAdapter",
+      "authenticated host consent/capability references",
+      "host authorization service",
+      "host event writer validating heavenzfire.event.v1"
+    ],
+    "capabilities": ["media.camera"],
+    "policy": "No camera acquisition until explicit start() invocation. PresenceAdapter must separately return exact +1 ALLOW bound to the provided consent_ref and capability_ref.",
+    "invariants": [
+      "Audio is disabled for camera acquisition.",
+      "Reject empty, audio-only and mixed-track streams.",
+      "Optional preview is local, muted and inline.",
+      "No frame reads, snapshots, recording, persistence, sockets, telemetry or uploads.",
+      "Late grants after cancellation, stop or disposal are stopped.",
+      "In-flight work remains serialized until browser and host promises settle.",
+      "Track-ended, explicit stop and disposal detach and stop camera tracks.",
+      "Canonical event envelope, ordering and durable ledger writes remain host-owned."
+    ]
+  },
+  "tests": {
+    "command": "node --test tests/webcam-presence.test.mjs",
+    "runtime": "Node.js v22.16.0",
+    "authored": 10,
+    "executed": 10,
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0,
+    "execution_scope": "Local Node run against a local working copy of the committed controller and tests, using mocked media devices, tracks, adapter and preview. Not a clean-checkout or browser/device run."
+  },
+  "independent_reviews": {
+    "builder": {
+      "verdict": "IMPLEMENTED",
+      "basis": "Controller, regression tests and integration documentation committed on isolated branch."
+    },
+    "tester": {
+      "verdict": "PASS_MOCKED_RUNTIME",
+      "basis": "10/10 local Node tests passed. Physical webcam, browser permission UX and OS behavior remain untested."
+    },
+    "adversary": {
+      "verdict": "CONDITIONAL_PASS",
+      "basis": "Found and fixed a cancellation/authorization overlap race in WebcamPresence. Identified a residual cross-caller in-flight reservation race in Legion 7 PresenceAdapter; this must be fixed by its owner before multi-caller production use."
+    },
+    "documenter": {
+      "verdict": "PASS",
+      "basis": "Privacy invariants, user gesture requirement, integration, API and remaining verification gates documented."
+    },
+    "cross_verifier": {
+      "verdict": "LIMITED_STATIC_REVIEW",
+      "targets": [
+        {
+          "component": "presence.adapter",
+          "owner_instance": "legion-7",
+          "result": "COMPLEMENTARY_OWNERSHIP_WITH_CONCURRENCY_FINDING",
+          "finding": "Duplicate media-kind check is before awaited authorization and does not reserve the kind; concurrent callers can both pass. Add an in-flight reservation and re-check after await."
+        },
+        {
+          "component": "avatar.controller",
+          "pull_request": 257,
+          "result": "NO_MEDIA_OWNERSHIP_COLLISION_FOUND",
+          "basis": "Reviewed PR description and controller diff. Avatar owns pose/input/collision; no camera acquisition or media lifecycle code identified. PR is draft/open; reported six-test evidence was not rerun."
+        }
+      ]
+    }
+  },
+  "execution_provenance": {
+    "worker_model": "Role-separated builder/tester/adversary/documenter review passes within one assistant execution; not separate OS processes or independently authenticated agents.",
+    "shared_ledger": "No live shared ledger writer or event-bus runtime was available. This packet and verification record are repository handoff artifacts.",
+    "commit_policy": "Branch-only. No merge, release, production activation or camera permission prompt."
+  },
+  "artifacts": [
+    {
+      "path": "src/presence/webcam-presence.mjs",
+      "git_blob_sha": "4a4da8607a3af2788f0f59779184d19d2f519afd"
+    },
+    {
+      "path": "tests/webcam-presence.test.mjs",
+      "git_blob_sha": "c3058941ac5d0cbcf0397981749ac1d35e1df290"
+    },
+    {
+      "path": "docs/webcam-presence.md",
+      "git_blob_sha": "84a4af7bbd9334426b13f8a3aa10b5ca84f541fe"
+    }
+  ],
+  "handoff": {
+    "next_owner": "independent browser integration verifier / PresenceAdapter owner",
+    "required_next_steps": [
+      "Fix Legion 7 PresenceAdapter concurrent attach reservation race.",
+      "Run a clean checkout test of both webcam-presence and presence-adapter suites.",
+      "Exercise permission allow, deny, dismiss, late grant and stop paths in supported browsers.",
+      "Verify physical track termination, browser indicators and local preview teardown.",
+      "Bind host authorization to authenticated principal, purpose, expiry, resource, consent and capability.",
+      "Validate complete heavenzfire.event.v1 envelopes and prove durable ledger append.",
+      "Perform browser and OS network-egress audit.",
+      "Attach independent verification receipt and raw test logs."
+    ],
+    "approval_required": "Zach"
+  }
+}
