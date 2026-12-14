@@ -46,8 +46,18 @@
     },
     "event_type": {
       "type": "string",
-      "minLength": 1,
-      "maxLength": 96
+      "enum": [
+        "proposal.created",
+        "evidence.added",
+        "claim.linked",
+        "draft.versioned",
+        "review.completed",
+        "risk.accepted",
+        "gate.blocked",
+        "gate.passed",
+        "release.authorized",
+        "correction.supersedes"
+      ]
     },
     "artifact": {
       "type": "object",
