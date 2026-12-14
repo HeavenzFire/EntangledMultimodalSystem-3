@@ -3,9 +3,10 @@
 - Repository: HeavenzFire/EntangledMultimodalSystem-3
 - Work branch: fractal/opt7-cheapest-capable-routing-20261214
 - Stack base: fractal/opt6-ledger-append-batching-20261214
+- Latest authored commit before PR creation: 276cd38b3a7eaaccf8a56da04c7644d57c4b592f
 - Scope: additive selector, focused tests, synthetic microbenchmark, documentation, CI.
 - Deletions: none.
-- Existing files modified: none.
+- Existing files modified: none; six new files added.
 - Main branch: not targeted or modified.
 
 ## Relationship to sibling work
@@ -24,16 +25,19 @@
   priced seats; unknown prices excluded; integer micro-USD estimates; hard
   budget cap; no implicit remote fallback; metadata-only events; no auto-retry.
 - Tests authored: 11 focused unit tests.
-- Local execution: not performed by the GitHub connector.
+- Local execution: not performed.
 - CI execution: pending until GitHub Actions reports a completed run.
-- Before/after performance: not yet measured. The included benchmark will
-  compare synthetic priority-first baseline vs cost-first selector at 128 seats.
+- Before/after performance: not yet measured. The included benchmark compares
+  synthetic priority-first baseline vs cost-first selector at 128 seats.
 - Provider billing, real inference latency, answer quality, and live Ollama /
   UnifiedField integration: not measured.
-- This evidence file must be updated only with observed CI/benchmark output.
+- The benchmark is not evidence of real provider spend reduction or a production
+  speedup; report median and P95 only after observed execution.
 
 ## Verification boundary
 The benchmark uses synthetic rates and a synthetic registry. Estimated prices
 are only as accurate as the registry supplied by the operator. No seat is
-treated as zero-cost merely because its price is missing. This component selects
-a seat; it does not invoke adapters or retry after execution failure.
+treated as zero-cost merely because its price is missing. A preferred seat only
+breaks an otherwise equal-cost tie (after HYBRID local preference). This
+component selects a seat; it does not invoke adapters or retry after execution
+failure.
