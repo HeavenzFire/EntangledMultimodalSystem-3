@@ -87,7 +87,8 @@ class Ledger:
         return True
 
     def export_jsonl(self) -> str:
-        return "".join(_canonical_json(event) + "\n" for event in self.events)
+        return "".join(_canonical_json(event) + "
+" for event in self.events)
 
 
 class ZeroQuotaForeman:
@@ -103,14 +104,12 @@ class ZeroQuotaForeman:
         executor: Callable[[TaskRequest], Any],
         policy: Optional[Callable[[TaskRequest], GateDecision]] = None,
         ledger: Optional[Ledger] = None,
-        local_only: bool = True,
     ) -> None:
         self._capacity = _validated_resources(capacity)
         self._available = dict(self._capacity)
         self._executor = executor
         self._policy = policy or (lambda _task: GateDecision.ALLOW)
         self.ledger = ledger or Ledger()
-        self.local_only = local_only
         self._queue: List[TaskRequest] = []
         self._states: Dict[str, TaskState] = {}
         self._lock = threading.RLock()
@@ -135,8 +134,6 @@ class ZeroQuotaForeman:
                 return self._reject(task, "unsupported worker role")
             if task.execution_mode not in ("local", "offline"):
                 return self._reject(task, "unsupported execution mode")
-            if self.local_only and task.execution_mode != "local" and task.execution_mode != "offline":
-                return self._reject(task, "local-only policy")
             try:
                 estimate = _validated_resources(task.estimate)
             except (TypeError, ValueError) as exc:
@@ -150,7 +147,11 @@ class ZeroQuotaForeman:
             except (TypeError, ValueError):
                 decision = GateDecision.ABSTAIN
             if decision is not GateDecision.ALLOW:
-                state = (\n                    TaskState.DENIED\n                    if decision is GateDecision.DENY\n                    else TaskState.ABSTAINED\n                )
+                state = (
+                    TaskState.DENIED
+                    if decision is GateDecision.DENY
+                    else TaskState.ABSTAINED
+                )
                 self._states[task.task_id] = state
                 self.ledger.append("task.admission_blocked", task.task_id, {
                     "decision": int(decision), "state": state.value,
@@ -177,13 +178,17 @@ class ZeroQuotaForeman:
                 return None
             task = self._queue.pop(0)
             self._states[task.task_id] = TaskState.RUNNING
-            self.ledger.append(\n                "task.started", task.task_id, {"worker_role": task.worker_role}\n            )
+            self.ledger.append(
+                "task.started", task.task_id, {"worker_role": task.worker_role}
+            )
         reserved = _validated_resources(task.estimate)
         try:
             result = self._executor(task)
             actual = result.get("usage", {}) if isinstance(result, Mapping) else {}
             actual = _validated_resources(actual)
-            if set(actual) - set(reserved) or any(\n                actual.get(key, 0) > amount for key, amount in reserved.items()\n            ):
+            if set(actual) - set(reserved) or any(
+                actual.get(key, 0) > amount for key, amount in reserved.items()
+            ):
                 raise ValueError("executor usage exceeded its reservation")
             with self._lock:
                 self._release_reservation(reserved, actual)
@@ -193,7 +198,11 @@ class ZeroQuotaForeman:
                         key: reserved[key] - actual.get(key, 0) for key in reserved
                     },
                 })
-            return {\n                "task_id": task.task_id,\n                "state": TaskState.SUCCEEDED.value,\n                "result": result,\n            }
+            return {
+                "task_id": task.task_id,
+                "state": TaskState.SUCCEEDED.value,
+                "result": result,
+            }
         except Exception as exc:
             with self._lock:
                 self._release_reservation(reserved, {})
@@ -205,11 +214,16 @@ class ZeroQuotaForeman:
             return {"task_id": task.task_id, "state": TaskState.FAILED.value,
                     "error": type(exc).__name__}
 
-    def _release_reservation(\n        self, reserved: Mapping[str, int], actual: Mapping[str, int]\n    ) -> None:
+    def _release_reservation(
+        self, reserved: Mapping[str, int], actual: Mapping[str, int]
+    ) -> None:
         # Actual use is charged against capacity; unused reservation is returned.
         for name, amount in reserved.items():
             self._available[name] += amount - actual.get(name, 0)
-            if (\n                self._available[name] < 0\n                or self._available[name] > self._capacity[name]\n            ):
+            if (
+                self._available[name] < 0
+                or self._available[name] > self._capacity[name]
+            ):
                 raise RuntimeError("resource accounting invariant violated")
 
 

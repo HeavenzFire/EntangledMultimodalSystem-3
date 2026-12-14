@@ -42,7 +42,9 @@ class ZeroQuotaForemanTests(unittest.TestCase):
     def test_deny_policy_blocks_task(self):
         foreman = ZeroQuotaForeman({"cpu": 5}, lambda _: None,
                                    policy=lambda _: GateDecision.DENY)
-        self.assertEqual(\n            foreman.submit(task(estimate={"cpu": 1})).state, TaskState.DENIED\n        )
+        self.assertEqual(
+            foreman.submit(task(estimate={"cpu": 1})).state, TaskState.DENIED
+        )
 
     def test_duplicate_ids_are_denied(self):
         self.foreman.submit(task())
@@ -50,12 +52,16 @@ class ZeroQuotaForemanTests(unittest.TestCase):
 
     def test_invalid_role_and_negative_budget_are_denied(self):
         self.assertEqual(self.foreman.submit(task("bad-role", role="boss")).decision,
-            GateDecision.DENY,\n        )
-        self.assertEqual(\n            self.foreman.submit(task("bad-budget", estimate={"cpu": -1})).decision,
+            GateDecision.DENY,
+        )
+        self.assertEqual(
+            self.foreman.submit(task("bad-budget", estimate={"cpu": -1})).decision,
                          GateDecision.DENY)
 
     def test_executor_failure_releases_entire_reservation(self):
-        foreman = ZeroQuotaForeman(\n            {"cpu": 10}, lambda _: (_ for _ in ()).throw(RuntimeError())\n        )
+        foreman = ZeroQuotaForeman(
+            {"cpu": 10}, lambda _: (_ for _ in ()).throw(RuntimeError())
+        )
         foreman.submit(task(estimate={"cpu": 4}))
         self.assertEqual(foreman.run_next()["state"], "failed")
         self.assertEqual(foreman.available["cpu"], 10)
