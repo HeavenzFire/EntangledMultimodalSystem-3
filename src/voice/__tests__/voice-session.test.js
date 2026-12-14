@@ -46,6 +46,7 @@ describe("heavenzfire.event.v1 voice ledger", () => {
   test("rejects transcript/audio content and unknown event types", async () => {
     const ledger = new VoiceEventLedger();
     await expect(ledger.append("voice.transcript.metadata", { transcript: "private words" }, { at: fixedNow() })).rejects.toThrow(/prohibited/);
+    await expect(ledger.append("voice.transcript.metadata", { note: "still private text" }, { at: fixedNow() })).rejects.toThrow(/privacy-sensitive/);
     await expect(ledger.append("voice.audio.uploaded", {}, { at: fixedNow() })).rejects.toThrow(/Unsupported/);
   });
 
@@ -83,6 +84,7 @@ describe("VoiceSession consent and lifecycle boundary", () => {
     expect(session.consent).toBe(false);
     expect(ledger.export()).not.toContain("private words");
     expect(ledger.snapshot().some(e => e.type === "voice.transcript.metadata")).toBe(true);
+    expect(ledger.snapshot().some(e => e.type === "voice.capture.stopped")).toBe(true);
   });
 
 
