@@ -117,6 +117,8 @@ class OfflineSyncStore:
         if not aggregate_id or not actor_id or not kind or not isinstance(payload, dict):
             raise EventValidationError("aggregate_id, actor_id, kind, and object payload are required")
         with self._lock, self._db:
+            if any(conflict.aggregate_id == aggregate_id for conflict in self.conflicts()):
+                raise EventValidationError("aggregate has unresolved concurrent events; reconcile before appending")
             head = self._db.execute(
                 "SELECT event_id, sequence FROM events WHERE aggregate_id=? "
                 "ORDER BY sequence DESC, event_id DESC LIMIT 1", (aggregate_id,)
