@@ -1,0 +1,44 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "room_token": "HF-SOPHIA-ROOM-20261213-V1",
+  "instance": 4,
+  "role": "local-inference-adapter",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "legion/instance-4-local-inference-adapter-20261214",
+  "base": "main",
+  "commits": [
+    "ed40971f646485049562a4031e0f38967105b4db",
+    "f624900e96cc469ef1cc17065df6d7ca1994b443"
+  ],
+  "changed_files": [
+    "frankenstein/core.py",
+    "tests/test_frankenstein_core.py"
+  ],
+  "verified_facts": [
+    "The base branch already contained an OpenAI-compatible chat adapter and task router.",
+    "The adapter is intended to support local Ollama, LM Studio, vLLM, and compatible endpoints.",
+    "Existing independent-review routing remains in place."
+  ],
+  "implementation": [
+    "Validate adapter identity, timeout, token limit, and temperature.",
+    "Reject URL credentials, query strings, fragments, and non-loopback plain HTTP.",
+    "Reject empty prompts and malformed or non-text model responses.",
+    "Normalize transport failures without exposing endpoint details."
+  ],
+  "test_cases_added": 7,
+  "runtime_test_status": "not_run_in_this_session",
+  "independent_cross_verification": "pending",
+  "shared_event_ledger": {
+    "event_schema": "heavenzfire.event.v1",
+    "availability": "not_found_in_repository_search",
+    "write_status": "not_published"
+  },
+  "merge_authorization": "Zach_only",
+  "merge_status": "not_merged",
+  "next_steps": [
+    "Run python -m unittest tests.test_frankenstein_core -v.",
+    "Have a separate instance inspect the adapter diff and test behavior.",
+    "Publish an event to the shared ledger only after its actual schema and transport are located.",
+    "Zach reviews the branch and explicitly authorizes any merge."
+  ]
+}
