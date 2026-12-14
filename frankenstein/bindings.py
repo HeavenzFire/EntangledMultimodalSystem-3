@@ -97,12 +97,12 @@ class JsonlEventLedger:
     def append(self, fields: Mapping[str, Any]) -> dict[str, Any]:
         previous = self._last_hash()
         event = {
+            **dict(fields),
             "schema": EVENT_SCHEMA,
             "event_id": str(uuid.uuid4()),
             "occurred_at": datetime.now(timezone.utc).isoformat(),
             "event_type": "binding.gate.decision",
             "previous_hash": previous,
-            **dict(fields),
         }
         event["event_hash"] = hashlib.sha256(_canonical_json(event)).hexdigest()
         self.path.parent.mkdir(parents=True, exist_ok=True)
