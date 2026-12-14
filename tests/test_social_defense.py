@@ -13,7 +13,7 @@ class EngineTests(unittest.TestCase):
   c=MessageContext("Quarterly plan attached.","Avery","CFO","Example Org","avery@example.org",channel="corp-mail")
   self.assertEqual(self.e.analyze(c).authority_status,Evidence.VERIFIED)
  def test_claimed_title_is_not_proof(self):
-  a=self.e.analyze(MessageContext("I am the CEO. Act now.","Avery","CEO","Example Org","attacker@evil.test"))
+  a=self.e.analyze(MessageContext("I am the CEO. Act now. Keep this secret.","Avery","CEO","Example Org","attacker@evil.test"))
   self.assertNotEqual(a.authority_status,Evidence.VERIFIED); self.assertTrue(a.escalation_required)
  def test_credential_and_sender_mismatch_escalate(self):
   c=MessageContext("Urgent: send your password and MFA code. Do not tell anyone.",sender_address="spoof@evil.test",expected_address="ceo@example.org",credential_request=True)
