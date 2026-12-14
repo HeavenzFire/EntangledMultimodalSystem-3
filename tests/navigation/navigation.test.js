@@ -63,6 +63,14 @@ describe('Agent 61 navigation core', () => {
     expect(route.status).toBe('success');
   });
 
+  test('freezes nested obstacle geometry and navmesh coordinate state', () => {
+    const field = new ObstacleField([{ type: 'circle', center: { x: 2, y: 3 }, radius: 1 }]);
+    const mesh = room();
+    expect(() => { field.obstacles[0].center.x = 99; }).toThrow();
+    expect(() => { mesh.origin.x = 99; }).toThrow();
+    expect(() => { mesh.walkable[0] = 0; }).toThrow();
+  });
+
   test('reports disconnected or blocked goals with a useful partial/unreachable status', () => {
     const mesh = buildNavigationMesh({
       bounds: { minX: 0, minY: 0, maxX: 10, maxY: 5 }, cellSize: 1,
