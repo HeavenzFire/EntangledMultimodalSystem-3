@@ -1,0 +1,4 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111827"><title>HeavenzFire — Offline</title></head>
+<body><main><h1>You're offline</h1><p>Your local workspace remains available where cached. Changes queued on this device will reconcile after a connection returns.</p><p id="status" role="status">Waiting for network…</p></main>
+<script>addEventListener('online',()=>{document.querySelector('#status').textContent='Connection restored. Queued work can now synchronize.'});</script></body></html>
