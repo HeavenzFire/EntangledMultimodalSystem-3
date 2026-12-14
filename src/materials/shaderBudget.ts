@@ -14,7 +14,11 @@ export class ShaderCompileBudget {
   reserve(key: string, complexity: number): (() => void) | null {
     if (!key || !Number.isFinite(complexity) || complexity < 0) throw new TypeError('A non-empty program key and non-negative complexity are required');
     const existing = this.reservations.get(key);
-    if (existing) { existing.references += 1; return this.releaseHandle(key); }
+    if (existing) {
+      if (existing.complexity !== complexity) throw new Error('Program key reused with a different complexity: ' + key);
+      existing.references += 1;
+      return this.releaseHandle(key);
+    }
     if (this.reservations.size >= this.config.maxPrograms || this.activeComplexity + complexity > this.config.maxComplexity) {
       this.rejected += 1; return null;
     }

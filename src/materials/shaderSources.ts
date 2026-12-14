@@ -6,7 +6,6 @@ export function applyPresetShader(preset: MaterialPreset, shader: { fragmentShad
   const declarations = /* glsl */ `
     uniform float hfTime;
     uniform float hfEffectStrength;
-    varying vec3 vViewPosition;
   `;
   let effect = '';
   switch (preset) {
@@ -22,7 +21,7 @@ export function applyPresetShader(preset: MaterialPreset, shader: { fragmentShad
       break;
     case 'sheer-fabric':
       effect = /* glsl */ `
-        vec2 hfUv = vUv * vec2(180.0, 120.0);
+        vec2 hfUv = gl_FragCoord.xy * vec2(0.18, 0.12);
         float hfWarp = 0.5 + 0.5 * sin(hfUv.x + 0.35 * sin(hfUv.y));
         float hfWeft = 0.5 + 0.5 * sin(hfUv.y + 0.35 * sin(hfUv.x));
         float hfWeave = mix(hfWarp, hfWeft, 0.5);
