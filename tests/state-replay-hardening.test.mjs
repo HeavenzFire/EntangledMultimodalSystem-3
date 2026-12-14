@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   FileStore, GENESIS_HASH, HashChainedLedger, LedgerError,
-  makeEvent, replayEvents
+  makeEvent, replayEvents, sha256
 } from '../src/ledger/index.mjs';
 
 function event(fields) { return makeEvent(fields); }
@@ -81,7 +81,6 @@ test('replay rejects unsupported event versions even with a valid hash', () => {
   });
   const altered = { ...unsupported, version: 2 };
   const { hash, ...body } = altered;
-  const { sha256 } = await import('../src/ledger/index.mjs');
   const versionTwo = { ...body, hash: sha256(body) };
   assert.throws(() => replayEvents([versionTwo]), { code: 'UNSUPPORTED_VERSION' });
 });
