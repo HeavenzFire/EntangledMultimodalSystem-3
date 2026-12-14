@@ -15,9 +15,9 @@ The implementation uses the shared event schema identifier
 - Local authorization is checked before local delivery.
 - Hybrid mode writes to the local transport (when configured) and local
   hash-chain evidence ledger before attempting any remote delivery.
-- Remote delivery requires both `allow_remote=True` and a fresh positive
-  authorization decision for the remote destination.
-- Restricted events are never sent to the remote transport.
+- Remote delivery requires both `allow_remote=True`, a fresh positive
+  authorization decision for the remote destination, and `classification=public`.
+- Internal and restricted events are never sent to the remote transport.
 - Remote transport failures are surfaced as `DeliveryError` and queued for
   explicit retry; retry checks remote authorization again.
 - Duplicate event IDs are rejected within the lifetime of one bridge instance.
@@ -86,5 +86,5 @@ python -m unittest discover -s tests/integrations -p 'test_oasis_bridge.py' -v
 ```
 
 The tests cover schema rejection, authorization denial, local-only/offline
-routing, restricted-data isolation, duplicate IDs, retry behavior, local
+routing, internal/restricted-data isolation, duplicate IDs, retry behavior, local
 transport failure recovery, and ledger tamper detection.
