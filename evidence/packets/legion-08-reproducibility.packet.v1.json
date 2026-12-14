@@ -1,0 +1,101 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "packet_id": "hf-legion-08-reproducibility-20261214",
+  "parent_packet": null,
+  "task_id": "HF-SOPHIA-ROOM-20261213-V1:reproducibility",
+  "component_id": "reproducibility",
+  "component_version": "0.1.0",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "feat/legion-08-reproducibility-20261214",
+  "source_commit": "c5f99f5559491711765320b07f44a5549f5ec208",
+  "base_commit": "246014e2d3ac9cf38d2c51bb4fea9c19cbe985c8",
+  "status": "PARTIAL_PENDING_INDEPENDENT_VERIFICATION",
+  "proposal": {
+    "files": [
+      {
+        "path": "src/reproducibility/canonical-json.cjs",
+        "commit": "270a6cca7599951443010ecff0b3959210aba2c3",
+        "git_blob_sha1": "23eeee0ba218d6083aad88cf01548b516d0f9b90",
+        "sha256": "PENDING"
+      },
+      {
+        "path": "tests/reproducibility.test.cjs",
+        "commit": "7d10e479d3e3688694ab084d854b8ed14ed3648a",
+        "sha256": "PENDING"
+      },
+      {
+        "path": "docs/reproducibility-v1.md",
+        "commit": "c5f99f5559491711765320b07f44a5549f5ec208",
+        "sha256": "PENDING"
+      }
+    ],
+    "summary": "Adds constrained canonical JSON serialization, SHA-256 event digesting, per-stream sequence/previous-hash verification, Jest tests, and a reproducibility contract."
+  },
+  "dependencies": [
+    "Node.js built-in crypto",
+    "Jest (existing package devDependency)",
+    "contracts/event-envelope-v1.schema.json at base commit"
+  ],
+  "capability_requirements": [
+    "read repository",
+    "create feature branch and commits"
+  ],
+  "threat_assumptions": [
+    "Event input is untrusted and must be parsed as JSON/plain data.",
+    "Hash chaining detects modification relative to a trusted head but does not authenticate authorship or prevent complete history rewrite.",
+    "No network, filesystem, media, credential or external service access is performed by the helper."
+  ],
+  "tests": {
+    "authored": "tests/reproducibility.test.cjs",
+    "command": "npx jest tests/reproducibility.test.cjs --runInBand",
+    "runtime": "Node.js available in local execution environment; exact runtime version not captured",
+    "local_smoke": {
+      "status": "PASS_LIMITED",
+      "count": 8,
+      "description": "Eight focused runtime assertions were run against a manually mirrored copy of the submitted module; this was not a clean checkout and does not substitute for the committed Jest suite."
+    },
+    "github_actions": {
+      "status": "NO_RUNS_RETURNED",
+      "workflow_runs": []
+    },
+    "commit_status": {
+      "status": "NO_STATUS_CHECKS_RETURNED",
+      "checks": []
+    }
+  },
+  "independent_review": {
+    "reviewer": "Legion instance 8 cross-review pass",
+    "source_repository": "HeavenzFire/EntangledMultimodalSystem-3",
+    "source_commit": "246014e2d3ac9cf38d2c51bb4fea9c19cbe985c8",
+    "source_artifact": "contracts/event-envelope-v1.schema.json",
+    "source_blob_sha1": "7a0c64cd4bfb86c3263ce223a9f79621a0c554ed",
+    "finding": "The upstream event schema permits previous_hash and event_hash but does not define canonical serialization, digest exclusion rules, genesis behavior, checkpoint trust or cross-runtime vectors."
+  },
+  "subworker_verdicts": {
+    "builder": {
+      "verdict": "PASS_IMPLEMENTED",
+      "scope": "Feature branch, module, tests and contract documentation created."
+    },
+    "tester": {
+      "verdict": "PARTIAL_PASS",
+      "scope": "Eight smoke assertions passed on a local mirror; committed Jest suite and clean-checkout reproduction remain unverified."
+    },
+    "adversary": {
+      "verdict": "BLOCKED_FOR_RELEASE",
+      "scope": "No trusted checkpoint/signature verification, schema validation, Python parity, certified RFC 8785 vectors, or full-history rewrite defense. These are explicitly outside current helper scope."
+    },
+    "documenter": {
+      "verdict": "PASS_HANDOFF_DRAFTED",
+      "scope": "Packet records exact repository, branch, commits, artifacts, test limitations and cross-review finding."
+    }
+  },
+  "role_execution_note": "Builder/tester/adversary/documenter are role-separated review passes performed within this assistant session, not four independently launched agent processes. Independent human/other-instance verification is still required.",
+  "unresolved": [
+    "Compute SHA-256 digests for all committed artifacts and replace PENDING values.",
+    "Run the committed Jest suite from a clean checkout and capture raw stdout/stderr, exit code and Node/Jest versions.",
+    "Obtain independent verifier identity and attestation.",
+    "Add cross-runtime canonicalization vectors and a Python implementation before declaring interoperability.",
+    "Decide and document trusted checkpoint/signature policy."
+  ],
+  "merge_authority": "Zach only; no merge performed."
+}
