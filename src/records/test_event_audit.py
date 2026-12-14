@@ -71,6 +71,18 @@ class UF21AuditTests(unittest.TestCase):
         with self.assertRaises(EventEnvelopeError):
             validate_event_v1(event)
 
+    def test_rejects_wrong_type_and_unknown_nested_fields(self):
+        with self.assertRaises(EventEnvelopeError):
+            validate_event_v1(envelope(classification=[]))
+        event = envelope()
+        event["producer"]["secret"] = "unexpected"
+        with self.assertRaises(EventEnvelopeError):
+            validate_event_v1(event)
+
+    def test_rejects_duplicate_consent_refs(self):
+        with self.assertRaises(EventEnvelopeError):
+            validate_event_v1(envelope(consent_refs=["consent-1", "consent-1"]))
+
     def test_viewer_cannot_append(self):
         with self.assertRaises(PermissionError):
             append_event(self.ledger, event=envelope(), actor="viewer",
