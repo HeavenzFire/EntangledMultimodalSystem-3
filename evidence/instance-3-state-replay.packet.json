@@ -1,0 +1,93 @@
+{
+  "protocol": "heavenzfire.packet.v1",
+  "packetId": "HF-PACKET-INSTANCE-3-STATE-REPLAY-20261214-001",
+  "createdAt": "2026-12-14T08:06:04Z",
+  "sessionId": "HF-SOPHIA-ROOM-20261213-V1",
+  "component": {
+    "name": "state-replay",
+    "version": "1.1.0",
+    "instance": 3,
+    "status": "draft-review"
+  },
+  "source": {
+    "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+    "branch": "feat/state-replay-hardening-instance-3-20261214",
+    "implementationCommit": "318be89f1d076127a93ca6669a7e059b5eb8c021",
+    "testCommit": "a1a3844485934d3377b9ea99da67cc4c823842f4",
+    "pullRequest": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/300",
+    "baseBranch": "feat/sophia-room-ledger-20261213",
+    "baseCommit": "7a806a1bf79ef6e5912e3879fb5253601747e3d8"
+  },
+  "exports": [
+    "src/ledger/index.mjs",
+    "tests/state-replay-hardening.test.mjs",
+    "src/ledger/STATE-REPLAY-HARDENING.md",
+    ".github/workflows/state-replay.yml"
+  ],
+  "dependencies": [
+    "Node.js 22 for focused CI",
+    "PR #254 ledger API and event model"
+  ],
+  "operationsAndEvents": [
+    "replay validates protocol version, event type, event identity, unique IDs, sequence, hash linkage, and monotonic logical time",
+    "load stages candidate records and verifies integrity plus state-machine semantics before mutating live state",
+    "RECOVER requires an existing retryable attempt, a fresh attempt ID, and a reason"
+  ],
+  "capabilities": [
+    "deterministic event replay",
+    "atomic restore on validation failure",
+    "duplicate event rejection during replay",
+    "monotonic logical-clock enforcement",
+    "recovery lineage validation"
+  ],
+  "ownership": {
+    "mergeAuthority": "Zach only",
+    "mergeAuthorized": false,
+    "branchOnly": true,
+    "coordinatorCommitAuthority": "Zach"
+  },
+  "snapshot": {
+    "parentLedgerPR": 254,
+    "crossReviewedPRs": [294, 265],
+    "newDraftPR": 300,
+    "changedFiles": 4,
+    "commitsOnBranch": 5,
+    "implementationGitBlobSha": "cd605a830590eaf65685490f39f95c752ee3ad57",
+    "testGitBlobSha": "7aefb6c5aa765e6a232d6e83cca4ff59b2e9b5ca",
+    "note": "Git blob IDs are not presented as SHA-256 content digests."
+  },
+  "failureSemantics": {
+    "invalidReplay": "fail closed",
+    "invalidRestore": "leave current in-memory state unchanged",
+    "orphanRecovery": "reject",
+    "unsupportedVersion": "reject",
+    "tornTail": "preserve and reject"
+  },
+  "testsAndCI": {
+    "existingParentLocalEvidence": "7 passed, 0 failed; local transcript only",
+    "newRegressionCases": 5,
+    "focusedWorkflow": ".github/workflows/state-replay.yml",
+    "remoteCI": "pending; no workflow run observed at handoff time",
+    "localExecutionByInstance3": false
+  },
+  "hashes": {
+    "gitObjectFormat": "SHA-1",
+    "implementationBlob": "cd605a830590eaf65685490f39f95c752ee3ad57",
+    "newTestBlobAtCreation": "7aefb6c5aa765e6a232d6e83cca4ff59b2e9b5ca",
+    "sha256ExecutionEvidence": null
+  },
+  "limitations": [
+    "FileStore remains single-writer and has no multi-process lock or replication",
+    "actor labels are not authenticated identities",
+    "hash chaining requires an independently trusted checkpoint",
+    "this is not distributed consensus or production certification",
+    "the coordination event is recorded as a local evidence artifact, not appended to an authoritative shared cross-instance ledger"
+  ],
+  "verification": {
+    "builder": "implemented",
+    "tester": "regression cases authored; awaiting remote CI",
+    "adversary": "independent review identified remaining authentication, trusted-checkpoint, and multi-writer limits",
+    "documenter": "handoff packet and hardening contract authored",
+    "independentHumanApproval": "not claimed"
+  }
+}
