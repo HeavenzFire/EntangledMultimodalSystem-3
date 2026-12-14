@@ -55,7 +55,7 @@ class OasisBridgeTests(unittest.TestCase):
         bridge = OasisBridge(
             local_transport=local, remote_transport=remote, allow_remote=False
         )
-        bridge.publish(self.event(), allow_all)
+        bridge.publish(self.event(classification=DataClass.PUBLIC), allow_all)
         self.assertEqual(local.events, ["evt-1"])
         self.assertEqual(remote.events, [])
 
@@ -102,7 +102,7 @@ class OasisBridgeTests(unittest.TestCase):
             local_transport=local, remote_transport=remote, allow_remote=True
         )
         bridge.publish(
-            self.event(),
+            self.event(classification=DataClass.PUBLIC),
             lambda event, destination: destination == "local",
         )
         self.assertEqual(local.events, ["evt-1"])
