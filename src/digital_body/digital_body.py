@@ -15,7 +15,7 @@ from .spatial_sensors import (
 class DigitalBody:
     """Framework for agent embodiment and interaction with the digital world."""
     
-    def __init__(self, name: str, capabilities: List[str], config: Optional[Dict] = None):
+    def __init__(self, name: str, capabilities: List[str], config: Optional[Dict] = None, voice_service: Optional[Any] = None):
         self.name = name
         self.capabilities = capabilities
         self.config = config or {}
@@ -480,14 +480,27 @@ class DigitalBody:
         }
     
     async def _execute_speech(self, parameters: Dict) -> Dict:
-        """Execute speech action."""
+        """Execute speech through the injected hybrid voice service."""
+        if self.voice_service is None:
+            return {
+                "status": "error",
+                "message": "Voice service is not configured; simulated speech is disabled"
+            }
+
         text = parameters.get("text")
         voice = parameters.get("voice", self.actuators["speech"]["voice"])
-        
-        # Simulate speech
+        language = parameters.get("language")
+        try:
+            audio = await self.voice_service.speak(
+                text, language=language, voice=voice
+            )
+        except Exception as exc:
+            self.logger.warning("Voice synthesis failed: %s", type(exc).__name__)
+            return {"status": "error", "message": "Voice synthesis failed"}
+
         return {
             "status": "success",
-            "text": text,
+            "audio": audio,
             "voice": voice,
             "timestamp": datetime.now().isoformat()
         }
