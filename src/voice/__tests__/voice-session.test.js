@@ -52,7 +52,7 @@ describe("heavenzfire.event.v1 voice ledger", () => {
 
   test("refuses writes when Web Crypto is unavailable", async () => {
     const ledger = new VoiceEventLedger({ cryptoProvider: null });
-    await expect(ledger.append("voice.capture.started", {}, { at: fixedNow() })).rejects.toThrow(/Web Crypto/);
+    await expect(ledger.append("voice.capture.started", { deviceSelected: false, sampleRate: null }, { at: fixedNow() })).rejects.toThrow(/Web Crypto/);
   });
 });
 
