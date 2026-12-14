@@ -14,15 +14,17 @@ from heavenzfire.optimization.parallel_shards import verify_shards
 
 
 def _digest_matches(payload: bytes) -> bool:
-    # Stable CPU work that independently recomputes a content digest.
-    return hashlib.sha256(payload).hexdigest() == hashlib.sha256(payload).hexdigest()
+    # Payload format: 32-byte SHA-256 prefix followed by the body.
+    if len(payload) < 32:
+        return False
+    return payload[:32] == hashlib.sha256(payload[32:]).digest()
 
 
 def run(shard_count: int, shard_bytes: int, workers: int) -> None:
-    payloads = [
-        (("shard-%08d-" % index).encode("ascii") + b"x" * shard_bytes)
-        for index in range(shard_count)
-    ]
+    payloads = []
+    for index in range(shard_count):
+        body = ("shard-%08d-" % index).encode("ascii") + b"x" * shard_bytes
+        payloads.append(hashlib.sha256(body).digest() + body)
     verifiers = [_digest_matches, _digest_matches]
 
     started = time.perf_counter()
