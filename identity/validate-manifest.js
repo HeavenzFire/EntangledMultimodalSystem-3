@@ -33,8 +33,8 @@ function validateManifest(manifest) {
   exactKeys(manifest.component, ['id', 'name', 'version', 'status', 'owner'], 'component');
   if (manifest.component.id !== 'UF-01' ||
       !/^\d+\.\d+\.\d+$/.test(manifest.component.version) ||
-      !['proposed', 'verified', 'deprecated', 'revoked'].includes(manifest.component.status)) {
-    throw new TypeError('invalid component identity, version, or status');
+      !['proposed', 'deprecated', 'revoked'].includes(manifest.component.status)) {
+    throw new TypeError('invalid component identity, version, or status; verified state is external');
   }
   nonEmptyString(manifest.component.name, 'component.name', 128);
   nonEmptyString(manifest.component.owner, 'component.owner', 128);
