@@ -57,6 +57,14 @@ class ReadinessGateTests(unittest.TestCase):
         self.assertIsNot(first, changed)
         self.assertEqual(changed.decision, Vote.ALLOW)
 
+    def test_cached_missing_workers_remain_visible(self):
+        gate = ReadinessGate()
+        first = gate.evaluate({})
+        second = gate.evaluate({})
+        self.assertIs(first, second)
+        self.assertEqual(len(second.missing_workers), 16)
+        self.assertEqual(second.abstain_count, 16)
+
     def test_invalid_quorum_rejected(self):
         with self.assertRaises(ValueError):
             evaluate_readiness({}, quorum=17)
