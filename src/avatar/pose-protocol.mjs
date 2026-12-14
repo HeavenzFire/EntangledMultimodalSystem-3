@@ -136,9 +136,21 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  */
 export function createPoseEvent(observation, envelope) {
   if (!observation || observation.protocolVersion !== POSE_PROTOCOL_VERSION ||
-      !Array.isArray(observation.landmarks)) {
+      !Array.isArray(observation.landmarks) || typeof observation.consentRef !== "string") {
     fail("UNVALIDATED_OBSERVATION", "A normalized UF-08 observation is required.", "$.observation");
   }
+  // Revalidate at the event boundary: callers may deserialize or forge objects
+  // between normalization and publication.
+  const safeObservation = normalizePoseObservation({
+    observedAtMs: observation.observedAtMs,
+    coordinateSpace: observation.coordinateSpace,
+    landmarks: observation.landmarks
+  }, {
+    consent: { granted: true, reference: observation.consentRef },
+    nowMs: observation.observedAtMs,
+    maxAgeMs: 0,
+    futureSkewMs: 0
+  });
   if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) {
     fail("ENVELOPE_REQUIRED", "The host must supply canonical event metadata.", "$.envelope");
   }
@@ -167,7 +179,7 @@ export function createPoseEvent(observation, envelope) {
     schema: "heavenzfire.event.v1",
     type: POSE_EVENT_TYPE,
     classification: POSE_CLASSIFICATION,
-    consent_refs: Object.freeze([observation.consentRef]),
+    consent_refs: Object.freeze([safeObservation.consentRef]),
     payload: Object.freeze({
       protocol_version: observation.protocolVersion,
       observed_at_ms: observation.observedAtMs,
