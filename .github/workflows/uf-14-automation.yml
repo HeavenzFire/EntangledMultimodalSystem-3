@@ -101,11 +101,11 @@ jobs:
               json.dump(event, f, indent=2, sort_keys=True)
               f.write("\n")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-              f.write("## UF-14 automation evidence\\n\\n")
-              f.write("| Worker | Result |\\n|---|---|\\n")
+              f.write("## UF-14 automation evidence\n\n")
+              f.write("| Worker | Result |\n|---|---|\n")
               for name, result in results.items():
-                  f.write(f"| {name} | {result} |\\n")
-              f.write(f"\\nLedger schema: `heavenzfire.event.v1`\\n")
+                  f.write(f"| {name} | {result} |\n")
+              f.write(f"\nLedger schema: `heavenzfire.event.v1`\n")
           PY
       - uses: actions/upload-artifact@v4
         with:
