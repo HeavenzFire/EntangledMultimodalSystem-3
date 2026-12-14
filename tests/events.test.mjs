@@ -55,3 +55,17 @@ test("duplicate contract registration is rejected",()=>{
   const r=new EventContractRegistry().register("room.started");
   assert.throws(()=>r.register("room.started"),{code:"DUPLICATE_CONTRACT"});
 });
+
+test("subscriber may await a causally nested publish without deadlocking",async()=>{
+  const {bus,records}=setup(); let nested=false;
+  bus.subscribe("room.started",async e=>{
+    if(e.sequence===1&&!nested){
+      nested=true;
+      const child=makeEvent({event_id:"123e4567-e89b-42d3-a456-426614174003",sequence:2,logical_clock:{node_id:"node-a",counter:2},payload:{mode:"nested"}});
+      await bus.publish(child,{principal:"host-room"});
+    }
+  });
+  const result=await bus.publish(makeEvent(),{principal:"host-room"});
+  assert.equal(result.accepted,true);
+  assert.deepEqual(records.map(e=>e.sequence),[1,2]);
+});
