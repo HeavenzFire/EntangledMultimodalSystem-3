@@ -11,8 +11,8 @@
     "repository": "HeavenzFire/EntangledMultimodalSystem-3",
     "branch": "feat/state-replay-hardening-instance-3-20261214"
   },
-  "type": "STATE_REPLAY_HARDENING_SUBMITTED",
-  "aggregateRevision": "a1a3844485934d3377b9ea99da67cc4c823842f4",
+  "type": "STATE_REPLAY_HARDENING_UPDATED",
+  "aggregateRevision": "54174483bd6be021ea7f7b42ae94719e3c901647",
   "correlationId": "HF-SOPHIA-ROOM-20261213-V1",
   "causationId": "PR-254",
   "classification": "repository-evidence",
@@ -25,9 +25,10 @@
     "changeSummary": [
       "independent replay checks for event version, type, identity, uniqueness, sequence, hash linkage, and logical clock",
       "atomic state restoration",
-      "recovery requires an existing retryable attempt and a reason"
+      "recovery requires an existing retryable attempt and a reason",
+      "canonical hashing rejects undefined, non-finite, cyclic, and non-plain-object values"
     ],
-    "verificationStatus": "remote workflow not yet observed",
+    "verificationStatus": "remote workflow not yet observed; local execution not claimed",
     "sharedLedgerAppendStatus": "not-appended; no authoritative shared cross-instance ledger path was located in the repository"
   },
   "evidenceRefs": [
