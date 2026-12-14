@@ -9,12 +9,11 @@ import hashlib
 import json
 import os
 import threading
-import time
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 SCHEMA = "heavenzfire.event.v1"
 GENESIS = "0" * 64
