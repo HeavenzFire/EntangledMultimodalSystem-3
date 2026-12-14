@@ -1,0 +1,39 @@
+{
+  "protocol": "heavenzfire.event.v1",
+  "eventId": "hf-event-instance-3-state-replay-20261214-001",
+  "streamId": "instance-3-evidence-local",
+  "sequence": 1,
+  "logicalClock": 1,
+  "sessionId": "HF-SOPHIA-ROOM-20261213-V1",
+  "producer": {
+    "instance": 3,
+    "role": "state-replay",
+    "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+    "branch": "feat/state-replay-hardening-instance-3-20261214"
+  },
+  "type": "STATE_REPLAY_HARDENING_SUBMITTED",
+  "aggregateRevision": "a1a3844485934d3377b9ea99da67cc4c823842f4",
+  "correlationId": "HF-SOPHIA-ROOM-20261213-V1",
+  "causationId": "PR-254",
+  "classification": "repository-evidence",
+  "consent": {
+    "basis": "explicit user instruction to contribute on a branch",
+    "scope": "this repository branch and draft pull request"
+  },
+  "payload": {
+    "pullRequest": 300,
+    "changeSummary": [
+      "independent replay checks for event version, type, identity, uniqueness, sequence, hash linkage, and logical clock",
+      "atomic state restoration",
+      "recovery requires an existing retryable attempt and a reason"
+    ],
+    "verificationStatus": "remote workflow not yet observed",
+    "sharedLedgerAppendStatus": "not-appended; no authoritative shared cross-instance ledger path was located in the repository"
+  },
+  "evidenceRefs": [
+    "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/254",
+    "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/294",
+    "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/265",
+    "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/300"
+  ]
+}
