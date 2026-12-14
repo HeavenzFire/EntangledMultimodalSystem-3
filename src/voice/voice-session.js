@@ -24,8 +24,8 @@ class VoiceSession {
   async grantConsent({ source = "user-action" } = {}) {
     if (source !== "user-action") throw new Error("Microphone consent must originate from an explicit user action");
     if (this.consent) return { granted: true, unchanged: true };
-    this.consent = true;
     await this._emit("voice.consent.granted", { source });
+    this.consent = true;
     return { granted: true };
   }
 
@@ -53,7 +53,13 @@ class VoiceSession {
       throw new Error("Voice capture was cancelled because consent changed during microphone startup");
     }
     this.captureActive = true;
-    await this._emit("voice.capture.started", { deviceSelected: Boolean(options.deviceId), sampleRate: Number.isFinite(result?.sampleRate) ? result.sampleRate : null });
+    try {
+      await this._emit("voice.capture.started", { deviceSelected: Boolean(options.deviceId), sampleRate: Number.isFinite(result?.sampleRate) ? result.sampleRate : null });
+    } catch (error) {
+      this.captureActive = false;
+      await this.controller.stop();
+      throw error;
+    }
     return result;
   }
 
@@ -63,7 +69,13 @@ class VoiceSession {
     if (next === this.pttActive) return { active: next, unchanged: true };
     this.pttActive = next;
     this.controller.setPushToTalk(next);
-    await this._emit(next ? "voice.ptt.started" : "voice.ptt.stopped");
+    try {
+      await this._emit(next ? "voice.ptt.started" : "voice.ptt.stopped");
+    } catch (error) {
+      this.pttActive = false;
+      this.controller.setPushToTalk(false);
+      throw error;
+    }
     return { active: next };
   }
 
