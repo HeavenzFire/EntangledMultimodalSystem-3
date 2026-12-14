@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from continuity_thread import (
+from continuity.continuity_thread import (
     ApprovalRequired, ContinuityLedger, LedgerError,
     authorize_external_action,
 )
