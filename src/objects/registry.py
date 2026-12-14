@@ -108,9 +108,11 @@ class ObjectRegistry:
     prior=self._db.execute("SELECT * FROM events WHERE idempotency_key=?",(idempotency_key,)).fetchone()
     if prior:
      payload=json.loads(prior["payload_json"])
-     if prior["event_type"]=="registered" and payload.get("object_id")==oid:
-      result=self.get(oid); self._db.execute("COMMIT"); return result
-     raise IdempotencyConflict("idempotency key already used")
+     expected={"name":name,"category":category,"owner":owner,"custodian":custodian,
+      "fingerprint":fingerprint,"external_key":external_key}
+     if prior["event_type"]=="registered" and all(payload.get(k)==v for k,v in expected.items()):
+      result=self.get(payload["object_id"]); self._db.execute("COMMIT"); return result
+     raise IdempotencyConflict("idempotency key already used for a different registration")
    self._db.execute("INSERT INTO objects VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
     (oid,name,category,description,owner,custodian,"available",1,fingerprint,external_key,now,now))
    self._append(oid,"registered",actor,source,{"object_id":oid,"name":name,"category":category,
