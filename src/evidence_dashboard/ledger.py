@@ -198,8 +198,16 @@ class EvidenceLedger:
             ).fetchone()
             previous_hash = previous["event_hash"] if previous else "GENESIS"
             payload_hash = hashlib.sha256(payload_json.encode("utf-8")).hexdigest()
+            verdict_payload = {
+                "verdict": verdict.value,
+                "discrepancy": discrepancy,
+                "rationale": rationale,
+            }
+            verdict_hash = hashlib.sha256(
+                canonical(verdict_payload).encode("utf-8")
+            ).hexdigest()
             event_hash = hashlib.sha256(
-                (previous_hash + payload_hash).encode("utf-8")
+                (previous_hash + payload_hash + verdict_hash).encode("utf-8")
             ).hexdigest()
 
             cursor = db.execute(
@@ -330,25 +338,62 @@ class EvidenceLedger:
 
     def verify_chain(self) -> Dict[str, Any]:
         with self._session() as db:
-            rows = db.execute("SELECT * FROM evidence ORDER BY evidence_id").fetchall()
+            rows = db.execute(
+                """
+                SELECT e.*, v.verdict, v.discrepancy, v.rationale
+                FROM evidence e
+                LEFT JOIN verdicts v USING (evidence_id)
+                ORDER BY e.evidence_id
+                """
+            ).fetchall()
 
         previous = "GENESIS"
         for row in rows:
+            evidence_id = row["evidence_id"]
+            if row["verdict"] is None:
+                return {
+                    "valid": False,
+                    "checked": evidence_id - 1,
+                    "broken_at": evidence_id,
+                }
+
             payload_hash = hashlib.sha256(
                 row["payload_json"].encode("utf-8")
             ).hexdigest()
-            expected = hashlib.sha256(
-                (previous + payload_hash).encode("utf-8")
+            verdict_payload = {
+                "verdict": row["verdict"],
+                "discrepancy": row["discrepancy"],
+                "rationale": row["rationale"],
+            }
+            verdict_hash = hashlib.sha256(
+                canonical(verdict_payload).encode("utf-8")
             ).hexdigest()
+            expected = hashlib.sha256(
+                (previous + payload_hash + verdict_hash).encode("utf-8")
+            ).hexdigest()
+
+            try:
+                record = EvidenceRecord(**json.loads(row["payload_json"]))
+                actual_verdict, actual_discrepancy, actual_rationale = evaluate(
+                    record
+                )
+            except (TypeError, ValueError, KeyError, json.JSONDecodeError):
+                actual_verdict = None
+                actual_discrepancy = None
+                actual_rationale = None
+
             if (
                 row["previous_hash"] != previous
                 or row["payload_sha256"] != payload_hash
                 or row["event_hash"] != expected
+                or row["verdict"] != getattr(actual_verdict, "value", None)
+                or row["discrepancy"] != actual_discrepancy
+                or row["rationale"] != actual_rationale
             ):
                 return {
                     "valid": False,
-                    "checked": row["evidence_id"] - 1,
-                    "broken_at": row["evidence_id"],
+                    "checked": evidence_id - 1,
+                    "broken_at": evidence_id,
                 }
             previous = row["event_hash"]
 
