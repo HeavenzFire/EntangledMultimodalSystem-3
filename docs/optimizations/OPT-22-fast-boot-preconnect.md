@@ -47,3 +47,18 @@ This is intentionally stacked on `opt/21-connection-pooling` and uses the same `
 ## Safety / non-goals
 
 No background network activity, telemetry, cloud dependency, credential storage, service-worker code injection, browser permissions, data extraction, or file deletion. No changes to `main`.
+
+## Local measurement observed in this session
+
+Python 3.13.5, loopback HTTP/1.1, 25 repetitions, isolated harness implementing the committed preconnect flow:
+
+| Metric | Median |
+|---|---:|
+| Cold first request (new connection) | 0.825 ms |
+| Preconnect setup | 0.145 ms |
+| First request after preconnect | 0.481 ms |
+| Preconnect + first request combined | 0.635 ms |
+
+The combined path was 0.190 ms (23.0%) lower than the cold first-request median in this synthetic loopback run. The request phase alone was 0.344 ms lower, with setup performed beforehand. The final run observed one created connection, one reuse, one request, zero discards.
+
+**Important qualification:** these figures came from a session-local isolated harness implementing the same preconnect lifecycle, not from executing the committed benchmark file or the GitHub Actions workflow. They are not internet, console, service-worker, or production measurements. The committed benchmark and repository CI remain unobserved; repeat them in the target runtime before promoting a performance claim.
