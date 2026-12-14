@@ -78,6 +78,16 @@ class GovernanceTests(unittest.TestCase):
         with self.assertRaises(LedgerIntegrityError):
             self.ledger.verify()
 
+    def test_expired_proposal_can_be_finalized(self):
+        from datetime import datetime, timedelta, timezone
+        expired = self.engine.create_proposal(
+            "Expired proposal", "No vote window remains.", "zach",
+            ["zach", "sophia", "lucifer"], QuorumPolicy(0.5, 0.6, 1),
+            expires_at=(datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat())
+        tally = self.engine.finalize(expired.proposal_id)
+        self.assertFalse(tally.quorum_met)
+        self.assertEqual(self.engine.status(expired.proposal_id), ProposalStatus.REJECTED)
+
     def test_policy_validation(self):
         with self.assertRaises(ValueError):
             QuorumPolicy(minimum_participation=0)
