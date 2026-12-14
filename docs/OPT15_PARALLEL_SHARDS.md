@@ -35,11 +35,11 @@ python -m unittest discover -s tests -p 'test_opt15_parallel_shards.py'
 Run the benchmark:
 
 ```bash
-python benchmarks/opt15_parallel_shards.py --shards 128 --bytes-per-shard 4096 --workers 4
+python benchmarks/opt15_parallel_shards.py --shards 128 --bytes-per-shard 4096 --workers 4 --repeat 7
 ```
 
 The benchmark executes the same payloads and verifiers sequentially and in
-parallel, checks output equivalence, and prints elapsed times and speedup.
+parallel, checks output equivalence, and prints median elapsed times, sample dispersion, and speedup.
 Thread parallelism is not guaranteed to improve CPU-bound Python work because
 of interpreter scheduling/GIL effects. Treat a single run as a smoke
 measurement; repeat with fixed hardware/runtime and report median and spread
