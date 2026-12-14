@@ -1,0 +1,28 @@
+name: UF-10 Verifier
+
+on:
+  push:
+    branches:
+      - feat/uf-10-verifier
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'src/assurance/**'
+      - 'tests/assurance/**'
+      - 'docs/uf-10-verifier.md'
+      - '.github/workflows/uf-10-verifier.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verifier-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run independent verifier tests
+        run: node --test tests/assurance/verifier.test.cjs
