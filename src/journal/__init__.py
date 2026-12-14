@@ -1,7 +1,5 @@
 """Consent-gated, tamper-evident reflection journal."""
 
-from .vault import LocalWrappedKeyVault
-
 from .core import (
     ConsentError,
     Journal,
@@ -9,6 +7,8 @@ from .core import (
     KeyVault,
     RetractionError,
 )
+
+from .vault import LocalWrappedKeyVault
 
 __all__ = [
     "ConsentError",
