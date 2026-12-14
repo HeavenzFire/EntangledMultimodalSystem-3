@@ -112,6 +112,8 @@ export class DenyByDefaultSecurity {
           purpose: request.purpose ?? null,
           principal_id: principalId,
           capability_id: capabilityId,
+          session_id: request.sessionId,
+          correlation_id: request.correlationId,
           logical_clock: { node_id: this.nodeId, counter: logicalCounter },
         },
       };
