@@ -482,18 +482,21 @@ function steer(agentInput, path, obstacles = new ObstacleField(), mesh, options 
       const direction = { x: preferred.x * c - preferred.y * s, y: preferred.x * s + preferred.y * c };
       const candidateVelocity = { x: direction.x * speed, y: direction.y * speed };
       let collision = false, clearance = Infinity, progress = 0;
+      let previous = position;
       for (let t = dt; t <= horizon + EPSILON; t += dt) {
         const future = { x: position.x + candidateVelocity.x * t, y: position.y + candidateVelocity.y * t };
         const futureObstacles = obstacles.predicted(t);
-        if (futureObstacles.isBlocked(future, radius) || (mesh && (() => {
-          const cell = mesh.worldToCell(future);
-          return !cell || !mesh.isStaticWalkable(cell);
-        })())) { collision = true; break; }
+        const intervalObstacles = obstacles.predicted(Math.max(0, t - dt / 2));
+        const segmentBlocked = mesh
+          ? !lineClear(mesh, previous, future, intervalObstacles, radius)
+          : intervalObstacles.blocksSegment(previous, future, radius);
+        if (segmentBlocked || futureObstacles.isBlocked(future, radius)) { collision = true; break; }
         for (const obstacle of futureObstacles.obstacles) {
           const center = obstacle.type === 'circle' ? obstacle.center : obstacle.polygon[0];
           clearance = Math.min(clearance, distance(future, center) - radius - (obstacle.radius || 0));
         }
         progress = distance(position, waypoint) - distance(future, waypoint);
+        previous = future;
       }
       if (collision) continue;
       const alignment = 1 - dot(normalize(candidateVelocity), preferred);
