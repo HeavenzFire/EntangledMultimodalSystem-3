@@ -23,10 +23,13 @@ class AuthorityVerifier:
           p.role.casefold()==(c.claimed_role or "").casefold() and
           p.organization.casefold()==(c.claimed_organization or "").casefold()]
         if not matches: return Evidence.UNVERIFIED,"Claim does not match an enabled registry entry."
+        if len(matches) != 1: return Evidence.CONTRADICTED,"Registry contains ambiguous duplicate authority records."
         p=matches[0]
         if not c.sender_address or c.sender_address.casefold()!=p.address.casefold():
             return Evidence.CONTRADICTED,"Observed sender address does not match the registered address."
-        if p.approved_channels and c.channel not in p.approved_channels:
+        if not p.approved_channels:
+            return Evidence.UNVERIFIED,"Registry has no approved channel for this principal."
+        if c.channel not in p.approved_channels:
             return Evidence.CONTRADICTED,"Message arrived through a channel not approved for this principal."
         if c.expected_address and c.expected_address.casefold()!=p.address.casefold():
             return Evidence.CONTRADICTED,"Expected address conflicts with the trust registry."
