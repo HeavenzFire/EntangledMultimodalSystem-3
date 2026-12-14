@@ -250,12 +250,15 @@ def validate_export(data: Any, format: Optional[str] = None) -> Dict[str, Any]:
         raise PortabilityError("Import exceeds the maximum allowed size.")
     fmt = (format or "").lower()
     if not fmt:
-        if raw.startswith(b"PK\x03\x04"):
+        if raw.startswith(b"PK\\x03\\x04"):
             fmt = "zip"
-        elif raw.lstrip().startswith(b"{"):
-            fmt = "json"
         else:
-            fmt = "jsonl"
+            first_line = raw.lstrip().splitlines()[0] if raw.strip() else b""
+            try:
+                first_record = _parse_json(first_line)
+            except PortabilityError:
+                first_record = None
+            fmt = "jsonl" if isinstance(first_record, dict) and "record" in first_record else "json"
     if fmt == "json":
         envelope = _parse_json(raw)
     elif fmt == "jsonl":
