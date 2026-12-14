@@ -1,0 +1,24 @@
+name: UF-11 Security Deny-by-Default
+
+on:
+  push:
+    branches:
+      - feat/uf-11-security-deny-by-default-20261214
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deny-by-default:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run UF-11 adversarial authorization tests
+        run: node --test tests/deny-by-default.test.mjs
+      - name: Run existing security regression tests
+        run: node --test tests/security.test.mjs
