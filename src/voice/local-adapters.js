@@ -15,12 +15,20 @@ function assertLocalAdapter(adapter, label) {
 }
 
 class LocalSpeechInput {
-  constructor(adapter) { this.adapter = assertLocalAdapter(adapter, "Speech input"); }
+  constructor(adapter) {
+    this.adapter = assertLocalAdapter(adapter, "Speech input");
+    this.local = true;
+    this.endpoint = this.adapter.endpoint;
+  }
   start(options) { return this.adapter.start(options); }
   stop() { return this.adapter.stop?.(); }
 }
 class LocalSpeechOutput {
-  constructor(adapter) { this.adapter = assertLocalAdapter(adapter, "Speech output"); }
+  constructor(adapter) {
+    this.adapter = assertLocalAdapter(adapter, "Speech output");
+    this.local = true;
+    this.endpoint = this.adapter.endpoint;
+  }
   start(text, options) { return this.adapter.start({ text, ...options }); }
   stop() { return this.adapter.stop?.(); }
 }
