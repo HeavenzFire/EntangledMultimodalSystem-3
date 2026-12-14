@@ -64,7 +64,7 @@ class VoiceController {
   setPushToTalk(pressed) {
     this.pushToTalk = Boolean(pressed);
     if (!this.pushToTalk) {
-      this.vad.reset(); Promise.resolve(this.speechInput?.stop?.()).catch(this.onError);
+      this.vad.reset(); Promise.resolve().then(() => this.speechInput?.stop?.()).catch(this.onError);
       if (this.state === STATES.LISTENING) this.machine.transition(STATES.READY);
       this.onSpeechEnd({ reason: "release" });
     }
@@ -103,7 +103,7 @@ class VoiceController {
     if (this.pendingCapture) { try { await this.pendingCapture; } catch (_) {} this.pendingCapture = null; }
     this.pushToTalk = false;
     Promise.resolve(this.speechInput?.stop?.()).catch(this.onError);
-    Promise.resolve(this.speechOutput?.stop?.()).catch(this.onError);
+    Promise.resolve().then(() => this.speechOutput?.stop?.()).catch(this.onError);
     const tracks = this.stream?.getTracks?.() || [];
     await this._releaseResources();
     this.vad.reset(); this.visemes.reset();
