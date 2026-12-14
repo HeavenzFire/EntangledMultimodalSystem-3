@@ -20,6 +20,10 @@ Adds `format_console_report(report)`, a deterministic line-oriented formatter. I
 - Nine-round before/after benchmark reports medians and every sample.
 - A 16-job CI matrix repeats compile, focused tests, and the benchmark.
 
+## Preliminary local measurement
+
+An independent local reproduction of the same single-probe control flow used a trivial in-memory probe, 9 rounds, and 300 calls per round. Median time per readiness call was **0.149687 ms** for the previous executor-per-call path and **0.001960 ms** for the inline path, a **98.69%** reduction in this microbenchmark. This is process-local Python overhead only; the committed benchmark and CI results remain the reproducible repository check, and neither establishes internet, service-worker, or production latency.
+
 ## Measurement qualification
 
 Run `python benchmarks/opt30_single_probe_fast_path.py`. It compares the pre-change executor-per-call path with the optimized path for one trivial in-memory probe. Results are process-local Python microbenchmarks, not internet latency, browser startup, service-worker activation, or production workload measurements.
