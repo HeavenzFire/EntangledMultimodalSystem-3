@@ -46,3 +46,5 @@ test('clear resets to UNKNOWN and unsubscribe detaches',()=>{
  hud.update('pantheon',{online:true});off();hud.clear('pantheon');assert.equal(calls,1);
  assert.equal(hud.snapshot().panels.find(p=>p.id==='pantheon').status,'UNKNOWN');
 });
+
+test('future-dated telemetry fails closed as STALE under clock skew',()=>{const hud=new HudController({clock:()=>100,staleAfterMs:50});hud.update('peerlink',{online:true,updatedAt:101});assert.equal(hud.snapshot().panels.find(p=>p.id==='peerlink').status,'STALE');});
