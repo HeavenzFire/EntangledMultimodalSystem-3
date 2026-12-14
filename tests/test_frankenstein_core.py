@@ -2,11 +2,14 @@ import threading
 import time
 import unittest
 
-from frankenstein.core import (
-    FrankensteinEngine,
-    MAX_REVIEW_WORKERS,
-    ModelResponse,
-)
+from frankenstein.core import FrankensteinEngine, MAX_REVIEW_WORKERS, ModelResponse
+
+
+class Activity:
+    def __init__(self):
+        self.active = 0
+        self.max_active = 0
+        self.lock = threading.Lock()
 
 
 class FakeAdapter:
@@ -21,26 +24,26 @@ class FakeAdapter:
 
 
 class TrackingAdapter(FakeAdapter):
-    def __init__(self, name, delay=0.02, fail=False):
+    def __init__(self, name, activity, delay=0.02, fail=False):
         super().__init__(name, name)
+        self.activity = activity
         self.delay = delay
         self.fail = fail
-        self.active = 0
-        self.max_active = 0
-        self.lock = threading.Lock()
 
     def generate(self, system_prompt, user_prompt):
-        with self.lock:
-            self.active += 1
-            self.max_active = max(self.max_active, self.active)
+        with self.activity.lock:
+            self.activity.active += 1
+            self.activity.max_active = max(
+                self.activity.max_active, self.activity.active
+            )
         try:
             time.sleep(self.delay)
             if self.fail:
                 raise RuntimeError("expected test failure")
             return ModelResponse("fake-model", self.output, self.name)
         finally:
-            with self.lock:
-                self.active -= 1
+            with self.activity.lock:
+                self.activity.active -= 1
 
 
 class FrankensteinEngineTests(unittest.TestCase):
@@ -79,33 +82,48 @@ class FrankensteinEngineTests(unittest.TestCase):
             )
 
     def test_parallel_reviews_preserve_configured_order(self):
+        activity = Activity()
         primary = FakeAdapter("primary", "answer")
-        reviewers = [TrackingAdapter(f"review-{i}", delay=(15 - i) * 0.001) for i in range(15)]
+        reviewers = [
+            TrackingAdapter(f"review-{i}", activity, delay=(15 - i) * 0.001)
+            for i in range(15)
+        ]
         adapters = {"primary": primary, **{item.name: item for item in reviewers}}
-        engine = FrankensteinEngine(adapters, {"general": "primary"}, [item.name for item in reviewers])
+        engine = FrankensteinEngine(
+            adapters, {"general": "primary"}, [item.name for item in reviewers]
+        )
 
         result = engine.run("Check this")
 
-        self.assertEqual([item.reviewer for item in result.reviews], [item.name for item in reviewers])
+        self.assertEqual(
+            [item.reviewer for item in result.reviews],
+            [item.name for item in reviewers],
+        )
         self.assertEqual(result.review_status, "completed")
-        self.assertGreater(max(item.max_active for item in reviewers), 0)
+        self.assertGreater(activity.max_active, 1)
 
     def test_review_fanout_is_bounded_at_sixteen(self):
+        activity = Activity()
         primary = FakeAdapter("primary", "answer")
-        reviewers = [TrackingAdapter(f"review-{i}") for i in range(20)]
+        reviewers = [
+            TrackingAdapter(f"review-{i}", activity) for i in range(20)
+        ]
         adapters = {"primary": primary, **{item.name: item for item in reviewers}}
-        engine = FrankensteinEngine(adapters, {"general": "primary"}, [item.name for item in reviewers])
+        engine = FrankensteinEngine(
+            adapters, {"general": "primary"}, [item.name for item in reviewers]
+        )
 
         result = engine.run("Check this")
 
         self.assertEqual(len(result.reviews), 20)
-        self.assertLessEqual(max(item.max_active for item in reviewers), MAX_REVIEW_WORKERS)
-        self.assertGreater(max(item.max_active for item in reviewers), 1)
+        self.assertLessEqual(activity.max_active, MAX_REVIEW_WORKERS)
+        self.assertGreater(activity.max_active, 1)
 
     def test_one_reviewer_failure_does_not_erase_other_reviews(self):
+        activity = Activity()
         primary = FakeAdapter("primary", "answer")
-        good = TrackingAdapter("good", delay=0.001)
-        bad = TrackingAdapter("bad", delay=0.001, fail=True)
+        good = TrackingAdapter("good", activity, delay=0.001)
+        bad = TrackingAdapter("bad", activity, delay=0.001, fail=True)
         engine = FrankensteinEngine(
             {"primary": primary, "good": good, "bad": bad},
             {"general": "primary"},
