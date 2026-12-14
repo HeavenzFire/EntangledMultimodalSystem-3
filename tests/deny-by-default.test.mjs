@@ -164,3 +164,10 @@ test("sequential decisions have monotonic sequence and logical clock", async () 
   assert.deepEqual(events.map(event => event.sequence), [1, 2]);
   assert.deepEqual(events.map(event => event.logical_clock.counter), [1, 2]);
 });
+
+test("malformed session and correlation IDs are replaced with valid UUIDs", async () => {
+  const { security, events } = fixture();
+  await security.authorize({ ...request, sessionId: "attacker-controlled", correlationId: "not-a-uuid" });
+  assert.match(events[0].session_id, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.match(events[0].correlation_id, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+});
