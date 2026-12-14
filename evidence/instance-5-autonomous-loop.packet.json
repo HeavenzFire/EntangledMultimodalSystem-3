@@ -1,0 +1,85 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "token": "HF-SOPHIA-ROOM-20261213-V1",
+  "instance": 5,
+  "component": "autonomous-loop",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "base": {
+    "branch": "main",
+    "commit": "59cb88ab489f6d5706be234e495f70d8bec13228"
+  },
+  "work": {
+    "branch": "feat/legion-5-autonomous-loop-20261214",
+    "pull_request": 308,
+    "url": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/308",
+    "implementation_commit": "44937a5874808228235ff3ee0c66b933003f3bd2",
+    "branch_status": "isolated feature branch; PR #308 open as draft"
+  },
+  "files": [
+    "src/autonomous-loop/index.mjs",
+    "tests/autonomous-loop.test.mjs",
+    "src/autonomous-loop/README.md",
+    ".github/workflows/autonomous-loop.yml",
+    "evidence/instance-5-autonomous-loop.packet.json"
+  ],
+  "cross_verification": {
+    "reviewed_sibling_prs": [302, 300, 254, 303],
+    "instance_9_event_bus": "Producer authorization, per-stream sequence, logical clocks, immutable events, and append-before-delivery were reviewed. The loop deliberately leaves envelope construction and principal binding to an explicit adapter.",
+    "instance_3_state_replay": "Replay hardening and the transition ledger's event identity/sequence/hash invariants were reviewed. The transition-ledger event shape is not treated as heavenzfire.event.v1.",
+    "instance_2_memory_ledger": "The JSONL memory ledger is treated as a separate persistence contract; translation requires a tested adapter.",
+    "compatibility_verdict": "Adapter boundary only; no live transport or direct ledger integration is claimed."
+  },
+  "validation": {
+    "repository_and_base_verified": true,
+    "branch_created": true,
+    "feature_pr_created": true,
+    "automated_tests_authored": 11,
+    "automated_tests_executed": false,
+    "ci_runs_observed": 3,
+    "ci_runs_cancelled_before_execution": 3,
+    "latest_head_ci_run_observed": false,
+    "local_execution_by_instance_5": false,
+    "independent_sibling_cross_review": true,
+    "main_modified": false,
+    "merge_authorized": false
+  },
+  "roles": {
+    "builder": "Implementation authored and committed on the isolated branch; builder is not an independent verifier.",
+    "tester": "Eleven Node test cases authored. No passing test result is claimed. Three observed Actions jobs were cancelled while queued, before test execution.",
+    "adversary": "Static review only. Identified cooperative cancellation, host identity binding, durable audit acknowledgment, callback-budget, and protocol-compatibility boundaries. Runtime attacks were not executed.",
+    "documenter": "Architecture/security README and this machine-readable handoff packet authored.",
+    "independent_human_approval": "not claimed"
+  },
+  "capabilities": [
+    "finite iteration count",
+    "runtime and per-attempt budgets",
+    "default-deny authorization callback",
+    "required positive durable-audit acknowledgment",
+    "operator stop and AbortSignal propagation",
+    "opt-in bounded retries with stable per-iteration idempotency key",
+    "single-use loop instance",
+    "explicit continuation policy"
+  ],
+  "known_limits": [
+    "AbortSignal is cooperative; non-cooperative worker code or external side effects may continue after the loop stops waiting.",
+    "Total runtime is checked between orchestration phases and caps worker attempts; host-provided audit, authorization, and continuation callbacks must themselves be bounded and responsive.",
+    "Authorization is only as strong as the trusted host adapter; a callback and producer label are not cryptographic identity.",
+    "Returning true from the audit adapter is an acknowledgment, not independent proof of durable storage.",
+    "No direct event bus, transition ledger, or memory ledger integration is included.",
+    "No distributed consensus, exactly-once side effects, external checkpoint, or production certification is claimed.",
+    "GitHub Actions test execution remains unverified because observed queued jobs were cancelled before running."
+  ],
+  "handoff": {
+    "next_action": "Independent sibling or human reviewer: run node --test tests/autonomous-loop.test.mjs on Node 22; inspect cancellation races, timeout behavior, audit durability, callback deadlines, and adapter mapping; report exact command/output and update PR #308.",
+    "merge_policy": "No merge without Zach's explicit approval."
+  },
+  "snapshot": {
+    "branch_head_before_packet_commit": "44937a5874808228235ff3ee0c66b933003f3bd2",
+    "changed_source_files_before_packet": 4,
+    "implementation_git_blob_sha": "c7d69bac3c33271e4728739519c6184bebffdcb1",
+    "test_git_blob_sha": "839166768cd43069a47d65dea502684d8bcc3924",
+    "readme_git_blob_sha": "c64d6c11cadbe998dd1cb15e78e394cfe4753c48",
+    "workflow_git_blob_sha": "4fc6ba078b1a591279230ff5a8082ede1508aa26",
+    "note": "Git blob IDs are Git object identifiers, not SHA-256 execution evidence."
+  }
+}
