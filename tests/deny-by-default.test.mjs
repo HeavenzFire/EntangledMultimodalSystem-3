@@ -171,3 +171,22 @@ test("malformed session and correlation IDs are replaced with valid UUIDs", asyn
   assert.match(events[0].session_id, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
   assert.match(events[0].correlation_id, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 });
+
+test("concurrent decisions serialize evidence sequence allocation", async () => {
+  const { security, events } = fixture({
+    appendEvent: async event => {
+      await new Promise(resolve => setTimeout(resolve, 2));
+      events.push(event);
+      return true;
+    },
+  });
+  const results = await Promise.all([
+    security.authorize(request),
+    security.authorize(request),
+    security.authorize(request),
+    security.authorize(request),
+  ]);
+  assert.ok(results.every(result => result.allowed));
+  assert.deepEqual(events.map(event => event.sequence), [1, 2, 3, 4]);
+  assert.deepEqual(events.map(event => event.logical_clock.counter), [1, 2, 3, 4]);
+});
