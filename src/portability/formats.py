@@ -56,7 +56,7 @@ def _check_json_tree(value: Any, depth: int = 0) -> None:
     raise PortabilityError("Unsupported value type: " + type(value).__name__)
 
 
-def _reject_duplicate_keys(pairs):
+def _reject_duplicate_keys(pairs: Any) -> Dict[str, Any]:
     result = {}
     for key, value in pairs:
         if key in result:
@@ -99,7 +99,9 @@ def _timestamp(value: Optional[str]) -> str:
     return parsed.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def _manifest(producer: Optional[Mapping[str, str]], exported_at: Optional[str]) -> Dict[str, Any]:
+def _manifest(
+    producer: Optional[Mapping[str, str]], exported_at: Optional[str]
+) -> Dict[str, Any]:
     producer_data = dict(producer or {"name": "HeavenzFire", "version": "unknown"})
     if set(producer_data) - {"name", "version"}:
         raise PortabilityError("producer accepts only name and version.")
@@ -120,7 +122,9 @@ def _integrity(state: Any) -> Dict[str, str]:
     return {"algorithm": "sha-256", "digest": digest}
 
 
-def _envelope(state: Any, producer: Optional[Mapping[str, str]], exported_at: Optional[str]):
+def _envelope(
+    state: Any, producer: Optional[Mapping[str, str]], exported_at: Optional[str]
+) -> Dict[str, Any]:
     _check_json_tree(state)
     if not isinstance(state, dict):
         raise PortabilityError("Top-level application state must be a JSON object.")
