@@ -19,6 +19,7 @@ class DigitalBody:
         self.name = name
         self.capabilities = capabilities
         self.config = config or {}
+        self.voice_service = voice_service
         self.logger = logging.getLogger(f"DigitalBody.{name}")
         self.sensors = {}
         self.actuators = {}
