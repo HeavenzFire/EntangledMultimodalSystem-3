@@ -43,6 +43,14 @@ class MusicRoomTests(unittest.TestCase):
         self.assertIn(("stop",), self.local.calls)
         self.assertIn(("play", "r"), self.online.calls)
 
+    def test_revoking_online_access_stops_active_remote_playback(self):
+        self.room.set_online_enabled(True)
+        self.room.enqueue(Track("r", "online", "https://media.example/r.ogg"))
+        self.room.play_next()
+        self.room.set_online_enabled(False)
+        self.assertIsNone(self.room.current)
+        self.assertIn(("stop",), self.online.calls)
+
     def test_pause_resume_stop_and_clear(self):
         self.room.enqueue(Track("l", "local", "file:///l.ogg"))
         self.room.play_next(); self.room.pause(); self.room.resume(); self.room.stop()
