@@ -79,6 +79,25 @@ class TestStartupReadiness(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.readiness.repeat({"local": lambda: True}, rounds=0)
 
+    def test_single_probe_fast_path_preserves_report_shape(self):
+        report = self.readiness.run({"local": lambda: True})
+        self.assertEqual(report["decision"], ALLOW)
+        self.assertEqual(report["status"], "ready")
+        self.assertEqual(list(report["results"]), ["local"])
+        self.assertEqual(report["worker_limit"], 16)
+        self.assertGreaterEqual(report["results"]["local"]["duration_ms"], 0)
+
+    def test_console_report_is_sorted_and_repeatable(self):
+        from src.runtime.startup_readiness import format_console_report
+        report = self.readiness.run({
+            "z-network": lambda: True,
+            "a-local": lambda: True,
+        })
+        rendered = format_console_report(report)
+        self.assertTrue(rendered.startswith("STARTUP status=ready decision=1 "))
+        self.assertLess(rendered.index("name=a-local"), rendered.index("name=z-network"))
+        self.assertEqual(rendered, format_console_report(report))
+
 
 if __name__ == "__main__":
     unittest.main()
