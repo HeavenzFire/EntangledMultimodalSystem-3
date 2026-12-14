@@ -62,13 +62,15 @@ def run(shard_count: int, shard_bytes: int, workers: int, repeat: int) -> None:
     parallel_median = statistics.median(parallel_samples)
     print(json.dumps({
         "shards": shard_count,
-        "bytes_per_shard_payload": shard_bytes + 32,
+        "bytes_per_shard_payload": len(payloads[0]),
         "verifiers_per_shard": len(verifiers),
         "workers": workers,
         "repeat": repeat,
         "total_bytes": parallel.total_bytes,
         "baseline_median_seconds": round(baseline_median, 6),
         "parallel_median_seconds": round(parallel_median, 6),
+        "baseline_stdev_seconds": round(statistics.pstdev(baseline_samples), 6),
+        "parallel_stdev_seconds": round(statistics.pstdev(parallel_samples), 6),
         "speedup": round(baseline_median / parallel_median, 4)
         if parallel_median else None,
         "equivalent": equivalent,
