@@ -88,6 +88,15 @@ class PoseProtocolTests(unittest.TestCase):
         self.assertEqual(len(publisher.events), 1)
         self.assertFalse(bridge.pending_path.exists())
 
+    def test_sequence_replay_is_rejected_after_process_restart(self):
+        first = HybridPoseBridge(PoseEventLedger(self.path))
+        first.emit(frame(4))
+        restarted = HybridPoseBridge(PoseEventLedger(self.path))
+        with self.assertRaises(PoseProtocolError):
+            restarted.emit(frame(4))
+        with self.assertRaises(PoseProtocolError):
+            restarted.emit(frame(3))
+
     def test_online_delivery_and_offline_replay(self):
         publisher = Publisher()
         bridge = HybridPoseBridge(PoseEventLedger(self.path), publisher)

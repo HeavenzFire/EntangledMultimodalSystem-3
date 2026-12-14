@@ -1,0 +1,24 @@
+name: UF-08 Pose Protocol
+
+on:
+  push:
+    branches:
+      - agent-08/pose-protocol-20261214
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pose-protocol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run dependency-free protocol tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_pose_protocol.py" -v
