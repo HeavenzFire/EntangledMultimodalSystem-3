@@ -67,19 +67,23 @@ class StartupReadiness:
                 "worker_limit": self.max_workers,
             }
 
-        results: Dict[str, Dict[str, Any]] = {}
-        with ThreadPoolExecutor(
-            max_workers=min(self.max_workers, len(probes)),
-            thread_name_prefix="hf-startup",
-        ) as executor:
-            futures = {
-                executor.submit(self._run_probe, probe): name
-                for name, probe in probes.items()
-            }
-            for future in as_completed(futures):
-                results[futures[future]] = future.result()
-
-        ordered = {name: results[name] for name in sorted(results)}
+        # Avoid executor startup for the common one-probe readiness path.
+        if len(probes) == 1:
+            name, probe = next(iter(probes.items()))
+            ordered = {name: self._run_probe(probe)}
+        else:
+            results: Dict[str, Dict[str, Any]] = {}
+            with ThreadPoolExecutor(
+                max_workers=min(self.max_workers, len(probes)),
+                thread_name_prefix="hf-startup",
+            ) as executor:
+                futures = {
+                    executor.submit(self._run_probe, probe): name
+                    for name, probe in probes.items()
+                }
+                for future in as_completed(futures):
+                    results[futures[future]] = future.result()
+            ordered = {name: results[name] for name in sorted(results)}
         decision = ternary_consensus(
             item["decision"] for item in ordered.values()
         )
@@ -103,3 +107,19 @@ class StartupReadiness:
             "stable": len(set(decisions)) == 1,
             "consensus": ternary_consensus(decisions),
         }
+
+
+def format_console_report(report: Dict[str, Any]) -> str:
+    """Format readiness results as deterministic, line-oriented console text."""
+    lines = [
+        "STARTUP "
+        f"status={report['status']} decision={report['decision']} "
+        f"duration_ms={report['duration_ms']:.3f} "
+        f"worker_limit={report['worker_limit']}"
+    ]
+    for name, result in sorted(report.get("results", {}).items()):
+        lines.append(
+            f"PROBE name={name} status={result['status']} "
+            f"decision={result['decision']} duration_ms={result['duration_ms']:.3f}"
+        )
+    return "\n".join(lines)
