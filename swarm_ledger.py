@@ -19,6 +19,7 @@ from typing import Any, Dict, Iterable, List, Optional
 
 EVENT_SCHEMA = "heavenzfire.event.v1"
 ZERO_HASH = "0" * 64
+MAX_EVENT_BYTES = 1_048_576
 _EVENT_KEYS = {
     "schema", "event_id", "event_type", "source", "sequence",
     "occurred_at", "payload", "previous_hash", "event_hash",
@@ -78,6 +79,8 @@ def _validate_envelope(event: Any) -> Dict[str, Any]:
         raise EventValidationError("sequence must be a positive integer")
     if not isinstance(event["payload"], dict):
         raise EventValidationError("payload must be a JSON object")
+    if len(_canonical_json(event["payload"]).encode("utf-8")) > MAX_EVENT_BYTES:
+        raise EventValidationError("payload exceeds the 1 MiB event limit")
     timestamp = event["occurred_at"]
     if not isinstance(timestamp, str):
         raise EventValidationError("occurred_at must be an ISO-8601 timestamp")
@@ -158,7 +161,8 @@ class SwarmEventLedger:
         _validate_name(event_type, "event_type")
         if not isinstance(payload, dict):
             raise EventValidationError("payload must be a JSON object")
-        _canonical_json(payload)
+        if len(_canonical_json(payload).encode("utf-8")) > MAX_EVENT_BYTES:
+            raise EventValidationError("payload exceeds the 1 MiB event limit")
         event_id = event_id or str(uuid.uuid4())
         _validate_name(event_id, "event_id")
         timestamp_was_supplied = occurred_at is not None
