@@ -183,6 +183,8 @@ class SwarmEventLedger:
                 ).fetchone()
                 if existing:
                     prior = self._row_to_event(existing)
+                    _validate_envelope(prior)
+                    self.verify(prior["source"])
                     same_identity = (
                         prior["event_type"] == event_type
                         and prior["source"] == source
@@ -193,6 +195,7 @@ class SwarmEventLedger:
                         raise EventConflictError("event_id already exists with different contents")
                     self._db.execute("COMMIT")
                     return prior
+                self.verify(source)
                 last = self._last(source)
                 sequence = 1 if last is None else int(last["sequence"]) + 1
                 previous_hash = ZERO_HASH if last is None else str(last["event_hash"])
@@ -247,6 +250,7 @@ class SwarmEventLedger:
         with self._lock:
             self._db.execute("BEGIN IMMEDIATE")
             try:
+                self.verify(event["source"])
                 by_id = self._db.execute(
                     "SELECT * FROM swarm_events WHERE event_id=?", (event["event_id"],)
                 ).fetchone()
