@@ -211,8 +211,6 @@ class Journal:
                 reflections[data["entry_id"]] = data
             elif event["action"] == "retraction.completed":
                 reflections[data["entry_id"]]["retracted"] = True
-            elif event["action"] == "consent.revoked":
-                revoked.add(data["consent_id"])
         return consents, revoked, reflections
 
     def grant_consent(
@@ -233,15 +231,18 @@ class Journal:
                 raise ValueError("consent expiry must be future-dated and timezone-aware")
         consent_id = str(uuid.uuid4())
         self._append(actor, "consent.granted", {
-            "consent_id": consent_id, "scopes": sorted(scopes),
+            "consent_id": consent_id, "owner": actor, "scopes": sorted(scopes),
             "purpose": purpose, "expires_at": expires_at,
         })
         return consent_id
 
     def revoke_consent(self, actor: str, consent_id: str, reason: str) -> None:
         consents, revoked, _ = self._state()
-        if consent_id not in consents or consent_id in revoked:
+        consent = consents.get(consent_id)
+        if consent is None or consent_id in revoked:
             raise ConsentError("unknown or already revoked consent")
+        if actor != consent.get("owner"):
+            raise ConsentError("only the consent owner may revoke consent")
         if not reason.strip():
             raise ValueError("revocation reason is required")
         self._append(actor, "consent.revoked", {
@@ -303,7 +304,10 @@ class Journal:
         item = reflections.get(entry_id)
         if item is None or item.get("retracted"):
             raise RetractionError("reflection does not exist or is already retracted")
-        self._require_consent(item["consent_id"], self.READ_SCOPE)
+        consents, _, _ = self._state()
+        if actor != consents[item["consent_id"]].get("owner"):
+            raise RetractionError("only the reflection subject may request retraction")
+        # Retraction remains available after consent withdrawal or expiry.
         if not reason.strip():
             raise ValueError("retraction reason is required")
         request_id = str(uuid.uuid4())
@@ -320,12 +324,16 @@ class Journal:
             e["data"]["request_id"]: e for e in events
             if e["action"] == "retraction.requested"
         }
-        reviewed = {
+        terminal = {
             e["data"]["request_id"] for e in events
-            if e["action"] in {"retraction.approved", "retraction.rejected", "retraction.completed"}
+            if e["action"] in {"retraction.rejected", "retraction.completed"}
         }
+        already_approved = any(
+            e["action"] == "retraction.approved" and e["data"]["request_id"] == request_id
+            for e in events
+        )
         request = requests.get(request_id)
-        if request is None or request_id in reviewed:
+        if request is None or request_id in terminal:
             raise RetractionError("unknown or already reviewed retraction request")
         requester = request["actor"]
         if reviewer == requester:
@@ -336,9 +344,10 @@ class Journal:
                 "request_id": request_id, "entry_id": entry_id,
             })
             return
-        self._append(reviewer, "retraction.approved", {
-            "request_id": request_id, "entry_id": entry_id,
-        })
+        if not already_approved:
+            self._append(reviewer, "retraction.approved", {
+                "request_id": request_id, "entry_id": entry_id,
+            })
         _, _, reflections = self._state()
         envelope = reflections[entry_id]["envelope"]
         receipt = self.vault.destroy_key(envelope["key_id"])
