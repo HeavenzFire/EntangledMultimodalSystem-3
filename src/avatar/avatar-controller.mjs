@@ -108,6 +108,7 @@ export class RoomBoundsCollider{
   resolveCapsule({to,radius}){
     if (!to || !Number.isFinite(to.x) || !Number.isFinite(to.z) || !Number.isFinite(radius) || radius < 0)
       throw new TypeError("resolveCapsule requires finite target coordinates and a non-negative radius");
+    if (this.bounds.minX+radius > this.bounds.maxX-radius || this.bounds.minZ+radius > this.bounds.maxZ-radius) throw new RangeError("Capsule does not fit inside room bounds");
     let x=clamp(to.x,this.bounds.minX+radius,this.bounds.maxX-radius),z=clamp(to.z,this.bounds.minZ+radius,this.bounds.maxZ-radius);
     for(const o of this.obstacles){const l=o.minX-radius,r=o.maxX+radius,n=o.minZ-radius,f=o.maxZ+radius;if(x>l&&x<r&&z>n&&z<f){const dx=Math.min(Math.abs(x-l),Math.abs(r-x)),dz=Math.min(Math.abs(z-n),Math.abs(f-z));if(dx<dz)x=Math.abs(x-l)<Math.abs(r-x)?l:r;else z=Math.abs(z-n)<Math.abs(f-z)?n:f;}}
     return{x,z};}
