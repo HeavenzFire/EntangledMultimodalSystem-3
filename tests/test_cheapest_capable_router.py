@@ -35,8 +35,7 @@ class CheapestCapableTests(unittest.TestCase):
         self.assertEqual(result.seat_id, "costly-audio")
 
     def test_unknown_price_is_not_assumed_free(self):
-        unknown = seat("unknown", cost_in=None, cost_out=None)
-        router = CheapestCapableRouter([unknown])
+        router = CheapestCapableRouter([seat("unknown", cost_in=None, cost_out=None)])
         with self.assertRaises(NoEligibleSeat):
             router.select(SelectionRequest())
 
@@ -70,10 +69,13 @@ class CheapestCapableTests(unittest.TestCase):
             mode=Mode.HYBRID, allow_remote=True, classification=Classification.PUBLIC))
         self.assertEqual(result.seat_id, "local")
 
-    def test_preference_only_applies_when_eligible(self):
-        router = CheapestCapableRouter([seat("local", cost_in=3, cost_out=3)])
-        result = router.select(SelectionRequest(preferred_seat="missing"))
-        self.assertEqual(result.seat_id, "local")
+    def test_preference_only_breaks_equal_cost_tie(self):
+        router = CheapestCapableRouter([
+            seat("cheap", cost_in=1, cost_out=1),
+            seat("preferred-expensive", cost_in=50, cost_out=50),
+        ])
+        result = router.select(SelectionRequest(preferred_seat="preferred-expensive"))
+        self.assertEqual(result.seat_id, "cheap")
 
     def test_missing_adapter_denies_when_registry_is_supplied(self):
         router = CheapestCapableRouter([seat("local", cost_in=1, cost_out=1)], adapters={})
