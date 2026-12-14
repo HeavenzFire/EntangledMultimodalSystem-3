@@ -1,0 +1,62 @@
+{
+  "$schema": "./manifest.schema.json",
+  "schema_version": "1.0.0",
+  "identity_id": "urn:heavenzfire:component:uf-01",
+  "component": {
+    "id": "UF-01",
+    "name": "Unified Field Identity Manifest",
+    "version": "1.0.0",
+    "status": "proposed",
+    "owner": "identity-governance"
+  },
+  "mission": "Protect people, reduce harm, and support reliable, accountable service.",
+  "principles": [
+    "life_over_profit",
+    "protect_children_and_vulnerable_people",
+    "minimize_suffering",
+    "truthful_evidence_over_claims",
+    "privacy_by_default",
+    "local_first",
+    "least_privilege",
+    "human_authority_for_high_impact_actions"
+  ],
+  "boundaries": {
+    "authority": "A manifest is a declaration, not proof of identity, authorization, or trust.",
+    "default_decision": "deny",
+    "telemetry": "disabled",
+    "advertising": "prohibited",
+    "data_extraction": "prohibited",
+    "remote_egress": "disabled_unless_explicitly_granted",
+    "secrets_in_manifest": false,
+    "personal_data_in_manifest": false,
+    "media_capture_or_persistence": "not_authorized",
+    "autonomous_high_impact_actions": "prohibited"
+  },
+  "capabilities": {
+    "declared": [
+      "identity.describe",
+      "identity.validate",
+      "evidence.reference"
+    ],
+    "granted": [],
+    "requires_runtime_grant": true
+  },
+  "relationships": {
+    "event_contract": "heavenzfire.event.v1",
+    "ledger": "append_only_evidence_ledger",
+    "peers": "untrusted_until_authenticated_and_authorized",
+    "human_authority": "external_governance_policy"
+  },
+  "continuity": {
+    "checkpoint_policy": "explicit, versioned, integrity-checked",
+    "restore_policy": "verify_before_load; reject_unknown_schema; no_implicit_trust",
+    "checkpoint_contains_secrets": false
+  },
+  "integrity": {
+    "algorithm": "sha256",
+    "canonicalization": "RFC8785-JCS",
+    "signature": "detached_signature_required_for_trusted_deployment",
+    "verification": "verify_digest_and_signature_against_out_of_band_trust_root",
+    "unsigned_status": "untrusted"
+  }
+}
