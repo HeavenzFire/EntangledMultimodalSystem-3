@@ -7,11 +7,30 @@ export const EVENT_TYPES = Object.freeze(['PROPOSE', 'ATTEST', 'CHALLENGE', 'COM
 export class LedgerError extends Error {
   constructor(code, message) { super(message); this.name = 'LedgerError'; this.code = code; }
 }
-export function canonical(value) {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
-  return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
+function canonicalValue(value, ancestors) {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new LedgerError('NON_CANONICAL_VALUE', 'Canonical JSON rejects non-finite numbers.');
+    return JSON.stringify(value);
+  }
+  if (typeof value !== 'object') throw new LedgerError('NON_CANONICAL_VALUE', 'Canonical JSON accepts only JSON-compatible values.');
+  if (ancestors.has(value)) throw new LedgerError('NON_CANONICAL_VALUE', 'Canonical JSON rejects cyclic values.');
+  const prototype = Object.getPrototypeOf(value);
+  if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null) {
+    throw new LedgerError('NON_CANONICAL_VALUE', 'Canonical JSON accepts only plain objects and arrays.');
+  }
+  ancestors.add(value);
+  try {
+    if (Array.isArray(value)) return '[' + value.map(item => canonicalValue(item, ancestors)).join(',') + ']';
+    return '{' + Object.keys(value).sort().map(key => {
+      if (value[key] === undefined) throw new LedgerError('NON_CANONICAL_VALUE', 'Canonical JSON rejects undefined object values.');
+      return JSON.stringify(key) + ':' + canonicalValue(value[key], ancestors);
+    }).join(',') + '}';
+  } finally {
+    ancestors.delete(value);
+  }
 }
+export function canonical(value) { return canonicalValue(value, new WeakSet()); }
 export function sha256(value) { return createHash('sha256').update(typeof value === 'string' ? value : canonical(value)).digest('hex'); }
 const required = (v, k) => { if (v === undefined || v === null || v === '') throw new LedgerError('MISSING_FIELD', 'Missing required field: ' + k); };
 export function makeEvent({ type, attemptId, actor, payload = {}, logicalTime, eventId = randomUUID(), previousHash = GENESIS_HASH, sequence = 0 }) {
