@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createRoomCompositionRoot } = require("../src/room/composition-root");
+const { createRoomCompositionRoot, RoomEngine } = require("../src/room");
 
 function fakeEngine() {
   return class {
@@ -86,4 +86,14 @@ test("rejects invalid renderer factories and cleans up partially composed resour
   }), /attach failed/);
   assert.equal(disposed, 1);
   assert.throws(() => createRoomCompositionRoot({ Engine, autoStart: "yes" }), /autoStart/);
+});
+
+test("package entry point composes the real RoomEngine in headless mode", () => {
+  const root = createRoomCompositionRoot({ engineOptions: { fixedDelta: 1 / 60 } });
+  assert.ok(root.engine instanceof RoomEngine);
+  assert.equal(root.start(), true);
+  assert.equal(root.engine.advance(1 / 60), 1);
+  root.stop();
+  assert.equal(root.dispose(), true);
+  assert.throws(() => root.start(), /disposed/);
 });
