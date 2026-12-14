@@ -79,7 +79,7 @@ class ContinuityLedger:
                 raise LedgerError(f"unsupported schema at line {number}")
             if not isinstance(event["event_id"], str) or not event["event_id"]:
                 raise LedgerError(f"event_id must be a non-empty string at line {number}")
-            if event["event_type"] not in _ALLOWED_EVENT_TYPES:
+            if not isinstance(event["event_type"], str) or event["event_type"] not in _ALLOWED_EVENT_TYPES:
                 raise LedgerError(f"unknown event_type at line {number}")
             if not isinstance(event["source"], str) or not event["source"].strip():
                 raise LedgerError(f"source must be a non-empty string at line {number}")
@@ -100,7 +100,7 @@ class ContinuityLedger:
 
     def append(self, event_type: str, payload: dict[str, Any], *,
                source: str = "continuity.local") -> dict[str, Any]:
-        if event_type not in _ALLOWED_EVENT_TYPES:
+        if not isinstance(event_type, str) or event_type not in _ALLOWED_EVENT_TYPES:
             raise LedgerError("event_type is not in the allowlist")
         if not isinstance(payload, dict) or not isinstance(source, str) or not source.strip():
             raise LedgerError("payload must be an object and source must be non-empty")
