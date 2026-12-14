@@ -64,3 +64,15 @@ python -m pytest tests/test_offline_sync.py -q
 
 Test cases cover round-trip, idempotence, concurrent branches, tamper detection,
 atomic rollback on missing dependencies, and out-of-order delivery.
+
+## Mini-worker responsibilities
+
+- **Builder:** implemented the SQLite-backed local event store and portable envelope.
+- **Tester:** authored focused tests; execution remains pending because the linked ZDH
+  Desktop Commander device was offline and no GitHub Actions run was available for
+  this branch at verification time.
+- **Adversary:** added cases for tampered content, missing predecessors, replay,
+  concurrent sibling edits, and out-of-order delivery; SHA-256 is integrity checking,
+  not sender authentication.
+- **Documenter:** recorded the contract, limits, run command, and evidence status here
+  and in `UF-33-offline-sync-ledger.json`.
