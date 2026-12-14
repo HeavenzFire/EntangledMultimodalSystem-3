@@ -180,6 +180,38 @@ export function createPoseEvent(observation, envelope) {
   });
 }
 
+/**
+ * Register the UF-08 payload contract with the canonical event registry.
+ * The host must call this before the first avatar.pose_observed publication.
+ */
+export function registerPoseEventContract(registry) {
+  if (!registry || typeof registry.register !== "function") {
+    fail("REGISTRY_REQUIRED", "A canonical EventContractRegistry is required.", "$.registry");
+  }
+  registry.register(POSE_EVENT_TYPE, payload => {
+    const errors = [];
+    const issue = (path, message) => errors.push({ path, message });
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return [{ path: "$", message: "payload must be an object" }];
+    }
+    const allowed = new Set(["protocol_version", "observed_at_ms", "coordinate_space",
+      "landmark_count", "landmarks", "confidence", "quality"]);
+    for (const key of Object.keys(payload)) if (!allowed.has(key)) issue("$." + key, "unknown property");
+    if (payload.protocol_version !== POSE_PROTOCOL_VERSION) issue("$.protocol_version", "unsupported protocol version");
+    if (!finite(payload.observed_at_ms) || payload.observed_at_ms <= 0) issue("$.observed_at_ms", "must be a positive finite timestamp");
+    if (payload.coordinate_space !== "mediapipe_normalized_image") issue("$.coordinate_space", "unsupported coordinate space");
+    if (!Number.isInteger(payload.landmark_count) || payload.landmark_count < MIN_LANDMARKS || payload.landmark_count > MAX_LANDMARKS) issue("$.landmark_count", "must be an integer from 17 to 33");
+    if (!Array.isArray(payload.landmarks) || payload.landmarks.length !== payload.landmark_count) issue("$.landmarks", "must match landmark_count");
+    if (!payload.confidence || typeof payload.confidence !== "object" ||
+        !(payload.confidence.mean === null || bounded(payload.confidence.mean, 0, 1)) ||
+        !Number.isInteger(payload.confidence.samples) || payload.confidence.samples < 0 ||
+        payload.confidence.samples > payload.landmark_count * 2) issue("$.confidence", "invalid confidence summary");
+    if (!["accepted", "degraded", "unscored"].includes(payload.quality)) issue("$.quality", "unsupported quality state");
+    return errors;
+  });
+  return registry;
+}
+
 /** Publish only through a host-authorized canonical event bus. */
 export async function publishPoseObservation({
   observation, envelope, eventBus, principal
