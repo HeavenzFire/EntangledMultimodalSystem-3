@@ -87,8 +87,7 @@ class Ledger:
         return True
 
     def export_jsonl(self) -> str:
-        return "".join(_canonical_json(event) + "
-" for event in self.events)
+        return "".join(_canonical_json(event) + "\n" for event in self.events)
 
 
 class ZeroQuotaForeman:
