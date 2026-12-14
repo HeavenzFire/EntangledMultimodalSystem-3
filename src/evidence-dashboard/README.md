@@ -41,7 +41,7 @@ For direction=absolute (default), absolute difference must be within tolerance. 
 ## Integrity and limits
 
 - Evidence and verdict rows are append-only at the SQLite layer (update/delete triggers).
-- Payloads are canonicalized and SHA-256 hashed; event hashes chain to the previous event. verify_chain() checks the full chain.
+- Payloads and computed verdict fields are canonicalized and SHA-256 hashed; event hashes chain to the previous event. verify_chain() recomputes the verdict and detects altered or missing verdict rows.
 - Verdicts are deterministic comparisons, not proof that a measurement instrument or test runner is trustworthy. source, test_id, environment and raw are caller-supplied provenance and require independent authentication.
 - Hash chaining is tamper-evident, not a digital signature or protection against an attacker who can rewrite the database and recompute the entire chain. Back up the DB and export signed checkpoints for stronger custody.
 - This first version is a read-only visualization. Ingestion is via the Python API; no unauthenticated browser write endpoint is exposed.
