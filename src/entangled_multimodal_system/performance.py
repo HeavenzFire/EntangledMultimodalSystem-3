@@ -26,6 +26,10 @@ _RUNTIME_KEYS = {"python", "implementation", "platform"}
 _SOURCE_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$")
 
 
+MAX_WARMUPS = 10_000
+MAX_ITERATIONS = 100_000
+
+
 def _percentile(samples: list[float], percentile: float) -> float:
     """Return the nearest-rank percentile (1..100) for non-empty samples."""
     if not samples:
@@ -67,7 +71,9 @@ def _validate_aggregate_metrics(metrics: Dict[str, Any]) -> Dict[str, Any]:
         clean["runtime"] = dict(runtime)
     if "measurement" in clean and clean["measurement"] != "process-local; warmups excluded; no external telemetry":
         raise ValueError("unsupported measurement descriptor")
-    return clean
+    # Events intentionally omit runtime strings and descriptive text. Only
+    # numeric aggregates cross the event boundary.
+    return {key: value for key, value in clean.items() if key not in {"runtime", "measurement"}}
 
 
 def build_performance_event(metrics: Dict[str, Any], *, source: str = "uf-19-performance") -> Dict[str, Any]:
@@ -103,10 +109,10 @@ def benchmark_callable(
     """
     if not callable(operation):
         raise TypeError("operation must be callable")
-    if isinstance(warmups, bool) or not isinstance(warmups, int) or warmups < 0:
-        raise ValueError("warmups must be a non-negative integer")
-    if isinstance(iterations, bool) or not isinstance(iterations, int) or iterations < 1:
-        raise ValueError("iterations must be a positive integer")
+    if isinstance(warmups, bool) or not isinstance(warmups, int) or not 0 <= warmups <= MAX_WARMUPS:
+        raise ValueError(f"warmups must be an integer in [0, {MAX_WARMUPS}]")
+    if isinstance(iterations, bool) or not isinstance(iterations, int) or not 1 <= iterations <= MAX_ITERATIONS:
+        raise ValueError(f"iterations must be an integer in [1, {MAX_ITERATIONS}]")
     if validator is not None and not callable(validator):
         raise TypeError("validator must be callable")
     if not isinstance(source, str) or not _SOURCE_RE.fullmatch(source):
