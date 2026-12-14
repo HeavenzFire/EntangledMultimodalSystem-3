@@ -33,7 +33,7 @@ class ModelSeatRouterTests(unittest.TestCase):
             router.route(RouteRequest(mode=ExecutionMode.OFFLINE))
         self.assertEqual(router.ledger.events[-1]["decision"], "DENY")
 
-    def test_hybrid_prefers_local_even_when_cloud_has_better_priority(self):
+    def test_hybrid_prefers_local_on_equal_priority(self):
         router = ModelSeatRouter([
             seat("cloud", local=False, priority=0),
             seat("local", local=True, priority=0),
