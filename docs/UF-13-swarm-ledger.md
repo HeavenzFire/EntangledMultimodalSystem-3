@@ -28,7 +28,7 @@ Each event contains exactly:
 - `event_hash`: SHA-256 of canonical JSON for all preceding fields
 
 Canonical JSON sorts object keys, uses compact separators, UTF-8, and rejects
-NaN/Infinity. Each source has an independent hash chain.
+NaN/Infinity. Payloads are limited to 1 MiB. Each source has an independent hash chain.
 
 ## Guarantees and boundaries
 
