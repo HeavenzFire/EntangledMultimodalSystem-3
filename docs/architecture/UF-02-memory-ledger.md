@@ -47,7 +47,7 @@ Consumers must validate the schema/version, deduplicate by event_id and entry_id
 From repository root:
 
 ```bash
-python -m unittest tests.test_memory_ledger -v
+python -m pytest tests/test_memory_ledger.py -q
 ```
 
 Tests cover append/verify, hash linkage, invalid inputs, ordinary mutation rejection, tamper detection after bypassing SQLite triggers, and event-envelope construction. They do not prove encryption, authorization, multi-process deployment hardening, crash recovery across every filesystem, or distributed replication.
