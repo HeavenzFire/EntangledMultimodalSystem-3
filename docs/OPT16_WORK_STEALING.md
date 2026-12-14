@@ -76,9 +76,16 @@ end-to-end swarm throughput. Use the measured ratio only for this workload.
 ## Evidence ledger
 
 - Baseline: fixed round-robin static partitions, no work stealing.
-- Work-stealing result: recorded in the PR after the exact benchmark is run
-  locally; CI results are tracked separately and must not be inferred from
-  local tests.
+- Local benchmark (Python 3.13.5; 120 items; 4 workers; 7 repetitions;
+  synthetic 3.0 ms / 0.1 ms skewed blocking callback): fixed round-robin
+  median 0.093363 s; work-stealing median 0.028627 s; ratio 3.2614x.
+  Per-run steal counts: 22, 31, 22, 21, 21, 21, 23. Result equivalence
+  passed on every repetition. This is a single-machine synthetic workload,
+  not a statistical generalization or production measurement.
+- Local acceptance cases: ordered results, observed stealing under skew,
+  exception isolation, empty input, one worker, invalid worker counts, and
+  more workers than items passed in the Python 3.13.5 harness.
+- GitHub Actions execution remains pending until the PR-triggered matrix runs.
 - Existing repository files are not modified or deleted by this patch.
 - Branch-only; no merge to `main`.
 
