@@ -14,6 +14,7 @@ ABSTAIN = _MODULE.ABSTAIN
 ALLOW = _MODULE.ALLOW
 DENY = _MODULE.DENY
 StartupReadiness = _MODULE.StartupReadiness
+format_console_report = _MODULE.format_console_report
 ternary_consensus = _MODULE.ternary_consensus
 
 
