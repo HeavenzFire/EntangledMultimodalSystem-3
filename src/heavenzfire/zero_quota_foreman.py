@@ -125,13 +125,19 @@ class ZeroQuotaForeman:
 
     def submit(self, task: TaskRequest) -> Admission:
         with self._lock:
-            if not task.task_id or task.task_id in self._states:
+            if not isinstance(task.task_id, str) or not task.task_id.strip():
                 return Admission(
-                    GateDecision.DENY, TaskState.DENIED, "empty or duplicate task_id"
+                    GateDecision.DENY, TaskState.DENIED, "task_id must be non-empty text"
                 )
-            if task.worker_role not in WORKER_ROLES:
+            if task.task_id in self._states:
+                return Admission(
+                    GateDecision.DENY, TaskState.DENIED, "duplicate task_id"
+                )
+            if not isinstance(task.worker_role, str) or task.worker_role not in WORKER_ROLES:
                 return self._reject(task, "unsupported worker role")
-            if task.execution_mode not in ("local", "offline"):
+            if not isinstance(task.execution_mode, str) or task.execution_mode not in (
+                "local", "offline"
+            ):
                 return self._reject(task, "unsupported execution mode")
             try:
                 estimate = _validated_resources(task.estimate)
@@ -142,7 +148,11 @@ class ZeroQuotaForeman:
             if any(amount > self._available[name] for name, amount in estimate.items()):
                 return self._reject(task, "insufficient local resource budget")
             try:
-                decision = GateDecision(self._policy(task))
+                raw_decision = self._policy(task)
+                if isinstance(raw_decision, bool) or not isinstance(raw_decision, int):
+                    decision = GateDecision.ABSTAIN
+                else:
+                    decision = GateDecision(raw_decision)
             except Exception:
                 decision = GateDecision.ABSTAIN
             if decision is not GateDecision.ALLOW:

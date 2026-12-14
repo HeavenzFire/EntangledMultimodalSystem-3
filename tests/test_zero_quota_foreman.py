@@ -72,6 +72,16 @@ class ZeroQuotaForemanTests(unittest.TestCase):
         self.assertEqual(result.decision, GateDecision.ABSTAIN)
         self.assertEqual(result.state, TaskState.ABSTAINED)
 
+    def test_boolean_policy_result_abstains(self):
+        foreman = ZeroQuotaForeman(
+            {"cpu": 5},
+            lambda _: None,
+            policy=lambda _: True,
+        )
+        result = foreman.submit(make_task(estimate={"cpu": 1}))
+        self.assertEqual(result.decision, GateDecision.ABSTAIN)
+        self.assertEqual(result.state, TaskState.ABSTAINED)
+
     def test_duplicate_ids_are_denied(self):
         self.foreman.submit(make_task())
         self.assertEqual(
