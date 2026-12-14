@@ -11,7 +11,7 @@ import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Dict, List, Optional, Union
 
 GENESIS_HASH = "0" * 64
 EVENT_SCHEMA = "heavenzfire.event.v1"
@@ -25,7 +25,7 @@ class LedgerIntegrityError(LedgerError):
 def _canonical_json(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
 
-def _entry_hash(entry: dict[str, Any]) -> str:
+def _entry_hash(entry: Dict[str, Any]) -> str:
     return hashlib.sha256(_canonical_json(entry).encode("utf-8")).hexdigest()
 
 def _utc_now() -> str:
@@ -33,7 +33,7 @@ def _utc_now() -> str:
 
 class MemoryLedger:
     """SQLite-backed append-only ledger with a verifiable SHA-256 hash chain."""
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: Union[str, Path]) -> None:
         self.path = str(path)
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
@@ -66,8 +66,8 @@ class MemoryLedger:
             db.execute("PRAGMA synchronous = FULL")
         return db
 
-    def append(self, *, subject_ref: str, memory_type: str, payload: dict[str, Any],
-               created_at: str | None = None) -> dict[str, Any]:
+    def append(self, *, subject_ref: str, memory_type: str, payload: Dict[str, Any],
+               created_at: Optional[str] = None) -> Dict[str, Any]:
         if not isinstance(subject_ref, str) or not subject_ref.strip():
             raise ValueError("subject_ref must be a non-empty string")
         if not isinstance(memory_type, str) or not memory_type.strip():
@@ -100,7 +100,7 @@ class MemoryLedger:
                 raise
         return {"sequence": sequence, **material, "payload": json.loads(payload_json), "entry_hash": digest}
 
-    def entries(self) -> list[dict[str, Any]]:
+    def entries(self) -> List[Dict[str, Any]]:
         with self._connect() as db:
             rows = db.execute("SELECT * FROM memory_entries ORDER BY sequence").fetchall()
         result = []
@@ -129,7 +129,7 @@ class MemoryLedger:
             previous = actual
         return {"valid": True, "entries": len(records), "head_hash": previous}
 
-    def to_event(self, entry: dict[str, Any], *, producer: str) -> dict[str, Any]:
+    def to_event(self, entry: Dict[str, Any], *, producer: str) -> Dict[str, Any]:
         """Build an event envelope; this method does not publish it."""
         if not isinstance(producer, str) or not producer.strip():
             raise ValueError("producer must be a non-empty string")
