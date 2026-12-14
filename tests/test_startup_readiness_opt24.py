@@ -1,6 +1,7 @@
 """OPT#24 and OPT#31 tests — author: Zachary Dakota Hulse."""
 
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 from src.runtime.startup_readiness import (
@@ -102,7 +103,8 @@ class TestOpt31SingleProbeFastPath(unittest.TestCase):
     def test_multi_probe_still_uses_bounded_sixteen_worker_pool(self):
         probes = {f"worker-{index:02d}": lambda: True for index in range(16)}
         with patch(
-            "src.runtime.startup_readiness.ThreadPoolExecutor"
+            "src.runtime.startup_readiness.ThreadPoolExecutor",
+            wraps=ThreadPoolExecutor,
         ) as pool:
             report = self.readiness.run(probes)
         pool.assert_called_once()
