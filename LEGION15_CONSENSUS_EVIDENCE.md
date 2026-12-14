@@ -19,7 +19,7 @@ Sibling Agent 13's `HeavenzFire/HeavenzFire/src/consensus/index.cjs` on `agent13
 ## Role-separated review record
 
 - Builder: authored the independent-review gate and tests.
-- Tester: authored focused Node.js tests covering canonicalization, candidate binding, quorum independence, proposer exclusion, missing gates, divergence, counterexamples, and tampering. Execution is pending GitHub Actions; no local execution is claimed.
+- Tester: authored 8 focused Node.js tests covering canonicalization, candidate binding, quorum independence, proposer exclusion, missing gates, divergence, counterexamples, tampering, and explicit rejection veto. Execution is pending GitHub Actions; no local execution is claimed.
 - Adversary: inspected malformed canonical inputs, reviewer duplication, proposer self-review, candidate substitution, tampered review records, missing gate attestations, and unresolved/reproduced counterexamples.
 - Documenter: recorded contract, integration boundary, and residual limitations.
 
@@ -27,7 +27,8 @@ These are role-separated work products within one assistant execution, not four 
 
 ## Verification status
 
-- Source and tests committed on a branch only.
+- Source, tests, evidence, and the CI workflow update are committed on a branch only.
+- CI workflow `.github/workflows/uf09-consensus.yml` now runs the new independent-review tests alongside the UF-09 and EventBus suites.
 - Runtime test status: pending CI; not represented as passed until a workflow run reports success.
 - Existing UF-09 event-sourced engine remains the event integration and durable append path.
 - This layer is a deterministic multi-reviewer governance gate, not distributed Byzantine consensus and not cryptographic reviewer identity. Identity, execution, and isolation IDs are claims that must be bound by trusted host authorization before production use.
@@ -48,6 +49,7 @@ These are role-separated work products within one assistant execution, not four 
   "files": [
     "src/consensus/independent-review.mjs",
     "tests/consensus-independent-review.test.mjs",
+    ".github/workflows/uf09-consensus.yml",
     "LEGION15_CONSENSUS_EVIDENCE.md"
   ],
   "test_command": "node --test tests/consensus-independent-review.test.mjs tests/consensus.test.mjs tests/events.test.mjs",
