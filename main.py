@@ -39,9 +39,6 @@ from magic import QuantumFractalBridge, QuantumStateEntangler
 import superintelligence
 from vscode_integration import VSCodeEnhancer
 
-# Import Backend app Flask components
-from Backend_app_import import app, run_app, mitigate_radiation
-
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -145,7 +142,13 @@ class EntangledOrchestrator:
         logger.info(f"Successfully registered {len(self.agent_phase_system.agents)} agents")
         
     def start_backend(self):
-        """Start the Flask backend and radiation mitigation system"""
+        """Start the Flask backend and radiation mitigation system.
+
+        Backend imports are deferred until activation so CLI/help and lightweight
+        startup paths do not pay the backend import cost.
+        """
+        from Backend_app_import import run_app, mitigate_radiation
+
         logger.info("Starting backend Flask application...")
         self.backend_thread = threading.Thread(target=run_app)
         self.backend_thread.daemon = True
