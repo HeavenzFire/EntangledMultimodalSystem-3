@@ -273,6 +273,8 @@ class VoiceService:
             )
             if not isinstance(audio, bytes) or not audio:
                 raise VoiceError("provider returned empty or invalid audio")
+            if len(audio) > self.max_audio_bytes:
+                raise VoiceError("synthesized audio exceeds configured size limit")
             await self._emit("voice.synthesis.completed", {
                 "provider": provider.name, "route": route,
                 "language": language or self.language,
