@@ -1,0 +1,70 @@
+{
+  "protocol": "heavenzfire.packet.v1",
+  "packetId": "HF-PACKET-UF03-STATE-REPLAY-20261214-001",
+  "createdAt": "2026-12-14T08:15:00Z",
+  "sessionId": "HF-SOPHIA-ROOM-20261213-V1",
+  "component": {
+    "name": "state-replay",
+    "version": "0.1.0",
+    "instance": "UF-03",
+    "status": "draft-review"
+  },
+  "source": {
+    "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+    "branch": "feat/uf03-state-replay-20261214",
+    "pullRequest": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/309",
+    "baseBranch": "main"
+  },
+  "exports": [
+    "heavenzfire/state_replay.py",
+    "tests/test_state_replay.py",
+    "docs/state-replay.md",
+    "evidence/uf03-state-replay.event.json"
+  ],
+  "capabilities": [
+    "canonical heavenzfire.event.v1 envelope validation",
+    "deterministic state.set, state.delete and state.increment projection",
+    "SHA-256 event-chain verification and checkpoint checksum verification",
+    "checkpoint stream binding and per-node logical-clock continuity",
+    "strict sequence, duplicate identity, timestamp, schema and predecessor checks",
+    "fail-closed replay without mutation of caller-owned input objects"
+  ],
+  "crossVerification": {
+    "eventContract": {
+      "pullRequest": 302,
+      "finding": "Envelope uses snake_case fields, UUID identifiers, per-stream sequence and node-scoped logical clock.",
+      "integrationRisk": "PR 302 validates hash field syntax but does not define the canonical hash algorithm."
+    },
+    "parallelReplay": {
+      "pullRequest": 300,
+      "finding": "Node ledger replay validates event identity, sequence, hash linkage, logical time and atomic restore.",
+      "integrationRisk": "PR 300 currently uses a different event envelope and ledger model; do not assume wire compatibility."
+    },
+    "memoryLedger": {
+      "pullRequest": 306,
+      "status": "open; shared append route not yet verified"
+    }
+  },
+  "verification": {
+    "builder": "implementation committed on feature branch",
+    "tester": "adversarial pytest suite authored; execution pending remote CI",
+    "adversary": "identified cross-language hash-profile and event-envelope integration risks",
+    "documenter": "contract, limitations and handoff packet documented",
+    "localTestsExecuted": false,
+    "remoteCi": "queued or pending at handoff; no pass claim",
+    "sharedLedgerAppend": "not-appended"
+  },
+  "safety": {
+    "invalidReplay": "reject without mutating supplied checkpoint or event objects",
+    "unknownOperation": "reject",
+    "untrustedCheckpoint": "checksum failure rejects; trusted anchor provisioning remains external",
+    "producerAuthentication": "not implemented by this pure replay component",
+    "durability": "caller must persist state and checkpoint atomically",
+    "multiWriterConsensus": "not implemented"
+  },
+  "ownership": {
+    "branchOnly": true,
+    "mergeAuthorized": false,
+    "mergeAuthority": "repository owner"
+  }
+}
