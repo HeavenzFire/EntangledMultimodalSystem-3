@@ -1,0 +1,31 @@
+name: OPT7 cheapest-capable routing
+
+on:
+  pull_request:
+    paths:
+      - "frankenstein/cheapest_capable.py"
+      - "tests/test_cheapest_capable_router.py"
+      - "benchmarks/cheapest_capable_routing.py"
+      - "docs/OPT7_CHEAPEST_CAPABLE_ROUTING.md"
+      - ".github/workflows/opt7-cheapest-capable-routing.yml"
+  push:
+    branches:
+      - "fractal/opt7-cheapest-capable-routing-20261214"
+
+permissions:
+  contents: read
+
+jobs:
+  tests-and-benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Unit tests
+        run: python -m unittest tests.test_cheapest_capable_router -v
+      - name: Compile
+        run: python -m py_compile frankenstein/cheapest_capable.py tests/test_cheapest_capable_router.py benchmarks/cheapest_capable_routing.py
+      - name: Routing microbenchmark
+        run: python benchmarks/cheapest_capable_routing.py
