@@ -94,3 +94,20 @@ test("adapter exception closes tracks and returns controller to error state", as
   const result = await controller.start({ consentRef: "c", capabilityRef: "p" });
   assert.equal(result.reason, "presence_adapter_unavailable"); assert.equal(camera.readyState, "ended");
 });
+
+test("cancel during authorization blocks a second acquisition until the first settles", async () => {
+  const camera = track(); let resolveAttach; let acquisitions = 0;
+  const host = adapter(); host.attach = () => new Promise(resolve => { resolveAttach = resolve; });
+  const controller = new WebcamPresence({
+    mediaDevices: { async getUserMedia() { acquisitions++; return stream(camera); } },
+    presenceAdapter: host,
+  });
+  const pending = controller.start({ consentRef: "c1", capabilityRef: "p1" });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(controller.cancelPending(), true);
+  assert.equal((await controller.start({ consentRef: "c2", capabilityRef: "p2" })).reason, "already_active_or_pending");
+  resolveAttach({ ok: true, decision: 1 });
+  assert.equal((await pending).reason, "request_cancelled");
+  assert.equal(acquisitions, 1);
+  assert.equal(camera.readyState, "ended");
+});
