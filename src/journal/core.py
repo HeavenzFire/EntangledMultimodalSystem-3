@@ -13,7 +13,6 @@ import hashlib
 import json
 import os
 import threading
-import time
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -355,6 +354,8 @@ class Journal:
         if current_reflections[entry_id].get("retracted"):
             raise RetractionError("reflection has already been retracted")
         if decision == "reject":
+            if already_approved:
+                raise RetractionError("an approved retraction cannot be rejected")
             self._append(reviewer, "retraction.rejected", {
                 "request_id": request_id, "entry_id": entry_id,
             })
