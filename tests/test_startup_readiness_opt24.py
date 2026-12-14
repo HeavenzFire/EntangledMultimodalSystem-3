@@ -1,14 +1,21 @@
 """OPT#24 tests — author: Zachary Dakota Hulse."""
 
+import importlib.util
 import unittest
+from pathlib import Path
 
-from src.runtime.startup_readiness import (
-    ABSTAIN,
-    ALLOW,
-    DENY,
-    StartupReadiness,
-    ternary_consensus,
-)
+# Load the focused module directly without initializing the unrelated app.
+_MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "runtime" / "startup_readiness.py"
+_SPEC = importlib.util.spec_from_file_location("heavenzfire_startup_readiness", _MODULE_PATH)
+_MODULE = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(_MODULE)
+
+ABSTAIN = _MODULE.ABSTAIN
+ALLOW = _MODULE.ALLOW
+DENY = _MODULE.DENY
+StartupReadiness = _MODULE.StartupReadiness
+format_console_report = _MODULE.format_console_report
+ternary_consensus = _MODULE.ternary_consensus
 
 
 class TestTernaryConsensus(unittest.TestCase):
@@ -78,6 +85,24 @@ class TestStartupReadiness(unittest.TestCase):
     def test_repeat_requires_positive_rounds(self):
         with self.assertRaises(ValueError):
             self.readiness.repeat({"local": lambda: True}, rounds=0)
+
+    def test_single_probe_fast_path_preserves_report_shape(self):
+        report = self.readiness.run({"local": lambda: True})
+        self.assertEqual(report["decision"], ALLOW)
+        self.assertEqual(report["status"], "ready")
+        self.assertEqual(list(report["results"]), ["local"])
+        self.assertEqual(report["worker_limit"], 16)
+        self.assertGreaterEqual(report["results"]["local"]["duration_ms"], 0)
+
+    def test_console_report_is_sorted_and_repeatable(self):
+        report = self.readiness.run({
+            "z-network": lambda: True,
+            "a-local": lambda: True,
+        })
+        rendered = format_console_report(report)
+        self.assertTrue(rendered.startswith("STARTUP status=ready decision=1 "))
+        self.assertLess(rendered.index("name=a-local"), rendered.index("name=z-network"))
+        self.assertEqual(rendered, format_console_report(report))
 
 
 if __name__ == "__main__":

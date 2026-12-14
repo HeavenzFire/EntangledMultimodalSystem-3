@@ -1,0 +1,33 @@
+name: OPT#30 startup fast-path quality gates
+
+on:
+  pull_request:
+    paths:
+      - "src/runtime/startup_readiness.py"
+      - "tests/test_startup_readiness_opt24.py"
+      - "benchmarks/opt30_single_probe_fast_path.py"
+      - "docs/optimizations/OPT-30-single-probe-fast-path.md"
+      - ".github/workflows/opt30-startup-fast-path.yml"
+  push:
+    branches: ["opt/30-single-probe-fast-path-20261214"]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: "Zachary Dakota Hulse / validation-worker-${{ matrix.worker }}"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile
+        run: python -m compileall -q src/runtime/startup_readiness.py benchmarks/opt30_single_probe_fast_path.py
+      - name: Focused acceptance tests
+        run: python -m unittest discover -s tests -p 'test_startup_readiness_opt24.py' -v
+      - name: Before/after microbenchmark
+        run: python benchmarks/opt30_single_probe_fast_path.py
