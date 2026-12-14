@@ -97,3 +97,31 @@ test("package entry point composes the real RoomEngine in headless mode", () => 
   assert.equal(root.dispose(), true);
   assert.throws(() => root.start(), /disposed/);
 });
+
+test("teardown attempts every cleanup even when engine stop fails", () => {
+  const Engine = fakeEngine();
+  const canvas = { parentNode: null };
+  const host = {
+    appendChild(node) { node.parentNode = this; },
+    removeChild(node) { node.parentNode = null; },
+    getBoundingClientRect() { return { width: 10, height: 10 }; },
+  };
+  let disconnected = false;
+  class Observer {
+    constructor() {}
+    observe() {}
+    disconnect() { disconnected = true; }
+  }
+  class StopFailingEngine extends Engine {
+    stop() { this.calls.push("stop"); throw new Error("stop failure"); }
+  }
+  const root = createRoomCompositionRoot({
+    Engine: StopFailingEngine, host, ResizeObserverClass: Observer,
+    rendererFactory: () => ({ domElement: canvas, render() {}, dispose() {} }),
+  });
+  assert.throws(() => root.dispose(), /stop failure/);
+  assert.equal(disconnected, true);
+  assert.equal(canvas.parentNode, null);
+  assert.ok(root.engine.calls.includes("dispose"));
+  assert.equal(root.dispose(), false);
+});
