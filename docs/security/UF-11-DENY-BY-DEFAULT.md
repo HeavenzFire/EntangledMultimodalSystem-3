@@ -32,7 +32,22 @@ If any verifier, revocation check, timeout or evidence append fails, the result 
 - `isRevoked(jti)`: authoritative revocation lookup.
 - `appendEvent(record)`: an adapter to UF-02 `MemoryLedger.append(subject_ref, memory_type, payload, created_at)` followed by `MemoryLedger.to_event(entry, producer)`. It must return the complete canonical `heavenzfire.event.v1` envelope; the security gate validates the returned event ID, entry ID, sequence, memory type, hashes and decision before allowing the operation.
 
-The component does not create a cloud dependency. UF-02 currently persists the event locally in SQLite; its `to_event()` method constructs the versioned envelope but does not publish it. Any online transport remains a separate, explicitly authorized adapter and must not bypass this gate.
+The component does not create a cloud dependency. UF-02 currently persists the event locally in SQLite; its `to_event()` method constructs the versioned envelope but does not publish it. A Python-side adapter can bridge the Node.js gate to UF-02 as follows:
+
+Example adapter contract (the UF-02 ledger must be present in the integrated checkout):
+
+```python
+def append_security_event(record):
+    entry = memory_ledger.append(
+        subject_ref=record["subject_ref"],
+        memory_type=record["memory_type"],
+        payload=record["payload"],
+        created_at=record["occurred_at"],
+    )
+    return memory_ledger.to_event(entry, producer=record["producer"])
+```
+
+The adapter must execute the append transaction durably, return the exact `to_event()` envelope, and provide bounded/atomic failure semantics. A timeout is DENY; a late or uncertain receipt must never be treated as authorization. UF-11 currently defines and tests this adapter contract; it does not claim the cross-runtime Python/Node bridge is already deployed.
 
 ## Verification
 
