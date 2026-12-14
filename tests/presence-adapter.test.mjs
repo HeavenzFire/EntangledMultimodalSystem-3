@@ -121,3 +121,36 @@ test("missing host authorization fails during start without side effects", async
   await assert.rejects(() => adapter.start({ emit: async () => {} }), /authorize and emit/);
   assert.equal((await adapter.health()).status, "failed");
 });
+
+test("failed active-event append rolls back and stops the acquired stream", async () => {
+  const adapter = new PresenceAdapter();
+  const ctx = makeContext(1);
+  ctx.emit = async () => { throw new Error("ledger unavailable"); };
+  await adapter.start(ctx);
+  const track = makeTrack("video");
+  const result = await adapter.attach({
+    kind: "camera",
+    stream: makeStream(track),
+    consentRef: "c1",
+    capabilityRef: "p1",
+  });
+  assert.equal(result.reason, "event_commit_unavailable");
+  assert.equal(track.readyState, "ended");
+  assert.equal((await adapter.snapshot()).media.length, 0);
+});
+
+test("shutdown closes every stream even when lifecycle event appends fail", async () => {
+  const adapter = new PresenceAdapter();
+  const ctx = makeContext(1);
+  await adapter.start(ctx);
+  const camera = makeTrack("video");
+  const microphone = makeTrack("audio");
+  await adapter.attach({ kind: "camera", stream: makeStream(camera), consentRef: "c1", capabilityRef: "p1" });
+  await adapter.attach({ kind: "microphone", stream: makeStream(microphone), consentRef: "c2", capabilityRef: "p2" });
+  ctx.emit = async () => { throw new Error("ledger unavailable"); };
+  const result = await adapter.stop();
+  assert.equal(result.ok, false);
+  assert.equal(camera.readyState, "ended");
+  assert.equal(microphone.readyState, "ended");
+  assert.equal((await adapter.health()).status, "failed");
+});
