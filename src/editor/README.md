@@ -5,7 +5,7 @@ A dependency-free, deterministic room-layout editing core for browser or Node ho
 ## Capabilities
 
 - Room-local X/Z floor plan with Y elevation, oriented rectangular footprints, dimensions, per-item properties and navigation metadata.
-- Translate/rotate/scale gizmo contract (`gizmo()`); grid snapping for X/Z, optional vertical and angular increments; multi-selection translation and rotation.
+- Translate/rotate/scale gizmo contract (`gizmo()`); grid snapping for X/Z, optional vertical and angular increments; multi-selection translation, rotation and scale.
 - Bounded undo/redo history with snapshot rollback on failed mutations; one history entry per multi-object operation.
 - Oriented-box collision detection using the separating-axis theorem, room-polygon containment, vertical separation, and independent navigation-clearance rules.
 - Versioned JSON import/export, deterministic item ordering, duplicate-ID/schema checks, and atomic import (optional reject-invalid mode).
@@ -34,7 +34,7 @@ const layoutJson = editor.export();
 ## Validation semantics
 
 - `COLLISION`: two oriented rectangular footprints overlap in X/Z and their Y intervals overlap.
-- `OUT_OF_BOUNDS`: any footprint corner lies outside the room polygon.
+- `OUT_OF_BOUNDS`: a footprint corner lies outside the room polygon or a footprint edge crosses a concave boundary.
 - `NAV_CLEARANCE`: a blocking item declares less clearance than `room.nav.minClearance`.
 
 Touching edges are not collisions. Polygon boundaries count as inside. Validation is deterministic and returns structured issue codes suitable for UI highlighting and CI assertions.
