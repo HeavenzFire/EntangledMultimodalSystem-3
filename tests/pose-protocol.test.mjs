@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   normalizePoseObservation, createPoseEvent, publishPoseObservation,
-  PoseProtocolError, POSE_EVENT_TYPE
+  PoseProtocolError, POSE_EVENT_TYPE, registerPoseEventContract
 } from "../src/avatar/pose-protocol.mjs";
 
 const consent = { granted: true, reference: "consent:session-42" };
@@ -87,6 +87,17 @@ test("requires host-generated canonical metadata; rejects malformed envelope", (
   assert.throws(() => createPoseEvent(normalize(), {}), e => e.code === "ENVELOPE_FIELD_REQUIRED");
   const bad = envelope(); bad.sequence = 0;
   assert.throws(() => createPoseEvent(normalize(), bad), e => e.code === "INVALID_ENVELOPE_METADATA");
+});
+
+test("registers an event-specific payload validator with the canonical registry", () => {
+  const { registerPoseEventContract } = requireNotImported();
+  const calls = [];
+  const registry = { register: (type, validator) => { calls.push({ type, validator }); return registry; } };
+  assert.equal(registerPoseEventContract(registry), registry);
+  assert.equal(calls[0].type, POSE_EVENT_TYPE);
+  const event = createPoseEvent(normalize(), envelope());
+  assert.deepEqual(calls[0].validator(event.payload), []);
+  assert.ok(calls[0].validator({ ...event.payload, raw_frame: "forbidden" }).length > 0);
 });
 
 test("publishes only through injected bus and authenticated principal", async () => {
