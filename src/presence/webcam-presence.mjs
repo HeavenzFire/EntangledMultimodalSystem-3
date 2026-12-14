@@ -11,11 +11,8 @@ const stopStream = (stream) => {
 
 export class WebcamPresence {
   constructor({ mediaDevices, presenceAdapter, previewElement = null } = {}) {
-    if (typeof mediaDevices?.getUserMedia !== "function") {
-      throw new TypeError("mediaDevices.getUserMedia is required");
-    }
-    if (typeof presenceAdapter?.attach !== "function" ||
-        typeof presenceAdapter?.detach !== "function") {
+    if (typeof mediaDevices?.getUserMedia !== "function") throw new TypeError("mediaDevices.getUserMedia is required");
+    if (typeof presenceAdapter?.attach !== "function" || typeof presenceAdapter?.detach !== "function") {
       throw new TypeError("presenceAdapter.attach and detach are required");
     }
     this.mediaDevices = mediaDevices;
@@ -57,10 +54,9 @@ export class WebcamPresence {
       // This is the only device-acquisition call and is never made at construction.
       stream = await this.mediaDevices.getUserMedia({ audio: false, video });
     } catch (error) {
-      if (generation === this._generation && this.state !== "disposed") {
-        this._pending = false;
-        this.state = "denied";
-      }
+      this._pending = false;
+      if (generation === this._generation && this.state !== "disposed") this.state = "denied";
+      else if (this.state !== "disposed") this.state = "idle";
       return {
         ok: false,
         reason: generation === this._generation ? "permission_unavailable" : "request_cancelled",
@@ -70,6 +66,8 @@ export class WebcamPresence {
 
     if (generation !== this._generation || this.state === "disposed") {
       stopStream(stream);
+      this._pending = false;
+      if (this.state !== "disposed") this.state = "idle";
       return { ok: false, reason: "request_cancelled" };
     }
 
@@ -84,12 +82,14 @@ export class WebcamPresence {
     this.state = "authorizing";
     let attached;
     try {
-      attached = await this.presenceAdapter.attach({
-        kind: "camera", stream, consentRef, capabilityRef,
-      });
+      attached = await this.presenceAdapter.attach({ kind: "camera", stream, consentRef, capabilityRef });
     } catch {
       stopStream(stream);
       this._pending = false;
+      if (generation !== this._generation || this.state === "disposed") {
+        if (this.state !== "disposed") this.state = "idle";
+        return { ok: false, reason: "request_cancelled" };
+      }
       this.state = "error";
       return { ok: false, reason: "presence_adapter_unavailable" };
     }
@@ -99,6 +99,7 @@ export class WebcamPresence {
       try { await this.presenceAdapter.detach("camera", "request_cancelled"); } catch { /* tracks still stopped below */ }
       stopStream(stream);
       this._pending = false;
+      if (this.state !== "disposed") this.state = "idle";
       return { ok: false, reason: "request_cancelled" };
     }
 
@@ -126,15 +127,16 @@ export class WebcamPresence {
   cancelPending() {
     if (!this._pending) return false;
     ++this._generation;
-    this._pending = false;
-    if (this.state !== "disposed") this.state = "idle";
+    // Keep the in-flight lock until the unresolved browser/host promise settles.
+    // This prevents a second acquisition racing a late authorization result.
+    if (this.state !== "disposed") this.state = "canceling";
     return true;
   }
 
   async stop(reason = "user_stopped") {
     if (this.state === "disposed") return { ok: true, stopped: false };
     ++this._generation;
-    this._pending = false;
+    if (this._pending && this.state !== "disposed") this.state = "canceling";
     const stream = this.stream;
     this.stream = null;
     if (this.previewElement) {
@@ -142,9 +144,7 @@ export class WebcamPresence {
       this.previewElement.srcObject = null;
     }
     if (stream) {
-      for (const track of stream.getTracks?.() ?? []) {
-        track.removeEventListener?.("ended", this._endedHandler);
-      }
+      for (const track of stream.getTracks?.() ?? []) track.removeEventListener?.("ended", this._endedHandler);
       try { await this.presenceAdapter.detach("camera", reason); }
       finally { stopStream(stream); }
     }
