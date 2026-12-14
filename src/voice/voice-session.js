@@ -94,8 +94,6 @@ class VoiceSession {
     if (typeof text !== "string" || !text.trim()) throw new TypeError("Playback text must be a non-empty string");
     if (!this.captureActive || !this.consent) throw new Error("Playback requires an active consented voice session");
     if (this.controller.state === STATES.SPEAKING && bargeIn) {
-      await this.controller.speechOutput?.stop?.();
-      if (this.controller.state === STATES.SPEAKING) this.controller.machine.transition(STATES.READY);
       await this._emit("voice.playback.stopped", { reason: "barge-in" });
     } else if (this.controller.state === STATES.SPEAKING) {
       throw new Error("Playback is already active; barge-in is disabled");
