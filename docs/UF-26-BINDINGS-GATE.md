@@ -18,8 +18,10 @@ use and must separately enforce authorization at the tool boundary.
 | 0 | ABSTAIN | Required provenance is absent; caller must not proceed |
 | +1 | ALLOW | Exact configured binding/capability match and required provenance present |
 
-Only explicit `BindingRule` entries can allow a binding. There is no wildcard,
-model-vote override, implicit fallback, or automatic privilege inheritance.
+Only explicit `BindingRule` entries can allow a binding. Rules requiring provenance
+must enumerate trusted provenance source identifiers; missing provenance abstains,
+and a source outside that allowlist is denied. There is no wildcard, model-vote
+override, implicit fallback, or automatic privilege inheritance.
 
 ## Local/offline operation and data handling
 
@@ -58,7 +60,7 @@ python -m unittest tests.test_bindings_gate tests.test_frankenstein_core -v
 ```
 
 Tests cover explicit allow, unknown-binding denial, capability-escalation
-denial, missing-provenance abstention, malformed identity denial, non-JSON
+denial, missing-provenance abstention, untrusted-provenance denial, malformed identity denial, non-JSON
 value denial, value redaction, hash chaining, and tamper-triggered fail-closed
 behavior.
 
