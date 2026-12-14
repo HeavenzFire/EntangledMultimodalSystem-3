@@ -15,4 +15,4 @@ jobs:
         with:
           python-version: "3.11"
       - name: Run governance unit tests
-        run: python -m unittest -v tests.test_governance
+        run: python -m unittest discover -s tests -p 'test_governance.py' -v
