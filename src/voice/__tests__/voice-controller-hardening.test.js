@@ -31,7 +31,7 @@ describe("VoiceController cancellation hardening", () => {
     const completions = [];
     const speechOutput = {
       start: jest.fn(text => new Promise(resolve => completions.push({ text, resolve }))),
-      stop: jest.fn(async () => { completions[0]?.resolve("cancelled"); })
+      stop: jest.fn(async () => {})
     };
     const controller = makeController({ speechOutput });
     await controller.start();
@@ -43,9 +43,11 @@ describe("VoiceController cancellation hardening", () => {
     await Promise.resolve();
     expect(speechOutput.start).toHaveBeenCalledTimes(2);
     expect(controller.state).toBe(STATES.SPEAKING);
+    completions[0].resolve("cancelled");
+    await expect(first).resolves.toBe("cancelled");
+    expect(controller.state).toBe(STATES.SPEAKING);
     completions[1].resolve("complete");
     await expect(second).resolves.toBe("complete");
-    await expect(first).resolves.toBe("cancelled");
     expect(controller.state).toBe(STATES.READY);
     await controller.stop();
   });
