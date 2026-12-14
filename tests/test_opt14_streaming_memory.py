@@ -45,7 +45,8 @@ class StreamingJSONLParserTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             list(parser.feed(b'{}'))
         parser.reset()
-        self.assertEqual(list(parser.feed(b'{}')), [{}])
+        self.assertEqual(list(parser.feed(b'{}')), [])
+        self.assertEqual(list(parser.finish()), [{}])
 
 
 if __name__ == "__main__":
