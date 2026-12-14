@@ -70,7 +70,27 @@ function pointInPolygon(point, poly) {
   }
   return inside;
 }
-function insideRoom(item, room) { return corners(item).every(p=>pointInPolygon(p,room.boundary)); }
+function orientation(a,b,c) { return (b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x); }
+function properIntersection(a,b,c,d) {
+  const ab1=orientation(a,b,c), ab2=orientation(a,b,d);
+  const cd1=orientation(c,d,a), cd2=orientation(c,d,b);
+  return ((ab1>EPSILON && ab2< -EPSILON)||(ab1< -EPSILON && ab2>EPSILON)) &&
+    ((cd1>EPSILON && cd2< -EPSILON)||(cd1< -EPSILON && cd2>EPSILON));
+}
+function insideRoom(item, room) {
+  const footprint=corners(item);
+  if(!footprint.every(p=>pointInPolygon(p,room.boundary))) return false;
+  // Corner-only containment is insufficient for concave rooms: an edge can
+  // leave and re-enter the polygon while both endpoints remain inside.
+  for(let i=0;i<footprint.length;i++) {
+    const a=footprint[i],b=footprint[(i+1)%footprint.length];
+    for(let j=0;j<room.boundary.length;j++) {
+      const c=room.boundary[j],d=room.boundary[(j+1)%room.boundary.length];
+      if(properIntersection(a,b,c,d)) return false;
+    }
+  }
+  return true;
+}
 function snapValue(value, increment, origin=0) { return origin + Math.round((value-origin)/increment)*increment; }
 function snapTransform(transform, grid) {
   const out=clone(transform);
@@ -152,6 +172,15 @@ class RoomEditor {
       const next=normalizeItem({...item,position:snapped.position}); this.items.set(id,next); return clone(next);
     }));
   }
+  scaleSelection(factors,options={}) {
+    const ids=[...this.selection]; if(!ids.length) return [];
+    const scale={x:positive(factors.x ?? 1,'scale.x'),z:positive(factors.z ?? 1,'scale.z'),y:positive(factors.y ?? 1,'scale.y')};
+    return this._mutate('scale selection',()=>ids.map(id=>{
+      const item=this.items.get(id);
+      const next=normalizeItem({...item,size:{width:item.size.width*scale.x,depth:item.size.depth*scale.z,height:item.size.height*scale.y}});
+      this.items.set(id,next); return clone(next);
+    }));
+  }
   rotateSelection(radians,options={}) {
     finite(radians,'radians'); const ids=[...this.selection]; if(!ids.length) return [];
     return this._mutate('rotate selection',()=>ids.map(id=>{
@@ -213,4 +242,4 @@ class RoomEditor {
   list() { return [...this.items.values()].map(clone); }
 }
 
-module.exports={RoomEditor,FORMAT,VERSION,geometry:{corners,overlaps,pointInPolygon,snapValue}};
+module.exports={RoomEditor,FORMAT,VERSION,geometry:{corners,overlaps,pointInPolygon,insideRoom,snapValue}};
