@@ -161,8 +161,8 @@ test("sequential decisions have monotonic sequence and logical clock", async () 
   const { security, events } = fixture();
   await security.authorize(request);
   await security.authorize({ ...request, purpose: "different-purpose" });
-  assert.deepEqual(events.map(event => event.sequence), [1, 2]);
-  assert.deepEqual(events.map(event => event.logical_clock.counter), [1, 2]);
+  assert.deepEqual(events.map(event => event.data.sequence), [1, 2]);
+  assert.deepEqual(events.map(event => event.data.payload.logical_clock.counter), [1, 2]);
 });
 
 test("malformed session and correlation IDs are replaced with valid UUIDs", async () => {
@@ -189,4 +189,13 @@ test("concurrent decisions serialize evidence sequence allocation", async () => 
   assert.ok(results.every(result => result.allowed));
   assert.deepEqual(events.map(event => event.sequence), [1, 2, 3, 4]);
   assert.deepEqual(events.map(event => event.logical_clock.counter), [1, 2, 3, 4]);
+});
+
+test("a noncanonical or incomplete ledger receipt cannot authorize", async () => {
+  const { security } = fixture({ appendEvent: async () => ({ schema: "heavenzfire.event.v1" }) });
+  const result = await security.authorize(request);
+  assert.equal(result.decision, SecurityDecision.DENY);
+  assert.equal(result.allowed, false);
+  assert.equal(result.evidenceRecorded, false);
+  assert.equal(result.reason, "security-evidence-unavailable");
 });
