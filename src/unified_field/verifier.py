@@ -16,7 +16,6 @@ from typing import Any, Iterable, Mapping, Optional
 from uuid import UUID
 
 SCHEMA_ID = "heavenzfire.event.v1"
-_ZERO_HASH = "0" * 64
 _EVENT_TYPE = re.compile(r"^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*){1,5}$")
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
 _ALLOWED_CLASSIFICATIONS = {"public", "internal", "private", "restricted"}
@@ -83,6 +82,8 @@ def _validate_event_shape(event: Any) -> list[str]:
     if not isinstance(event, Mapping):
         return ["event must be a JSON object"]
 
+    if any(not isinstance(key, str) for key in event):
+        return ["event object keys must be strings"]
     keys = set(event)
     missing = _TOP_LEVEL_REQUIRED - keys
     extra = keys - _TOP_LEVEL_REQUIRED - _TOP_LEVEL_OPTIONAL
@@ -146,7 +147,10 @@ def _validate_event_shape(event: Any) -> list[str]:
             if not _is_int(aggregate["revision"]) or aggregate["revision"] < 0:
                 errors.append("aggregate.revision must be an integer >= 0")
 
-    if "classification" in event and event["classification"] not in _ALLOWED_CLASSIFICATIONS:
+    if "classification" in event and (
+        not isinstance(event["classification"], str)
+        or event["classification"] not in _ALLOWED_CLASSIFICATIONS
+    ):
         errors.append("classification is not an allowed data class")
     if "payload" in event and (
         not isinstance(event["payload"], Mapping) or len(event["payload"]) > 128
