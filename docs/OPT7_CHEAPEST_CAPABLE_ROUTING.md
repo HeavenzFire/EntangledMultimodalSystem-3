@@ -15,9 +15,9 @@ A missing price is unknown, not free, and is excluded.
   `allow_remote`; private/restricted remote data additionally requires
   `remote_data_consent`.
 - HYBRID prefers local only as a tie-break after projected cost.
-- Preferred seat applies only if it remains eligible; it does not bypass cost,
-  consent, capability, or adapter checks.
-- Ties resolve by local-first in HYBRID, then priority, then seat ID.
+- A preferred seat is only a tie-break after cost (and HYBRID local preference);
+  it never overrides a cheaper eligible candidate or a policy constraint.
+- Remaining ties resolve by priority, then seat ID.
 - Selection is not execution. There is no automatic retry/failover.
 - Events contain route metadata only, never prompts, responses, credentials,
   identities, or endpoint URLs.
