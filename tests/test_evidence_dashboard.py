@@ -84,6 +84,20 @@ def test_append_only_and_tamper_detection(tmp_path):
     assert ledger.verify_chain()["broken_at"] == 1
 
 
+def test_verdict_tampering_breaks_chain(tmp_path):
+    path = tmp_path / "evidence.sqlite3"
+    ledger = EvidenceLedger(path)
+    ledger.append(record())
+    db = sqlite3.connect(path)
+    try:
+        with db:
+            db.execute("DROP TRIGGER verdict_no_update")
+            db.execute("UPDATE verdicts SET verdict='FAIL' WHERE verdict_id=1")
+    finally:
+        db.close()
+    assert ledger.verify_chain()["valid"] is False
+
+
 def test_empty_ledger_is_valid(tmp_path):
     ledger = EvidenceLedger(tmp_path / "empty.sqlite3")
     assert ledger.components() == []
