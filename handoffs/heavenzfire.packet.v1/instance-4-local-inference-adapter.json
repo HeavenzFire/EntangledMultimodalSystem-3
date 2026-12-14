@@ -23,9 +23,10 @@
     "Validate adapter identity, timeout, token limit, and temperature.",
     "Reject URL credentials, query strings, fragments, and non-loopback plain HTTP.",
     "Reject empty prompts and malformed or non-text model responses.",
-    "Normalize transport failures without exposing endpoint details."
+    "Normalize transport failures without exposing endpoint details.",
+    "Disable HTTP redirects to prevent endpoint trust-boundary bypass."
   ],
-  "test_methods_added": 6,
+  "test_methods_added": 7,
   "runtime_test_status": "not_run_in_this_session",
   "independent_cross_verification": {
     "status": "completed_static_review",
