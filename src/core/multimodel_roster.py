@@ -5,14 +5,14 @@ Provider adapters are injected by the host and are never created implicitly.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
 import re
 import threading
-from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 
 EVENT_SCHEMA = "heavenzfire.event.v1"
