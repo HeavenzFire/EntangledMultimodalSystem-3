@@ -58,10 +58,15 @@ def validate_event_v1(event: Mapping[str, Any]) -> None:
         raise EventEnvelopeError("sequence must be a positive integer")
     if not isinstance(event["type"], str) or len(event["type"]) > 160 or not _EVENT_TYPE.fullmatch(event["type"]):
         raise EventEnvelopeError("type must be a bounded dotted event type")
-    if event["classification"] not in _CLASSIFICATIONS:
+    if not isinstance(event["classification"], str) or event["classification"] not in _CLASSIFICATIONS:
         raise EventEnvelopeError("unsupported classification")
     if not isinstance(event["payload"], Mapping) or len(event["payload"]) > 128:
         raise EventEnvelopeError("payload must be an object with at most 128 properties")
+    nested_allowed = {
+        "logical_clock": {"node_id", "counter"},
+        "producer": {"component_id", "instance_id", "version", "principal_id"},
+        "aggregate": {"type", "id", "revision"},
+    }
     for key, fields in (
         ("logical_clock", {"node_id", "counter"}),
         ("producer", {"component_id", "instance_id", "version"}),
@@ -70,6 +75,25 @@ def validate_event_v1(event: Mapping[str, Any]) -> None:
         value = event[key]
         if not isinstance(value, Mapping) or not fields.issubset(value):
             raise EventEnvelopeError(key + " is missing required properties")
+        if set(value).difference(nested_allowed[key]):
+            raise EventEnvelopeError(key + " contains unknown properties")
+    if "trace" in event:
+        trace = event["trace"]
+        if (not isinstance(trace, Mapping) or "trace_id" not in trace
+                or set(trace).difference({"trace_id", "span_id", "parent_span_id"})):
+            raise EventEnvelopeError("invalid trace object")
+        if not isinstance(trace["trace_id"], str) or not 16 <= len(trace["trace_id"]) <= 64:
+            raise EventEnvelopeError("trace.trace_id must be 16..64 characters")
+        for key in ("span_id", "parent_span_id"):
+            if key in trace and (not isinstance(trace[key], str) or not 8 <= len(trace[key]) <= 32):
+                raise EventEnvelopeError("trace." + key + " must be 8..32 characters")
+    for key in ("consent_refs", "capability_refs"):
+        if key in event:
+            refs = event[key]
+            if (not isinstance(refs, list) or len(refs) > 32
+                    or any(not isinstance(item, str) or len(item) > 256 for item in refs)
+                    or len(set(refs)) != len(refs)):
+                raise EventEnvelopeError(key + " must contain unique bounded strings")
     clock = event["logical_clock"]
     if not isinstance(clock["node_id"], str) or not clock["node_id"] or type(clock["counter"]) is not int or clock["counter"] < 1:
         raise EventEnvelopeError("invalid logical_clock")
@@ -94,8 +118,10 @@ def validate_event_v1(event: Mapping[str, Any]) -> None:
     if not isinstance(refs, list) or len(refs) > 64:
         raise EventEnvelopeError("evidence_refs must be an array of at most 64 items")
     for ref in refs:
-        if not isinstance(ref, Mapping) or not _SHA256.fullmatch(str(ref.get("sha256", ""))):
-            raise EventEnvelopeError("each evidence_ref requires a SHA-256 digest")
+        if (not isinstance(ref, Mapping)
+                or set(ref).difference({"sha256", "media_type", "byte_length", "locator"})
+                or not _SHA256.fullmatch(str(ref.get("sha256", "")))):
+            raise EventEnvelopeError("each evidence_ref requires a SHA-256 digest and known fields")
         if not isinstance(ref.get("media_type"), str) or not ref["media_type"]:
             raise EventEnvelopeError("each evidence_ref requires a media_type")
 
