@@ -26,6 +26,6 @@ This artifact is a run-scoped evidence record, not a claim of a remotely replica
 ## Local verification
 
 ```sh
-python -m unittest tests.test_automation_audit -v
+python -m unittest discover -s tests -p 'test_automation_audit.py' -v
 python scripts/automation_audit.py .github/workflows/ci.yml .github/workflows/cd.yml .github/workflows/uf-14-automation.yml
 ```
