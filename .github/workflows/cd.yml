@@ -41,7 +41,7 @@ jobs:
           os.makedirs("evidence", exist_ok=True)
           with open("evidence/workflow-provenance.json", "w", encoding="utf-8") as f:
               json.dump(event, f, indent=2, sort_keys=True)
-              f.write("\\n")
+              f.write("\n")
           PY
       - uses: actions/upload-artifact@v4
         with:
