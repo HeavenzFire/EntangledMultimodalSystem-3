@@ -110,7 +110,7 @@ class OllamaNode:
     def __init__(self, config: OllamaNodeConfig | None = None) -> None:
         self.config = config or OllamaNodeConfig()
         self._origin = self.config.base_url.rstrip("/")
-        self._http = urllib.request.build_opener(_NoRedirectHandler())
+        self._http = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirectHandler())
 
     def _request(self, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         if path not in ("/api/version", "/api/tags", "/api/chat"):
