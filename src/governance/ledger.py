@@ -17,7 +17,7 @@ class LedgerIntegrityError(RuntimeError):
     pass
 
 class EventLedger:
-    """Thread-safe within one process; not a distributed consensus store."""
+    """Serializes writers using this ledger instance's thread lock; not a distributed store."""
     def __init__(self, path):
         self.path = Path(path)
         self._lock = threading.RLock()
