@@ -7,10 +7,9 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-import mimetypes
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Awaitable, Callable, Dict, Optional, Protocol
+from typing import Any, Callable, Dict, Optional, Protocol, Tuple
 
 
 class VoiceError(RuntimeError):
@@ -83,7 +82,7 @@ class VoiceService:
         self.max_audio_bytes = max_audio_bytes
         self.max_text_chars = max_text_chars
 
-    def _provider(self) -> tuple[VoiceProvider, str]:
+    def _provider(self) -> Tuple[VoiceProvider, str]:
         if self.mode == "local":
             if self.local_provider is None:
                 raise VoiceUnavailable("local voice provider is not configured")
