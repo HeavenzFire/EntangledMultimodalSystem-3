@@ -125,3 +125,42 @@ test('rejects unknown event schema versions', () => {
   event.event_hash = eventDigest(event);
   assert.equal(run([event]).outcome, 'DENY');
 });
+
+test('maintains independent hash chains and sequences per stream', () => {
+  const firstA = makeEvent();
+  const firstB = makeEvent({
+    event_id: '55555555-5555-4555-8555-555555555555',
+    stream_id: 'session:other',
+    logical_clock: { node_id: 'node-b', counter: 1 }
+  });
+  const secondA = makeEvent({
+    event_id: '44444444-4444-4444-8444-444444444444',
+    sequence: 2,
+    logical_clock: { node_id: 'node-a', counter: 2 },
+    previous_hash: firstA.event_hash
+  });
+  secondA.event_hash = eventDigest(secondA);
+  const result = run([firstA, firstB, secondA]);
+  assert.equal(result.outcome, 'ALLOW');
+});
+
+test('denies unknown envelope properties', () => {
+  const event = makeEvent({ unrecognized: true });
+  event.event_hash = eventDigest(event);
+  assert.ok(run([event]).findings.some((f) => f.code === 'UNKNOWN_PROPERTY'));
+});
+
+test('abstains instead of crashing when a trust adapter throws', () => {
+  const result = run([makeEvent()], { verifyProducer: () => { throw new Error('trust store offline'); } });
+  assert.equal(result.outcome, 'ABSTAIN');
+  assert.ok(result.findings.some((f) => f.code === 'PRODUCER_TRUST_ERROR'));
+});
+
+test('abstains instead of crashing when an evidence adapter throws', () => {
+  const bytes = Buffer.from('independent evidence');
+  const event = makeEvent({ evidence_refs: [{ sha256: sha256(bytes), media_type: 'text/plain' }] });
+  event.event_hash = eventDigest(event);
+  const result = run([event], { ...trusted, resolveEvidence: () => { throw new Error('store offline'); } });
+  assert.equal(result.outcome, 'ABSTAIN');
+  assert.ok(result.findings.some((f) => f.code === 'EVIDENCE_RESOLVER_ERROR'));
+});
