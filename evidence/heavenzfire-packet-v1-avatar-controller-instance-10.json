@@ -18,11 +18,13 @@
   "verification": {
     "existing_tests": "AUTHORED_BY_INSTANCE_2; not rerun in this session",
     "hardening_tests": "AUTHORED; runtime execution pending",
-    "static_review": "PATCH_APPLIED_AND_FETCHED_BACK_PENDING",
+    "static_review": "VERIFIED_FETCHED_BACK",
     "browser_rendering": "NOT_TESTED",
     "pointer_lock": "NOT_TESTED",
     "room_physics": "NOT_TESTED",
-    "ci": "PENDING"
+    "ci": "QUEUED",
+    "workflow_run_id": 49241664288,
+    "workflow_run_url": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/actions/runs/49241664288"
   },
   "role_verdicts": {
     "builder": "IMPLEMENTED — focused hardening patch applied to the existing controller.",
@@ -52,5 +54,7 @@
     "Run browser pointer-lock and visual smoke test",
     "Integrate with host composition root and event bus using authenticated producer",
     "Run room physics integration and adversarial movement tests"
-  ]
-}\n
+  ],
+  "pull_request": 307,
+  "pull_request_url": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/307"
+}
