@@ -43,6 +43,7 @@ function bounded(promise, timeoutMs, label) {
 export class DenyByDefaultSecurity {
   #sequence = 0;
   #logicalClock = 0;
+  #appendTail = Promise.resolve();
 
   constructor({
     authenticate,
@@ -87,12 +88,16 @@ export class DenyByDefaultSecurity {
   }
 
   async #record(request, decision, reason, principalId = null, capabilityId = null) {
-    const sequence = ++this.#sequence;
-    const logicalCounter = ++this.#logicalClock;
+    const prior = this.#appendTail;
+    let release;
+    this.#appendTail = new Promise(resolve => { release = resolve; });
+    await prior;
+    const sequence = this.#sequence + 1;
+    const logicalCounter = this.#logicalClock + 1;
     const event = {
       schema: "heavenzfire.event.v1",
       event_id: randomUUID(),
-      stream_id: "security.authorization",
+      stream_id: "security.authorization." + this.instanceId,
       sequence,
       logical_clock: { node_id: this.nodeId, counter: logicalCounter },
       session_id: request.sessionId,
@@ -117,8 +122,16 @@ export class DenyByDefaultSecurity {
         principal_id: principalId,
       },
     };
+    const append = Promise.resolve().then(() => this.appendEvent(event));
+    append.then(result => {
+      if (result !== false) {
+        this.#sequence = sequence;
+        this.#logicalClock = logicalCounter;
+      }
+      release();
+    }, () => release());
     const result = await bounded(
-      this.appendEvent(event),
+      append,
       this.timeoutMs,
       "security evidence append",
     );
