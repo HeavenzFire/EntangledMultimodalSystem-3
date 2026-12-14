@@ -6,11 +6,11 @@ split parser state or alter record framing.
 """
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from enum import IntEnum
 from hashlib import sha256
-from typing import Callable, Sequence, Tuple, Union
+from typing import Callable, Optional, Sequence, Tuple, Union
 
 
 class Verdict(IntEnum):
@@ -63,6 +63,7 @@ def verify_shards(
     shards: Sequence[bytes],
     verifiers: Sequence[Verifier],
     max_workers: int = 4,
+    max_in_flight: Optional[int] = None,
 ) -> VerificationReport:
     """Cross-verify shards concurrently and return results in input order.
 
@@ -74,6 +75,12 @@ def verify_shards(
         raise TypeError("max_workers must be an integer")
     if max_workers < 1:
         raise ValueError("max_workers must be positive")
+    if max_in_flight is None:
+        max_in_flight = max_workers * 2
+    if not isinstance(max_in_flight, int) or isinstance(max_in_flight, bool):
+        raise TypeError("max_in_flight must be an integer")
+    if max_in_flight < 1:
+        raise ValueError("max_in_flight must be positive")
     if not verifiers:
         raise ValueError("at least one verifier is required")
 
@@ -87,18 +94,35 @@ def verify_shards(
         return VerificationReport((), Verdict.ABSTAIN, 0, len(verifiers), 0)
 
     outcomes = {}
+    jobs = iter(
+        (shard_index, verifier_index, payload, verifier)
+        for shard_index, payload in enumerate(payloads)
+        for verifier_index, verifier in enumerate(verifiers)
+    )
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
-        futures = {
-            pool.submit(_run_verifier, verifier, payload): (
-                shard_index,
-                verifier_index,
-            )
-            for shard_index, payload in enumerate(payloads)
-            for verifier_index, verifier in enumerate(verifiers)
-        }
-        for future in as_completed(futures):
-            shard_index, verifier_index = futures[future]
-            outcomes[(shard_index, verifier_index)] = future.result()
+        pending = {}
+
+        def submit_next() -> bool:
+            try:
+                shard_index, verifier_index, payload, verifier = next(jobs)
+            except StopIteration:
+                return False
+            future = pool.submit(_run_verifier, verifier, payload)
+            pending[future] = (shard_index, verifier_index)
+            return True
+
+        for _ in range(max_in_flight):
+            if not submit_next():
+                break
+
+        while pending:
+            completed, _ = wait(pending, return_when=FIRST_COMPLETED)
+            for future in completed:
+                shard_index, verifier_index = pending.pop(future)
+                outcomes[(shard_index, verifier_index)] = future.result()
+            for _ in range(len(completed)):
+                if not submit_next():
+                    break
 
     results = []
     for shard_index, payload in enumerate(payloads):
