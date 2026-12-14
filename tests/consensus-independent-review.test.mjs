@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { canonicalStringify, digest, createReviewProposal, createIndependentReview, evaluateIndependentConsensus } from '../src/consensus/independent-review.mjs';
 
 const candidate = digest('candidate-v1');
+const without = (value, key) => { const copy = { ...value }; delete copy[key]; return copy; };
 function proposal() {
   return createReviewProposal({ task_id: 'UF-CONSENSUS-15', proposer_id: 'builder', candidate: { revision: 'abc123', sha256: candidate }, claims: [
     { id: 'safety', statement: 'Safety gates are enforced', evidence_refs: ['sha256:evidence-a'] },
@@ -30,7 +31,7 @@ test('canonicalization is key-order stable and rejects unsafe values', () => {
 
 test('proposal binds immutable candidate and evidence-backed claims', () => {
   const p = proposal();
-  assert.equal(p.manifest_sha256, digest({ ...p, manifest_sha256: undefined }).replace(/^$/, 'never'));
+  assert.equal(p.manifest_sha256, digest(without(p, 'manifest_sha256')));
   assert.throws(() => createReviewProposal({ task_id:'x', proposer_id:'b', candidate:{revision:'x',sha256:'bad'}, claims:[] }));
 });
 
@@ -39,7 +40,7 @@ test('two distinct independent reviewers accept only the exact same candidate', 
   const result = evaluateIndependentConsensus(p, [a,b]);
   assert.equal(result.label, 'ACCEPT');
   assert.equal(result.code, 'ALL_GATES_PASSED');
-  assert.equal(result.decision_sha256, digest({ ...result, decision_sha256: undefined }).replace(/^$/, 'never'));
+  assert.equal(result.decision_sha256, digest(without(result, 'decision_sha256')));
 });
 
 test('proposer cannot review own proposal and duplicate reviewers cannot form quorum', () => {
@@ -69,4 +70,13 @@ test('tampered review and candidate substitution are rejected', () => {
   const p = proposal(), a = review(p, 'reviewer-a'), b = review(p, 'reviewer-b');
   assert.throws(() => evaluateIndependentConsensus(p,[{...a,rationale:'tampered'},b]), /REVIEW_INTEGRITY_INVALID/);
   assert.throws(() => evaluateIndependentConsensus({...p,candidate:{...p.candidate,sha256:digest('other')}},[a,b]), /PROPOSAL_INTEGRITY_INVALID/);
+});
+
+test('an explicit independent REJECT is never overruled by ACCEPT votes', () => {
+  const p = proposal();
+  const reject = review(p, 'reviewer-a', { verdict: 'REJECT' });
+  const accept = review(p, 'reviewer-b');
+  const result = evaluateIndependentConsensus(p, [reject, accept]);
+  assert.equal(result.label, 'REJECT');
+  assert.equal(result.code, 'REVIEWER_REJECTED');
 });
