@@ -7,7 +7,7 @@ Local-first Three.js room runtime. Owns the scene graph, fixed-step simulation, 
 - CommonJS module for the existing Node/bundler toolchain; Three.js is a runtime dependency.
 - Renderer ownership is opt-in; pass `{ ownsRenderer: true }` only when this engine created it.
 - `start()` uses requestAnimationFrame when available; `advance(delta)` remains deterministic and testable.
-- `dispose()` is idempotent and releases scene geometries, materials, textures, and only an explicitly owned renderer.
+- `dispose()` is idempotent and releases engine-owned environment geometries/materials/textures and only an explicitly owned renderer. Objects passed to `addActor()` or `addDisplay()` remain caller-owned; callers must dispose their resources.
 - Bounds are centered on X/Z, floor at Y=0, and constrain actor sphere extents.
 
 ## Integration
