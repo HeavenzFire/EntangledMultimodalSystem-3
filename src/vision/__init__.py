@@ -1,0 +1,1 @@
+"""Local vision acquisition components."""
