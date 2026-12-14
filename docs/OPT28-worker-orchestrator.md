@@ -29,10 +29,10 @@
 Command:
 
 ```bash
-PYTHONPATH=src python -m unittest discover -s tests -p 'test_worker_orchestrator.py' -v
+PYTHONPATH=src python -m unittest tests.test_ternary_consensus tests.test_worker_orchestrator -v
 ```
 
-Observed in the isolated local Python 3.13.5 harness: **5/5 tests passed**. The tests cover 16 task IDs × 3 repeats (48 worker invocations), fresh-copy isolation, stable ordering, tie/abstain behavior, worker and gate failures, malformed votes, console event output, and configuration bounds.
+Observed in the isolated local Python 3.13.5 harness: **14/14 tests passed** — nine existing OPT#26 ternary-consensus regression tests plus five OPT#28 worker-orchestration tests. Coverage includes 16 task IDs × 3 repeats (48 worker invocations), fresh-copy isolation, stable ordering, tie/abstain behavior, worker and gate failures, malformed votes, console event output, and configuration bounds.
 
 ## Before / after microbenchmark
 
