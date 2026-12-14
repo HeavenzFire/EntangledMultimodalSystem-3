@@ -29,6 +29,15 @@ describe('Agent 61 navigation core', () => {
     })).toThrow(/maxCells/);
   });
 
+  test('bakes agent clearance into walkable polygon boundaries', () => {
+    const mesh = buildNavigationMesh({
+      bounds: { minX: 0, minY: 0, maxX: 4, maxY: 4 }, cellSize: 1, clearance: 0.75,
+      walkablePolygons: [[{x:0,y:0},{x:4,y:0},{x:4,y:4},{x:0,y:4}]]
+    });
+    expect(mesh.isStaticWalkable(mesh.worldToCell({x:0.5,y:1.5}))).toBe(false);
+    expect(mesh.isStaticWalkable(mesh.worldToCell({x:1.5,y:1.5}))).toBe(true);
+  });
+
   test('A* routes around static geometry and smoothing preserves traversability', () => {
     const mesh = room();
     const result = findPath(mesh, { x: 2.5, y: 2.5 }, { x: 17.5, y: 2.5 });
