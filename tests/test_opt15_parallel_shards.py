@@ -35,7 +35,10 @@ class ParallelShardVerificationTests(unittest.TestCase):
         report = verify_shards([b"payload"], [lambda _: True, unavailable], 2)
         self.assertEqual(report.consensus, Verdict.ABSTAIN)
         self.assertTrue(report.shards[0].errors)
-        self.assertEqual(report.shards[0].verdicts, (Verdict.ALLOW, Verdict.ABSTAIN))
+        self.assertEqual(
+            report.shards[0].verdicts,
+            (Verdict.ALLOW, Verdict.ABSTAIN),
+        )
 
     def test_empty_shards_abstain(self):
         report = verify_shards([], [lambda _: True], 1)
