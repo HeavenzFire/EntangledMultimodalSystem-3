@@ -1,5 +1,8 @@
 """Privacy-preserving safeguarding workflow for UF-24.
 
+This module is a reference implementation, not a production deployment.
+Case state is in-memory and is lost on process restart; persistence and identity
+must be supplied by a separately reviewed deployment adapter.
 This module records non-identifying safeguarding signals for trained human review.
 It is not a detector, investigative tool, victim database, or automatic reporting system.
 Never put names, contact details, precise locations, free-text narratives, images, or

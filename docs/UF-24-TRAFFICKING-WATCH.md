@@ -63,6 +63,16 @@ Do not place survivor-identifying material in this ledger.
 These are review responsibilities, not claims that independent agents or workers
 were actually run in this change.
 
+## Deployment status and known limitations
+
+This branch is a hardened reference implementation, not a production-ready service.
+Case state currently lives in process memory and is lost on restart; only event metadata
+is persisted by the optional local JSONL ledger. A production deployment must provide
+transactional case persistence/replay, authenticated authorization, encryption and key
+management, retention/deletion controls, backup/restore tests, monitoring, and approved
+professional escalation procedures. No live trafficking detection or external referral
+integration is implemented or claimed.
+
 ## Verification
 
 Run:
