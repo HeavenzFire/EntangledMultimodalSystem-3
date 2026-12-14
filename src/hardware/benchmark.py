@@ -5,6 +5,7 @@ import os
 import platform
 import time
 from dataclasses import asdict, dataclass
+from typing import Callable, Dict, Any
 
 @dataclass(frozen=True)
 class BenchmarkResult:
@@ -16,7 +17,8 @@ class BenchmarkResult:
     cpu_count: int
     python_version: str
     platform: str
-    def to_dict(self): return asdict(self)
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
 
 def preset_from_benchmark(operations_per_second: float) -> str:
     if operations_per_second < 2500: return "economy"
@@ -25,7 +27,7 @@ def preset_from_benchmark(operations_per_second: float) -> str:
     return "maximum"
 
 def benchmark_hardware(duration_seconds: float = 0.20, max_iterations: int = 500000,
-                       clock=time.perf_counter) -> BenchmarkResult:
+                       clock: Callable[[], float] = time.perf_counter) -> BenchmarkResult:
     if duration_seconds <= 0: raise ValueError("duration_seconds must be positive")
     if max_iterations < 1: raise ValueError("max_iterations must be at least 1")
     duration = min(float(duration_seconds), 2.0)

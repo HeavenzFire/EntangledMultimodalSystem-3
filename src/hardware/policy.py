@@ -1,7 +1,7 @@
 """Thermal- and battery-aware quality selection with conservative fallbacks."""
 from __future__ import annotations
 from dataclasses import dataclass
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 from .detector import HardwareSnapshot
 
 @dataclass(frozen=True)
@@ -18,10 +18,9 @@ class QualityDecision:
     preset: str
     quality_scale: float
     max_concurrency: int
-    reasons: tuple
+    reasons: Tuple[str, ...]
     constraints: Dict[str, Optional[float]]
-
-    def to_dict(self):
+    def to_dict(self) -> Dict[str, object]:
         return {"preset": self.preset, "quality_scale": self.quality_scale,
                 "max_concurrency": self.max_concurrency, "reasons": list(self.reasons),
                 "constraints": dict(self.constraints)}
@@ -63,19 +62,16 @@ def decide_quality(hardware: HardwareSnapshot, benchmark_preset: str = "balanced
     preset = "economy" if scale <= 0.45 else "balanced" if scale <= 0.70 else "performance"
     return QualityDecision(preset, round(scale, 3),
         max(1, min(concurrency, hardware.logical_cpu_count)), tuple(reasons),
-        {"hottest_temperature_c": hottest,
-         "battery_percent": hardware.battery_percent,
+        {"hottest_temperature_c": hottest, "battery_percent": hardware.battery_percent,
          "available_memory_bytes": float(available) if available is not None else None})
 
 class AdaptivePolicyEngine:
-    def __init__(self, policy: Optional[AdaptivePolicy] = None):
+    def __init__(self, policy: Optional[AdaptivePolicy] = None) -> None:
         self.policy = policy or AdaptivePolicy()
-        self._last_decision = None
-
-    def evaluate(self, hardware: HardwareSnapshot, benchmark_preset: str = "balanced"):
+        self._last_decision: Optional[QualityDecision] = None
+    def evaluate(self, hardware: HardwareSnapshot, benchmark_preset: str = "balanced") -> QualityDecision:
         self._last_decision = decide_quality(hardware, benchmark_preset, self.policy)
         return self._last_decision
-
     @property
-    def last_decision(self):
+    def last_decision(self) -> Optional[QualityDecision]:
         return self._last_decision

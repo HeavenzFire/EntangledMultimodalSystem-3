@@ -4,7 +4,7 @@ import os
 import platform
 import shutil
 from dataclasses import asdict, dataclass
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 @dataclass(frozen=True)
 class HardwareSnapshot:
@@ -32,7 +32,7 @@ class HardwareSnapshot:
         result["probe_errors"] = list(self.probe_errors)
         return result
 
-def _memory_info():
+def _memory_info() -> Tuple[Optional[int], Optional[int]]:
     try:
         import psutil
         m = psutil.virtual_memory()
@@ -47,7 +47,7 @@ def _memory_info():
             pass
     return None, None
 
-def _cpu_counts():
+def _cpu_counts() -> Tuple[int, Optional[int]]:
     logical = os.cpu_count() or 1
     try:
         import psutil
@@ -55,8 +55,9 @@ def _cpu_counts():
     except Exception:
         return logical, None
 
-def _temperatures():
-    cpu, gpu = [], []
+def _temperatures() -> Tuple[Optional[float], Optional[float]]:
+    cpu: List[float] = []
+    gpu: List[float] = []
     try:
         import psutil
         sensors = psutil.sensors_temperatures(fahrenheit=False) or {}
@@ -75,7 +76,7 @@ def _temperatures():
         pass
     return max(cpu) if cpu else None, max(gpu) if gpu else None
 
-def _battery():
+def _battery() -> Tuple[Optional[float], Optional[bool]]:
     try:
         import psutil
         b = psutil.sensors_battery()
@@ -85,7 +86,7 @@ def _battery():
         pass
     return None, None
 
-def _gpu(errors):
+def _gpu(errors: List[str]) -> Tuple[bool, Optional[str], Optional[int], Optional[int], Optional[str]]:
     try:
         import torch
         if torch.cuda.is_available():
@@ -109,7 +110,8 @@ def _gpu(errors):
     return False, None, None, None, None
 
 def detect_hardware() -> HardwareSnapshot:
-    errors = []
+    """Inspect this host locally. Optional dependencies are strictly optional."""
+    errors: List[str] = []
     total, available = _memory_info()
     logical, physical = _cpu_counts()
     cpu_temp, gpu_temp = _temperatures()
