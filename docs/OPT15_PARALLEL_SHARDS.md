@@ -13,6 +13,7 @@ or mutated concurrently.
 
 - Shards are snapshotted to immutable bytes before dispatch.
 - Each shard is checked by every supplied verifier.
+- Active verification futures are bounded by `max_in_flight` (default: twice `max_workers`).
 - Results are emitted in original shard order, regardless of completion order.
 - `True` maps to ALLOW (+1), `False` to DENY (-1), and explicit ABSTAIN
   remains 0.
