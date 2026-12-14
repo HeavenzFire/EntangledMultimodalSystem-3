@@ -5,6 +5,7 @@ not encryption, identity, non-repudiation, or post-quantum security.
 """
 from __future__ import annotations
 import hashlib, json, os, sqlite3, uuid
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -35,10 +36,11 @@ class SQLiteEventStore:
     """Append-only local event log with SQLite transactions and hash chaining."""
     def __init__(self, database: os.PathLike[str] | str):
         self.database = str(database)
-        if self.database != ":memory:":
-            path = Path(self.database).expanduser()
-            path.parent.mkdir(parents=True, exist_ok=True)
-            self.database = str(path)
+        if self.database == ":memory:":
+            raise PersistenceError("Use a file-backed database for restart-safe persistence")
+        path = Path(self.database).expanduser()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.database = str(path)
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
@@ -51,7 +53,7 @@ class SQLiteEventStore:
 
     def _initialize(self) -> None:
         try:
-            with self._connect() as db:
+            with closing(self._connect()) as db:
                 db.execute("PRAGMA journal_mode = WAL")
                 db.execute("""CREATE TABLE IF NOT EXISTS events (
                     sequence INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -60,9 +62,8 @@ class SQLiteEventStore:
                     payload_json TEXT NOT NULL, previous_hash TEXT NOT NULL,
                     event_hash TEXT NOT NULL)""")
                 db.execute("CREATE INDEX IF NOT EXISTS idx_events_type ON events(event_type)")
-            if self.database != ":memory:":
-                try: os.chmod(self.database, 0o600)
-                except OSError: pass  # Windows ACLs remain host-managed.
+            try: os.chmod(self.database, 0o600)
+            except OSError: pass  # Windows ACLs remain host-managed.
         except sqlite3.Error as exc:
             raise PersistenceError("Could not initialize event database") from exc
 
@@ -77,7 +78,7 @@ class SQLiteEventStore:
         payload_json = _canonical_json(payload)
         occurred_at = datetime.now(timezone.utc).isoformat(timespec="microseconds")
         try:
-            with self._connect() as db:
+            with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
                 prior = db.execute("SELECT * FROM events WHERE event_id=?",
                                    (event_id,)).fetchone()
