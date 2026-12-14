@@ -27,6 +27,14 @@ def test_duplicate_append_is_idempotent(tmp_path):
         assert len(ledger.replay("node-a")) == 1
 
 
+def test_retry_without_timestamp_is_idempotent(tmp_path):
+    with SwarmEventLedger(tmp_path / "ledger.db") as ledger:
+        first = ledger.append("task.done", {"task": "t1"}, "node-a", event_id="evt-auto")
+        second = ledger.append("task.done", {"task": "t1"}, "node-a", event_id="evt-auto")
+        assert second == first
+        assert len(ledger.replay("node-a")) == 1
+
+
 def test_duplicate_id_with_changed_contents_is_rejected(tmp_path):
     with SwarmEventLedger(tmp_path / "ledger.db") as ledger:
         ledger.append("task.done", {"task": "t1"}, "node-a", event_id="evt-1",
@@ -114,3 +122,9 @@ def test_timestamp_requires_timezone(tmp_path):
     with SwarmEventLedger(tmp_path / "ledger.db") as ledger:
         with pytest.raises(EventValidationError):
             ledger.append("task.done", {}, "node-a", occurred_at="2026-12-14T08:00:00")
+
+
+def test_payload_size_limit_is_enforced(tmp_path):
+    with SwarmEventLedger(tmp_path / "ledger.db") as ledger:
+        with pytest.raises(EventValidationError):
+            ledger.append("task.done", {"blob": "x" * (1024 * 1024 + 1)}, "node-a")
