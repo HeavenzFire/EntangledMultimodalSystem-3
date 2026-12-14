@@ -1,0 +1,119 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "packet_id": "HF-UF19-PERFORMANCE-20261214-V1",
+  "mission_token": "HF-SOPHIA-ROOM-20261213-V1",
+  "instance": 19,
+  "component": "performance",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "uf-19-performance",
+  "head_commit": "f7a410961d1a0b5bffd581fa498d708808514e98",
+  "base_branch": "main",
+  "base_commit": "59cb88ab489f6d5706be234e495f70d8bec13228",
+  "branch_relation": {
+    "ahead_by": 8,
+    "behind_by": 0,
+    "main_modified": false,
+    "merge_authorized": false
+  },
+  "implementation": {
+    "module": "src/entangled_multimodal_system/performance.py",
+    "tests": "tests/test_performance.py",
+    "benchmark": "benchmarks/run_performance.py",
+    "documentation": "docs/UF-19-performance.md",
+    "capabilities": [
+      "bounded warmups and iterations",
+      "latency min/mean/p50/p95/p99/max",
+      "throughput",
+      "process-local tracemalloc peak",
+      "per-result correctness validation",
+      "heavenzfire.event.v1 aggregate event envelope",
+      "numeric-only event payload",
+      "caller-owned tracemalloc session preservation"
+    ]
+  },
+  "hardening": {
+    "max_warmups": 10000,
+    "max_iterations": 100000,
+    "event_fields_allowlisted": true,
+    "event_runtime_strings_excluded": true,
+    "event_source_identifier_validated": true,
+    "non_finite_metrics_rejected": true,
+    "arbitrary_user_payload_rejected": true
+  },
+  "verification": {
+    "authored_unit_tests": 10,
+    "isolated_equivalent_harness": {
+      "result": "PASS",
+      "passed": 10,
+      "failed": 0,
+      "errors": 0,
+      "environment": "ChatGPT isolated Python runtime",
+      "scope": "The implementation logic and test cases were mirrored into an isolated harness; this is not a run of the repository checkout."
+    },
+    "repository_checkout_test_command": {
+      "result": "NOT_RUN",
+      "reason": "Desktop Commander device ZDH was offline; no repository execution environment was available."
+    },
+    "github_actions": {
+      "result": "NO_RUN_FOUND",
+      "reason": "No push-triggered workflow run was returned for the branch head; commit status remained pending with zero statuses."
+    },
+    "production_load_test": "NOT_RUN",
+    "gpu_device_validation": "NOT_APPLICABLE_TO_THIS_PYTHON_MICROBENCHMARK"
+  },
+  "event_integration": {
+    "schema": "heavenzfire.event.v1",
+    "local_event_builder": "IMPLEMENTED",
+    "shared_ledger_transport": "NOT_CONNECTED_OR_VERIFIED",
+    "limitation": "The event is returned to the caller. No shared ledger/event-bus adapter contract or connected ledger endpoint was available in this execution."
+  },
+  "sibling_cross_verification": {
+    "sibling": "Legion 17",
+    "pull_request": 260,
+    "url": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/260",
+    "review_result": "ISSUE_FOUND",
+    "finding": "Queued LOD requests cancelled by supersede/release/dispose can remain pending forever: the stale queue branch skips without rejecting the request promise. Existing stale-work test covers an already-loading request, not a queued request.",
+    "comment_id": 7692683048,
+    "review_comment_posted": true,
+    "sibling_runtime_tests": "NOT_RUN_OR_VERIFIED"
+  },
+  "role_reviews": {
+    "builder": {
+      "verdict": "PASS",
+      "basis": "Implementation and bounded benchmark runner committed."
+    },
+    "tester": {
+      "verdict": "CONDITIONAL_PASS",
+      "basis": "10/10 isolated equivalent tests passed; repository checkout and CI not run."
+    },
+    "adversary": {
+      "verdict": "PASS_WITH_LIMITS",
+      "basis": "Added caps, strict aggregate allow-list, numeric-only event payload, non-finite rejection, and tracer-session preservation; production concurrency and load risks remain outside evidence."
+    },
+    "documenter": {
+      "verdict": "PASS",
+      "basis": "Scope, invocation, interpretation, privacy, and evidence limitations documented."
+    },
+    "independence_note": "These are role-separated review passes within one assistant execution, not separately spawned agents."
+  },
+  "commits": [
+    "88783b35fa3b38011cc09b694261f0da7e1f7edd",
+    "51f2b6ff7ff93c066113af8a5880b83918624365",
+    "2f97042495077a26c9fc734f1d5cf8cc693962e2",
+    "b3829f77cd7f5d32ad0ab72850a9150800b6782e",
+    "73db777ca3dd06beacf5f8fbfa0c91369172d284",
+    "1c3e799b03a4e30f96bba1856bf203fe6bd5f62f",
+    "f7a410961d1a0b5bffd581fa498d708808514e98"
+  ],
+  "handoff": {
+    "status": "BRANCH_COMMITTED_REVIEW_REQUIRED",
+    "next_instance_actions": [
+      "Run python -m unittest discover -s tests -p test_performance.py -v from a real checkout.",
+      "Run benchmarks/run_performance.py with 30 and 100 iterations on the target machine.",
+      "Integrate only through the approved ledger adapter after its contract is identified.",
+      "Add end-to-end workload, soak, and concurrency tests before production claims.",
+      "Verify Legion 17's queued-cancellation fix and re-run its test suite."
+    ],
+    "merge_policy": "Do not merge. Zach's explicit authorization is required."
+  }
+}
