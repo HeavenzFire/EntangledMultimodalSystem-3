@@ -20,7 +20,8 @@
     "Reject duplicate event IDs and per-case stream sequence gaps",
     "Preserve the complete envelope inside KARMA record payloads",
     "Add adversarial unit tests and security-boundary documentation",
-    "Include the canonical contracts/event-envelope-v1.schema.json in the UF-21 branch."
+    "Include the canonical contracts/event-envelope-v1.schema.json in the UF-21 branch.",
+    "Tighten nested envelope validation, reject unhashable classifications safely, and add adversarial tests for unknown producer fields and duplicate consent references."
   ],
   "tests": {
     "authored": "src/records/test_event_audit.py",
@@ -29,7 +30,8 @@
       "python -m unittest src.records.test_event_audit -v"
     ],
     "execution": "NOT RUN: the connected ZDH desktop is offline; GitHub read/write operations do not execute Python tests.",
-    "github_actions": "No workflow run was started or observed for this branch."
+    "github_actions": "No workflow run was started or observed for this branch.",
+    "authored_count": 9
   },
   "subworker_verdicts": {
     "builder": {
@@ -59,5 +61,5 @@
     "Run the authored test commands after a clean checkout; record stdout, stderr, exit code and runtime versions."
   ],
   "merge_authority": "Repository owner; no merge performed",
-  "source_commit": "63e1cb9bf5c8949712b18d9f3d82d3aa0c32c757"
+  "source_commit": "0153442181a5da96e2d300d2dc1b1af3ae687863"
 }
