@@ -52,5 +52,10 @@ before claiming a performance gain.
 - Before/after performance numbers are not claimed until the benchmark is
   executed in the target runtime.
 - UnifiedField / Sister Guardian and the external 16-agent orchestrator are
-  integration targets, not verified connections in this patch.
+  integration targets, not verified connections in this patch. The separate
+  `agent15/consensus-hardening-20261214` branch contains an evidence-bound
+  independent-review protocol; it is not imported or runtime-wired here.
+- The implementation uses a bounded local Python thread pool. It is not a
+  browser Service Worker and does not claim to launch Zachary's 16-agent
+  orchestrator. A caller must supply genuinely independent verifier functions.
 - No existing files are modified or deleted by this patch.
