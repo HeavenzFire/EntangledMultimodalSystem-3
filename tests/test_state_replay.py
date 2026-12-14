@@ -42,7 +42,10 @@ def test_checkpoint_resume_matches_full_replay():
     first, second = chain()
     initial = make_checkpoint({"counters": {"verified": 0}})
     partial = replay(initial, [first])
-    checkpoint = make_checkpoint(partial.state, partial.sequence, partial.last_event_hash)
+    checkpoint = make_checkpoint(
+        partial.state, partial.sequence, partial.last_event_hash,
+        partial.stream_id, partial.logical_clocks,
+    )
     resumed = replay(checkpoint, [second])
     full = replay(initial, [first, second])
     assert resumed.state == full.state
@@ -152,3 +155,18 @@ def test_replay_empty_suffix_preserves_checkpoint():
     assert result.state == {"stable": [1, 2]}
     assert result.sequence == 0
     assert result.last_event_hash == GENESIS_HASH
+
+def test_rejects_logical_clock_regression():
+    first, second = chain()
+    second["logical_clock"]["counter"] = 1
+    from heavenzfire.state_replay import _digest
+    second["event_hash"] = _digest({k: v for k, v in second.items() if k != "event_hash"})
+    with pytest.raises(StateReplayError, match="logical clock"):
+        replay(make_checkpoint({"counters": {"verified": 0}}), [first, second])
+
+
+def test_rejects_event_from_different_stream():
+    event = make_event(sequence=1, event_type="state.set",
+                       payload={"path": ["x"], "value": 1}, stream_id="other-stream")
+    with pytest.raises(StateReplayError, match="stream_id"):
+        replay(make_checkpoint({}), [event])
