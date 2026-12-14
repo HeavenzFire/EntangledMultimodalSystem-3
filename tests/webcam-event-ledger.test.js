@@ -62,6 +62,18 @@ test("sanitizes unrecognized reasons and isolates synchronous ledger failures", 
   assert.deepEqual(errors, ["ledger unavailable"]);
 });
 
+test("isolates invalid clocks and failing event ID factories from camera lifecycle", () => {
+  const errors = [];
+  const reporter = createWebcamEventReporter({
+    ledger: { append() { assert.fail("invalid event must not be appended"); } },
+    clock: () => "not-a-date",
+    idFactory: () => "unused",
+    onError(error) { errors.push(error.name); },
+  });
+  assert.doesNotThrow(() => reporter({ state: "live" }));
+  assert.deepEqual(errors, ["RangeError"]);
+});
+
 test("requires an append-capable local ledger", () => {
   assert.throws(() => createWebcamEventReporter({ ledger: {} }), /append\(event\)/);
 });
