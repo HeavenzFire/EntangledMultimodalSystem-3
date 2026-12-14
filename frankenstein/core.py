@@ -26,7 +26,8 @@ class ModelAdapter(Protocol):
 
 @dataclass(frozen=True)
 class OpenAICompatibleAdapter:
-    """Adapter for Ollama, LM Studio, vLLM, and compatible chat endpoints."""
+    """Adapter for local Ollama, LM Studio, vLLM, and compatible chat endpoints."""
+
     name: str
     base_url: str
     model: str
@@ -35,16 +36,40 @@ class OpenAICompatibleAdapter:
     max_tokens: int = 1200
     temperature: float = 0.2
 
+    def __post_init__(self) -> None:
+        if not self.name.strip() or not self.model.strip():
+            raise ValueError("adapter name and model must not be empty")
+        if self.timeout_seconds <= 0:
+            raise ValueError("timeout_seconds must be greater than zero")
+        if self.max_tokens <= 0:
+            raise ValueError("max_tokens must be greater than zero")
+        if not 0.0 <= self.temperature <= 2.0:
+            raise ValueError("temperature must be between 0 and 2")
+        if self.api_key_env is not None and not self.api_key_env.strip():
+            raise ValueError("api_key_env must be a non-empty environment variable name")
+
     def _endpoint(self) -> str:
         parsed = urllib.parse.urlparse(self.base_url)
-        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-            raise ValueError("base_url must be an absolute HTTP(S) URL")
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not parsed.netloc
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError("base_url must be an absolute HTTP(S) URL without credentials, query, or fragment")
         host = (parsed.hostname or "").lower()
         if parsed.scheme == "http" and host not in {"localhost", "127.0.0.1", "::1"}:
             raise ValueError("Plain HTTP is allowed only for loopback model servers")
         return self.base_url.rstrip("/") + "/chat/completions"
 
     def generate(self, system_prompt: str, user_prompt: str) -> ModelResponse:
+        if not isinstance(system_prompt, str) or not isinstance(user_prompt, str):
+            raise TypeError("system_prompt and user_prompt must be strings")
+        if not user_prompt.strip():
+            raise ValueError("user_prompt must not be empty")
+
         payload = {
             "model": self.model,
             "messages": [
@@ -71,13 +96,20 @@ class OpenAICompatibleAdapter:
         except urllib.error.HTTPError as exc:
             raise RuntimeError(f"Model endpoint returned HTTP {exc.code} ({self.name})") from None
         except urllib.error.URLError as exc:
-            raise RuntimeError(f"Could not reach model endpoint ({self.name}): {exc.reason}") from None
+            reason = exc.reason
+            reason_name = type(reason).__name__
+            raise RuntimeError(f"Could not reach model endpoint ({self.name}): {reason_name}") from None
+        except (TimeoutError, OSError):
+            raise RuntimeError(f"Model endpoint transport failed ({self.name})") from None
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise RuntimeError(f"Model endpoint returned invalid JSON ({self.name})") from None
+
         try:
             content = body["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError):
             raise RuntimeError(f"Unexpected model response ({self.name})") from None
         if not isinstance(content, str) or not content.strip():
-            raise RuntimeError(f"Model returned empty content ({self.name})")
+            raise RuntimeError(f"Model returned empty or non-text content ({self.name})")
         return ModelResponse(model=self.model, content=content, provider=self.name)
 
 
@@ -128,8 +160,8 @@ class FrankensteinEngine:
         ),
         request_review: bool = True,
     ) -> RunResult:
-        if not prompt.strip():
-            raise ValueError("prompt must not be empty")
+        if not isinstance(prompt, str) or not prompt.strip():
+            raise ValueError("prompt must be a non-empty string")
         adapter_name = self.primary_by_task.get(
             task_type, self.primary_by_task.get("general")
         )
