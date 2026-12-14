@@ -13,7 +13,7 @@ This controller is the browser-facing camera acquisition layer. It composes with
 - Camera acquisition occurs only when the host calls `start()` from an explicit user gesture. Construction and health checks never prompt for camera access.
 - The browser permission prompt is necessary but not sufficient: `PresenceAdapter.attach()` must also return exact policy `+1 ALLOW` bound to the supplied consent and capability references.
 - Requests audio-off and rejects empty, audio-only, or mixed-track streams.
-- Late grants after cancellation, stop, or disposal are stopped and never retained.
+- Late grants after cancellation, stop, or disposal are stopped and never retained. In-flight permission/authorization work remains serialized so a canceled late grant cannot race a new start.
 - Preview is optional, local-only, muted, and inline. No frame reads, snapshots, recording, persistence, sockets, telemetry, upload, or media-byte event payloads.
 - Track-ended events, explicit stop, and disposal detach the camera and stop all tracks.
 - The canonical `heavenzfire.event.v1` envelope and durable ledger append remain owned by the host through PresenceAdapter's event writer.
@@ -60,6 +60,6 @@ The caller must obtain consent and capability references from the authenticated 
 ## Verification
 
 Command: `node --test tests/webcam-presence.test.mjs`  
-Local execution: 9 passed, 0 failed (Node v22.16.0).
+Local execution: 10 passed, 0 failed (Node v22.16.0).
 
 Automated tests use fake MediaStream tracks and a fake preview element. They do not prove browser permission UI, real device behavior, physical camera indicator behavior, browser-specific autoplay, OS egress, or durable ledger integration. Those remain integration gates before production use.
