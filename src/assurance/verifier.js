@@ -48,6 +48,10 @@ function validateEnvelope(event, index) {
   if (!event || typeof event !== 'object' || Array.isArray(event)) {
     return [issue('ENVELOPE_NOT_OBJECT', `Event ${index} must be an object`)];
   }
+  const allowed = new Set([...required, 'occurred_at', 'causation_id', 'trace', 'consent_refs', 'capability_refs', 'evidence_refs', 'previous_hash', 'event_hash']);
+  for (const key of Object.keys(event)) {
+    if (!allowed.has(key)) errors.push(issue('UNKNOWN_PROPERTY', `Event ${index} contains unknown property ${key}`));
+  }
   for (const key of required) {
     if (!Object.prototype.hasOwnProperty.call(event, key)) {
       errors.push(issue('REQUIRED_FIELD_MISSING', `Event ${index} is missing ${key}`));
@@ -66,12 +70,18 @@ function validateEnvelope(event, index) {
     errors.push(issue('SEQUENCE_INVALID', `Event ${index} sequence must be a positive safe integer`));
   }
   const clock = event.logical_clock;
+  if (clock && typeof clock === 'object' && !Array.isArray(clock)) {
+    for (const key of Object.keys(clock)) if (!['node_id', 'counter'].includes(key)) errors.push(issue('UNKNOWN_PROPERTY', `Event ${index} logical_clock contains unknown property ${key}`));
+  }
   if (!clock || typeof clock !== 'object' || Array.isArray(clock) ||
       typeof clock.node_id !== 'string' || !clock.node_id.length || clock.node_id.length > 128 ||
       !Number.isSafeInteger(clock.counter) || clock.counter < 1) {
     errors.push(issue('LOGICAL_CLOCK_INVALID', `Event ${index} has an invalid logical_clock`));
   }
   const producer = event.producer;
+  if (producer && typeof producer === 'object' && !Array.isArray(producer)) {
+    for (const key of Object.keys(producer)) if (!['component_id', 'instance_id', 'version', 'principal_id'].includes(key)) errors.push(issue('UNKNOWN_PROPERTY', `Event ${index} producer contains unknown property ${key}`));
+  }
   if (!producer || typeof producer !== 'object' || Array.isArray(producer) ||
       !['component_id', 'instance_id', 'version'].every((k) => typeof producer[k] === 'string' && producer[k].length > 0)) {
     errors.push(issue('PRODUCER_INVALID', `Event ${index} has an invalid producer identity envelope`));
@@ -80,11 +90,28 @@ function validateEnvelope(event, index) {
     errors.push(issue('EVENT_TYPE_INVALID', `Event ${index} has an invalid type`));
   }
   const aggregate = event.aggregate;
+  if (aggregate && typeof aggregate === 'object' && !Array.isArray(aggregate)) {
+    for (const key of Object.keys(aggregate)) if (!['type', 'id', 'revision'].includes(key)) errors.push(issue('UNKNOWN_PROPERTY', `Event ${index} aggregate contains unknown property ${key}`));
+  }
   if (!aggregate || typeof aggregate !== 'object' || Array.isArray(aggregate) ||
       typeof aggregate.type !== 'string' || !aggregate.type.length ||
       typeof aggregate.id !== 'string' || !aggregate.id.length ||
       !Number.isSafeInteger(aggregate.revision) || aggregate.revision < 0) {
     errors.push(issue('AGGREGATE_INVALID', `Event ${index} has an invalid aggregate`));
+  }
+  if (event.trace !== undefined) {
+    if (!event.trace || typeof event.trace !== 'object' || Array.isArray(event.trace) ||
+        typeof event.trace.trace_id !== 'string' || event.trace.trace_id.length < 16 || event.trace.trace_id.length > 64 ||
+        Object.keys(event.trace).some((key) => !['trace_id', 'span_id', 'parent_span_id'].includes(key))) {
+      errors.push(issue('TRACE_INVALID', `Event ${index} has an invalid trace`));
+    }
+  }
+  for (const key of ['consent_refs', 'capability_refs']) {
+    if (event[key] !== undefined && (!Array.isArray(event[key]) || event[key].length > 32 ||
+        new Set(event[key]).size !== event[key].length ||
+        event[key].some((value) => typeof value !== 'string' || value.length > 256))) {
+      errors.push(issue('REFERENCE_LIST_INVALID', `Event ${index} has invalid ${key}`));
+    }
   }
   if (!['public', 'internal', 'private', 'restricted'].includes(event.classification)) {
     errors.push(issue('CLASSIFICATION_INVALID', `Event ${index} has an invalid classification`));
@@ -110,7 +137,8 @@ function validateEnvelope(event, index) {
         if (!ref || typeof ref !== 'object' || Array.isArray(ref) ||
             !SHA256_RE.test(ref.sha256 || '') || typeof ref.media_type !== 'string' || ref.media_type.length > 128 ||
             (ref.byte_length !== undefined && (!Number.isSafeInteger(ref.byte_length) || ref.byte_length < 0)) ||
-            (ref.locator !== undefined && (typeof ref.locator !== 'string' || ref.locator.length > 512))) {
+            (ref.locator !== undefined && (typeof ref.locator !== 'string' || ref.locator.length > 512)) ||
+            Object.keys(ref).some((key) => !['sha256', 'media_type', 'byte_length', 'locator'].includes(key))) {
           errors.push(issue('EVIDENCE_REF_INVALID', `Event ${index} evidence_refs[${refIndex}] is invalid`));
         }
       });
@@ -146,7 +174,7 @@ function verifyLedger(events, options = {}) {
   const ids = new Set();
   const nextSequence = new Map();
   const logicalCounters = new Map();
-  let previousEventHash = null;
+  const previousEventHashes = new Map();
   let hasAbstention = false;
 
   for (let index = 0; index < events.length; index += 1) {
@@ -187,7 +215,7 @@ function verifyLedger(events, options = {}) {
     if (!event.event_hash || event.event_hash !== computedHash) {
       findings.push(issue('EVENT_HASH_MISMATCH', `Event ${event.event_id} hash does not match its canonical content`));
     }
-    previousEventHash = event.event_hash || computedHash;
+    previousEventHashes.set(event.stream_id, event.event_hash || computedHash);
 
     if (typeof options.verifyProducer !== 'function') {
       findings.push(issue('PRODUCER_TRUST_UNAVAILABLE', 'No producer identity trust verifier was supplied', DECISION.ABSTAIN));
