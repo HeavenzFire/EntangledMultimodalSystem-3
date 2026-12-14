@@ -5,7 +5,7 @@ Hardens the six-panel diegetic HUD and provides an optional projection adapter f
 
 ## Security and correctness
 - Panels remain UNKNOWN until explicit online true/false or status DEGRADED telemetry arrives.
-- Invalid clocks/timestamps and invalid dimensions are rejected; metric rows and text are bounded.
+- Invalid clocks/timestamps and invalid dimensions are rejected; future-dated telemetry fails closed as STALE; metric rows and text are bounded.
 - Unicode control and formatting characters, including bidirectional formatting controls, are stripped before canvas rendering.
 - Metric records, arrays, and snapshots are immutable.
 - Subscriber exceptions are isolated and reported without blocking later listeners.
@@ -26,7 +26,7 @@ Node.js v22.16.0:
 ```bash
 node --test tests/hud-controller.node.test.mjs tests/hud-event-projection.test.mjs tests/diegetic-hud.test.mjs
 ```
-Observed: 13 passed, 0 failed; four source syntax checks passed. Renderer tests use fake Three.js/canvas objects, not a real browser, GPU, XR runtime, camera placement, or visual regression test. GitHub Actions is configured but its post-push result remains pending.
+Observed: 14 passed, 0 failed; four source syntax checks passed. Renderer tests use fake Three.js/canvas objects, not a real browser, GPU, XR runtime, camera placement, or visual regression test. GitHub Actions is configured but its post-push result remains pending.
 
 ## Role verdicts
 - Builder: IMPLEMENTED.
