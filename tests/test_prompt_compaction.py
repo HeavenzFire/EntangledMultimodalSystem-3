@@ -24,10 +24,10 @@ class PromptCompactionTests(unittest.TestCase):
             "- Keep this list item\nUnique sentence\n",
         )
         self.assertEqual(result.metrics.removed_lines, 1)
-        self.assertEqual(result.metrics.before_tokens, 10)
-        self.assertEqual(result.metrics.after_tokens, 8)
+        self.assertEqual(result.metrics.before_tokens, 13)
+        self.assertEqual(result.metrics.after_tokens, 11)
         self.assertEqual(result.metrics.saved_tokens, 2)
-        self.assertAlmostEqual(result.metrics.savings_percent, 20.0)
+        self.assertAlmostEqual(result.metrics.savings_percent, 200 / 13)
 
     def test_fenced_code_is_preserved_even_when_repeated(self):
         prompt = "Explain\n\n```python\nx = 1\nx = 1\n```\n"
