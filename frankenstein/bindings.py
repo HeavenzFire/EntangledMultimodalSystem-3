@@ -28,10 +28,19 @@ class GateDecision(IntEnum):
 
 @dataclass(frozen=True)
 class BindingRule:
-    """An explicit allowlist entry for one binding and its permitted actions."""
+    """An explicit binding/capability rule with trusted provenance identifiers."""
 
     capabilities: frozenset[str]
+    provenance_sources: frozenset[str] = frozenset()
     require_provenance: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.capabilities or any(not item.strip() for item in self.capabilities):
+            raise ValueError("each binding rule needs non-empty capabilities")
+        if self.require_provenance and not self.provenance_sources:
+            raise ValueError("required provenance must have an explicit source allowlist")
+        if any(not item.strip() for item in self.provenance_sources):
+            raise ValueError("provenance source identifiers must be non-empty")
 
 
 @dataclass(frozen=True)
@@ -166,10 +175,11 @@ class BindingGate:
             return GateDecision.DENY, "binding_not_allowlisted"
         if request.capability not in rule.capabilities:
             return GateDecision.DENY, "capability_not_allowlisted"
-        if rule.require_provenance and not (
-            isinstance(request.provenance, str) and request.provenance.strip()
-        ):
-            return GateDecision.ABSTAIN, "provenance_required"
+        if rule.require_provenance:
+            if not (isinstance(request.provenance, str) and request.provenance.strip()):
+                return GateDecision.ABSTAIN, "provenance_required"
+            if request.provenance not in rule.provenance_sources:
+                return GateDecision.DENY, "provenance_not_allowlisted"
         try:
             _canonical_json({"value": request.value})
         except (TypeError, ValueError):
