@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from sovereign_workspace.core import Decision, ModelRoster, ModelSeat, PolicyEngine, WorkspaceConfig, WorkspaceRuntime
@@ -76,6 +77,16 @@ class LedgerTests(unittest.TestCase):
     def test_sequence_discontinuity_is_detected(self):
         with self.assertRaises(LedgerIntegrityError):
             EventLedger.verify([{"schema": "heavenzfire.event.v1", "sequence": 2}])
+
+    def test_concurrent_appends_preserve_a_single_hash_chain(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = EventLedger(Path(directory) / "events.jsonl")
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                list(pool.map(lambda index: ledger.append("worker.completed", details={"subsystem": str(index)}), range(24)))
+            events = ledger.events()
+            self.assertEqual(len(events), 24)
+            self.assertEqual([event["sequence"] for event in events], list(range(1, 25)))
+            self.assertTrue(EventLedger.verify(events))
 
 
 class ShellTests(unittest.TestCase):
