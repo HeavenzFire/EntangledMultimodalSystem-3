@@ -12,8 +12,8 @@
   "source": {
     "repository": "HeavenzFire/EntangledMultimodalSystem-3",
     "branch": "feat/state-replay-hardening-instance-3-20261214",
-    "implementationCommit": "318be89f1d076127a93ca6669a7e059b5eb8c021",
-    "testCommit": "a1a3844485934d3377b9ea99da67cc4c823842f4",
+    "implementationCommit": "9134a212e298f57b49cb5904f482cd7f0ebfbf10",
+    "testCommit": "54174483bd6be021ea7f7b42ae94719e3c901647",
     "pullRequest": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/300",
     "baseBranch": "feat/sophia-room-ledger-20261213",
     "baseCommit": "7a806a1bf79ef6e5912e3879fb5253601747e3d8"
@@ -51,9 +51,9 @@
     "crossReviewedPRs": [294, 265],
     "newDraftPR": 300,
     "changedFiles": 7,
-    "commitsOnBranch": 8,
-    "implementationGitBlobSha": "98511720a1bd33b2b16bc8f42bb296dc1626b368",
-    "testGitBlobSha": "32d025993aa5ec792b985534c042243dd9aede82",
+    "commitsOnBranch": 13,
+    "implementationGitBlobSha": "e4b8c9d28b8d30cd6bcc110238a6bdfc00262ae7",
+    "testGitBlobSha": "7f3679509f36a72ee15bf27488e71a719c86f93a",
     "note": "Git blob IDs are not presented as SHA-256 content digests."
   },
   "failureSemantics": {
@@ -65,7 +65,7 @@
   },
   "testsAndCI": {
     "existingParentLocalEvidence": "7 passed, 0 failed; local transcript only",
-    "newRegressionCases": 5,
+    "newRegressionCases": 6,
     "focusedWorkflow": ".github/workflows/state-replay.yml",
     "remoteCI": "pending; no workflow run observed; stacked PR base is the parent feature branch, so the new workflow has not been observed to trigger",
     "localExecutionByInstance3": false
@@ -73,7 +73,7 @@
   "hashes": {
     "gitObjectFormat": "SHA-1",
     "implementationBlob": "cd605a830590eaf65685490f39f95c752ee3ad57",
-    "newTestBlobAtCreation": "32d025993aa5ec792b985534c042243dd9aede82",
+    "newTestBlobAtHandoff": "7f3679509f36a72ee15bf27488e71a719c86f93a",
     "sha256ExecutionEvidence": null
   },
   "limitations": [
@@ -85,7 +85,7 @@
   ],
   "verification": {
     "builder": "implemented",
-    "tester": "regression cases authored; awaiting remote CI",
+    "tester": "six regression cases authored; awaiting remote CI",
     "adversary": "independent review identified remaining authentication, trusted-checkpoint, and multi-writer limits",
     "documenter": "handoff packet and hardening contract authored",
     "independentHumanApproval": "not claimed"
