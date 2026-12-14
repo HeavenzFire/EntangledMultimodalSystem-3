@@ -26,7 +26,7 @@ By default, the queue accepts only same-origin URLs in browsers and rejects cred
 A cached response carrying `X-HF-SHA256` is verified against SHA-256 of its body before storage and before serving. Assets without the header remain cacheable for compatibility but are not cryptographically authenticated. Strict deployments must publish the digest header for every asset and serve the worker over HTTPS. Bump `BUILD_ID` whenever shell assets or cache semantics change.
 
 ## Tests
-`offline-queue.test.cjs` covers unsafe methods, persistence-before-send, FIFO replay, idempotency, transient retry, 409 conflict quarantine, permanent 4xx dead letters, retry exhaustion, concurrent flush exclusion, and capped backoff. Run with `npx jest src/offline/offline-queue.test.cjs --runInBand`.
+`offline-queue.test.cjs` covers unsafe methods, persistence-before-send, FIFO replay, idempotency, transient retry, 409 conflict quarantine, permanent 4xx dead letters, retry exhaustion, concurrent flush exclusion, and capped backoff. `service-worker.test.cjs` covers install precache, old-cache retirement, mutation/cross-origin bypass, stale-while-revalidate, digest mismatch rejection, and offline navigation fallback. Run both with `npx jest src/offline --runInBand`.
 
 ## Explicit limits
 - Foreground startup/online flushing is the portable baseline; Background Sync can be added where supported.
