@@ -35,7 +35,11 @@ class VoiceSession {
     this.generation++;
     this.pttActive = false;
     try {
-      if (this.captureActive) await this.controller.stop();
+      if (this.captureActive) {
+        await this.controller.stop();
+        this.captureActive = false;
+        await this._emit("voice.capture.stopped");
+      }
     } finally {
       this.captureActive = false;
       await this._emit("voice.consent.revoked");
