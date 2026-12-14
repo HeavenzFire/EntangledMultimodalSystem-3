@@ -50,7 +50,7 @@ this module does not pretend to connect to a bus that is not configured.
 Run the offline tests (no Ollama server or network required):
 
 ```bash
-python -m unittest tests.test_ollama_node -v
+python -m unittest discover -s tests -p 'test_ollama_node.py' -v
 ```
 
 Health reports the configured model inventory. A healthy HTTP server without
