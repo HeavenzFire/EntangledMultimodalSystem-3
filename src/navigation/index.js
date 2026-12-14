@@ -475,6 +475,11 @@ function steer(agentInput, path, obstacles = new ObstacleField(), mesh, options 
   if (!(obstacles instanceof ObstacleField)) throw new TypeError('obstacles must be an ObstacleField');
   const horizon = positiveNumber(options.horizon === undefined ? 1.5 : options.horizon, 'horizon');
   const dt = positiveNumber(options.timeStep === undefined ? 0.15 : options.timeStep, 'timeStep');
+  const maxSamples = options.maxSamples === undefined ? 256 : options.maxSamples;
+  if (!Number.isInteger(maxSamples) || maxSamples < 1 || maxSamples > 4096) {
+    throw new RangeError('maxSamples must be an integer from 1 to 4096');
+  }
+  const sampleCount = Math.min(maxSamples, Math.max(1, Math.ceil(horizon / dt)));
   const desired = point(path[path.length - 1], 'path endpoint');
   let waypoint = desired;
   const lookAhead = positiveNumber(options.lookAhead === undefined ? maxSpeed * horizon : options.lookAhead, 'lookAhead', true);
@@ -493,10 +498,12 @@ function steer(agentInput, path, obstacles = new ObstacleField(), mesh, options 
       const candidateVelocity = { x: direction.x * speed, y: direction.y * speed };
       let collision = false, clearance = Infinity, progress = 0;
       let previous = position;
-      for (let t = dt; t <= horizon + EPSILON; t += dt) {
+      let previousTime = 0;
+      for (let sample = 1; sample <= sampleCount; sample++) {
+        const t = horizon * sample / sampleCount;
         const future = { x: position.x + candidateVelocity.x * t, y: position.y + candidateVelocity.y * t };
         const futureObstacles = obstacles.predicted(t);
-        const intervalObstacles = obstacles.predicted(Math.max(0, t - dt / 2));
+        const intervalObstacles = obstacles.predicted((previousTime + t) / 2);
         const segmentBlocked = mesh
           ? !lineClear(mesh, previous, future, intervalObstacles, radius)
           : intervalObstacles.blocksSegment(previous, future, radius);
@@ -507,6 +514,7 @@ function steer(agentInput, path, obstacles = new ObstacleField(), mesh, options 
         }
         progress = distance(position, waypoint) - distance(future, waypoint);
         previous = future;
+        previousTime = t;
       }
       if (collision) continue;
       const alignment = 1 - dot(normalize(candidateVelocity), preferred);
