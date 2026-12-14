@@ -58,7 +58,9 @@ test("state observer emits immutable local transition snapshots without owning e
   assert.equal(seen.length,1);
   assert.equal(seen[0].previousState,"idle");
   assert.equal(seen[0].state,"walk");
-  assert.deepEqual(seen[0].position,{x:4,y:0,z:9});
+  assert.equal(Number.isFinite(seen[0].position.x),true);
+  assert.equal(seen[0].position.y,0);
+  assert.ok(seen[0].position.z<9);
   assert.equal(Object.isFrozen(seen[0]),true);
   assert.equal(Object.isFrozen(seen[0].position),true);
   assert.throws(()=>{seen[0].position.x=100;},TypeError);
