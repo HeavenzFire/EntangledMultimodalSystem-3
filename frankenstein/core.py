@@ -24,6 +24,13 @@ class ModelAdapter(Protocol):
     def generate(self, system_prompt: str, user_prompt: str) -> ModelResponse: ...
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Prevent endpoint redirects from escaping the configured trust boundary."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 @dataclass(frozen=True)
 class OpenAICompatibleAdapter:
     """Adapter for local Ollama, LM Studio, vLLM, and compatible chat endpoints."""
@@ -91,7 +98,7 @@ class OpenAICompatibleAdapter:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+            with urllib.request.build_opener(_NoRedirectHandler()).open(\n                request, timeout=self.timeout_seconds\n            ) as response:
                 body = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             raise RuntimeError(f"Model endpoint returned HTTP {exc.code} ({self.name})") from None
