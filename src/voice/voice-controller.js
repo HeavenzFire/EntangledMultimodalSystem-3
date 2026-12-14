@@ -3,6 +3,7 @@
 const { STATES, VoiceStateMachine } = require("./voice-state");
 const { EnergyVAD } = require("./vad");
 const { VisemeDriver } = require("./viseme");
+const { assertLocalAdapter } = require("./local-adapters");
 
 /**
  * Permission-gated, non-recording microphone controller.
@@ -17,6 +18,9 @@ class VoiceController {
     onSpeechStart = () => {}, onSpeechEnd = () => {}, onTranscript = () => {}, onError = () => {},
     onLevel = () => {}, speechInput = null, speechOutput = null, frameScheduler = globalThis
   } = {}) {
+    // Enforce local-only trust at the injection boundary; callers can bypass wrappers.
+    speechInput = speechInput ? assertLocalAdapter(speechInput, "Speech input") : null;
+    speechOutput = speechOutput ? assertLocalAdapter(speechOutput, "Speech output") : null;
     this.mediaDevices = mediaDevices; this.AudioContextCtor = AudioContextCtor;
     this.vad = vad; this.visemes = visemes;
     this.onSpeechStart = onSpeechStart; this.onSpeechEnd = onSpeechEnd; this.onTranscript = onTranscript;
