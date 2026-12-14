@@ -77,9 +77,13 @@ test("rejects invalid renderer factories and cleans up partially composed resour
   assert.throws(() => createRoomCompositionRoot({ Engine, rendererFactory: () => ({}) }), /host/);
   const host = { appendChild() {}, getBoundingClientRect: () => ({ width: 0, height: 0 }) };
   let disposed = 0;
+  class FailingEngine extends Engine {
+    attachRenderer() { throw new Error("attach failed"); }
+  }
   assert.throws(() => createRoomCompositionRoot({
-    Engine, host, rendererFactory: () => ({ render() {}, dispose() { disposed++; } }),
-  }), /rendererFactory/);
+    Engine: FailingEngine, host,
+    rendererFactory: () => ({ render() {}, dispose() { disposed++; } }),
+  }), /attach failed/);
   assert.equal(disposed, 1);
   assert.throws(() => createRoomCompositionRoot({ Engine, autoStart: "yes" }), /autoStart/);
 });
