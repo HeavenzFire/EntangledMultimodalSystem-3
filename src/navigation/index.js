@@ -92,10 +92,13 @@ function normalizeObstacle(raw, index) {
   if (raw.type === 'circle' || raw.radius !== undefined) {
     const center = point(raw.center, 'obstacle[' + index + '].center');
     const radius = positiveNumber(raw.radius, 'obstacle[' + index + '].radius', true);
-    return Object.freeze({ id, type: 'circle', center, radius, velocity: raw.velocity ? point(raw.velocity, 'obstacle[' + index + '].velocity') : { x: 0, y: 0 } });
+    const velocity = raw.velocity ? point(raw.velocity, 'obstacle[' + index + '].velocity') : { x: 0, y: 0 };
+    return Object.freeze({ id, type: 'circle', center: Object.freeze(center), radius, velocity: Object.freeze(velocity) });
   }
   const polygon = validatePolygon(raw.polygon, 'obstacle[' + index + '].polygon');
-  return Object.freeze({ id, type: 'polygon', polygon, velocity: raw.velocity ? point(raw.velocity, 'obstacle[' + index + '].velocity') : { x: 0, y: 0 } });
+  const velocity = raw.velocity ? point(raw.velocity, 'obstacle[' + index + '].velocity') : { x: 0, y: 0 };
+  Object.freeze(polygon.map(Object.freeze));
+  return Object.freeze({ id, type: 'polygon', polygon: Object.freeze(polygon.map(p => Object.freeze(p))), velocity: Object.freeze(velocity) });
 }
 
 function pointBlockedByObstacle(p, obstacle, radius = 0) {
@@ -181,6 +184,7 @@ class ObstacleField {
 class NavigationMesh {
   constructor(data) {
     Object.assign(this, data);
+    Object.freeze(this.origin);
     Object.freeze(this.walkable);
     Object.freeze(this.componentIds);
     Object.freeze(this);
