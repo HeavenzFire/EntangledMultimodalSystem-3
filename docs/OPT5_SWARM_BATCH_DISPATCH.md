@@ -16,7 +16,7 @@ A standalone, dependency-free dispatch primitive for callers that already own wo
 
 - OPT#2 routing cache can reduce route-decision overhead; OPT#5 controls bounded dispatch after a caller has selected an authorized worker. Neither substitutes for the other's policy or health checks.
 - OPT#3 LRU byte bounds are separate from OPT#5's in-flight task bound. The dispatcher bounds concurrent work, not the size of caller payloads or retained results.
-- OPT#4 incremental hashing can be used by a caller to fingerprint batches or artifacts; OPT#5 does not assume its API or alter its files. Fingerprinting must not become a reason to cache private payloads or bypass revalidation.
+- OPT#4 (`heavenzfire_incremental_verify.py`) is specifically an opt-in incremental verifier for the append-only JSONL event ledger, with a local SQLite verification index; it is not a general-purpose batch/artifact hashing API. OPT#5 does not depend on or alter OPT#4. If an authorized caller records dispatch lifecycle events in that ledger, the event contract and append/verify policy remain owned by the ledger integration. Full verification remains appropriate at trust boundaries; the OPT#4 index is a performance hint, not a signed checkpoint.
 
 ## Verification
 
