@@ -1,0 +1,29 @@
+name: OPT5 Swarm Batch Dispatch
+on:
+  pull_request:
+    paths:
+      - "src/swarm_dispatch/**"
+      - "tests/test_swarm_batch_dispatch.py"
+      - "benchmarks/swarm_batch_dispatch.py"
+      - "docs/OPT5_SWARM_BATCH_DISPATCH.md"
+      - ".github/workflows/opt5-swarm-batch-dispatch.yml"
+  workflow_dispatch:
+jobs:
+  swarm-batch-dispatch:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run dependency-free tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p "test_swarm_batch_dispatch.py" -v
+      - name: Run CPU and blocking-stub comparisons
+        env:
+          PYTHONPATH: src
+        run: python benchmarks/swarm_batch_dispatch.py --items 1000 --workers 4 --batch-size 32 --delay-ms 1
