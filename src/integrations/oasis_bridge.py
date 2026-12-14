@@ -189,7 +189,7 @@ class OasisBridge:
                 if (
                     self.allow_remote
                     and self.remote_transport is not None
-                    and event.classification != DataClass.RESTRICTED
+                    and event.classification == DataClass.PUBLIC
                     and authorize(event, "remote")
                 ):
                     try:
@@ -211,7 +211,7 @@ class OasisBridge:
         with self._lock:
             remaining: List[OasisEvent] = []
             for event in self._pending:
-                if event.classification == DataClass.RESTRICTED:
+                if event.classification != DataClass.PUBLIC:
                     continue
                 if not authorize(event, "remote"):
                     remaining.append(event)
