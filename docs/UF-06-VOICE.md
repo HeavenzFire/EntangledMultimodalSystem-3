@@ -9,7 +9,7 @@ Repository: `HeavenzFire/EntangledMultimodalSystem-3`
 - `auto` prefers local; remote fallback is impossible unless `allow_remote=True`.
 - `online` mode is rejected unless `allow_remote=True`.
 - Provider adapters implement the `VoiceProvider` protocol: async `transcribe` and `synthesize`.
-- Raw audio and transcript text are passed in-memory only; the service does not persist either.
+- Raw audio and transcript text are passed in-memory only; the service does not persist either. This is an application-level guarantee, not a claim about retention by an explicitly selected remote provider; remote endpoint terms and retention controls remain the operator's responsibility.
 - Ledger events use `heavenzfire.event.v1` and contain operational metadata only. They never include audio bytes or transcript/speech text.
 - Input media types, empty input, audio byte count, and text length are validated before provider invocation.
 - Provider errors and task cancellation are not silently converted into successful speech.
