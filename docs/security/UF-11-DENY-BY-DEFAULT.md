@@ -19,7 +19,7 @@ Evaluation order:
 5. Check exact capability scope.
 6. Apply explicit policy DENY rules before ALLOW rules.
 7. If no ALLOW rule matches, return ABSTAIN.
-8. Append a `heavenzfire.event.v1` decision event before returning an authorization result.
+8. Append a `security.authorization` memory record through the shared UF-02 ledger adapter before returning an authorization result. The adapter returns the canonical `heavenzfire.event.v1` `memory.recorded` envelope with the decision payload and hash-chain receipt.
 
 If any verifier, revocation check, timeout or evidence append fails, the result is DENY. The module never accepts a caller-provided principal ID as proof.
 
@@ -30,9 +30,9 @@ If any verifier, revocation check, timeout or evidence append fails, the result 
 - `authenticate(credential)`: OS/process-bound principal authentication.
 - `verifyCapability(token)`: cryptographic signature verification against pinned trusted issuers and algorithms.
 - `isRevoked(jti)`: authoritative revocation lookup.
-- `appendEvent(event)`: the shared single-writer ledger adapter validating the canonical event schema and persisting the event durably.
+- `appendEvent(record)`: an adapter to UF-02 `MemoryLedger.append(subject_ref, memory_type, payload, created_at)` followed by `MemoryLedger.to_event(entry, producer)`. It must return the complete canonical `heavenzfire.event.v1` envelope; the security gate validates the returned event ID, entry ID, sequence, memory type, hashes and decision before allowing the operation.
 
-The component does not create a cloud dependency. The same adapter contract can be hosted locally or behind an explicitly authorized online control plane. Online transport must not bypass the same gate.
+The component does not create a cloud dependency. UF-02 currently persists the event locally in SQLite; its `to_event()` method constructs the versioned envelope but does not publish it. Any online transport remains a separate, explicitly authorized adapter and must not bypass this gate.
 
 ## Verification
 
@@ -48,6 +48,6 @@ Tests cover explicit deny precedence, default abstention, identity/capability bi
 ## Limitations / release gates
 
 - The repository adapter functions are injection points; this patch does not claim to supply production OS identity, cryptographic issuer key custody, durable distributed revocation, or host firewall enforcement.
-- The in-process sequence/logical clock is not a multi-process ledger authority. The canonical ledger adapter must assign/validate stream ordering and reject duplicates.
+- The logical clock is an instance-local causal hint, not a multi-process ledger authority. UF-02 assigns the authoritative SQLite sequence and hash chain; the adapter must return the exact event envelope produced by `MemoryLedger.to_event()`.
 - A successful policy decision is not sufficient to release an OS/browser/device capability unless the host boundary independently enforces it.
 - Production acceptance still requires host-level outbound-deny controls, browser/CSP/service-worker review, independent network observation, and a verified durable ledger integration.
