@@ -21,11 +21,14 @@ class PerformanceBenchmarkTests(unittest.TestCase):
         self.assertGreaterEqual(metrics["tracemalloc_peak_bytes"], 0)
         self.assertEqual(result["event"]["schema"], "heavenzfire.event.v1")
         self.assertEqual(result["event"]["event_type"], "performance.sample.completed")
-        self.assertEqual(result["event"]["payload"]["metrics"], metrics)
+        self.assertEqual(result["event"]["payload"]["metrics"]["iterations"], metrics["iterations"])
+        self.assertNotIn("runtime", result["event"]["payload"]["metrics"])
+        self.assertNotIn("measurement", result["event"]["payload"]["metrics"])
 
     def test_rejects_unbounded_or_malformed_configuration(self):
         for kwargs in ({"iterations": 0}, {"iterations": -1}, {"iterations": True},
-                       {"warmups": -1}, {"warmups": 1.5}):
+                       {"iterations": 100001}, {"warmups": -1}, {"warmups": 1.5},
+                       {"warmups": 10001}):
             with self.subTest(kwargs=kwargs):
                 with self.assertRaises(ValueError):
                     benchmark_callable(lambda: None, **kwargs)
