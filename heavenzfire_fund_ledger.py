@@ -12,6 +12,7 @@ import threading
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+from functools import wraps
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,15 @@ _ALLOWED_CURRENCIES = {
     "BRL", "INR", "ZAR", "SEK", "NOK", "DKK", "PLN", "SGD", "HKD",
 }
 _LOCK = threading.RLock()
+
+
+def _synchronized(method):
+    """Serialize state-check-plus-append operations within this process."""
+    @wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with _LOCK:
+            return method(self, *args, **kwargs)
+    return wrapper
 
 
 class LedgerError(ValueError):
@@ -148,6 +158,7 @@ class FundReallocationLedger:
                 "decisions": decisions, "disbursements": disbursements,
                 "reversals": reversals}
 
+    @_synchronized
     def propose(self, *, actor_id: str, source: str, destination: str,
                 amount: Any, currency: str, purpose: str,
                 allocation_id: str | None = None) -> dict[str, Any]:
@@ -169,6 +180,7 @@ class FundReallocationLedger:
             "amount": format(value, "f"), "currency": currency, "purpose": purpose,
         })
 
+    @_synchronized
     def decide(self, *, allocation_id: str, actor_id: str, role: str,
                decision: str, rationale: str) -> dict[str, Any]:
         state = self._allocation_state(allocation_id)
@@ -188,6 +200,7 @@ class FundReallocationLedger:
             "decision": decision, "rationale": rationale.strip(),
         })
 
+    @_synchronized
     def record_disbursement(self, *, allocation_id: str, actor_id: str,
                             evidence_ref: str, amount: Any | None = None) -> dict[str, Any]:
         state = self._allocation_state(allocation_id)
@@ -210,6 +223,7 @@ class FundReallocationLedger:
             "note": "Evidence recorded only; no funds were moved by this ledger.",
         })
 
+    @_synchronized
     def reverse_disbursement(self, *, allocation_id: str, actor_id: str,
                              reason: str, evidence_ref: str) -> dict[str, Any]:
         state = self._allocation_state(allocation_id)
