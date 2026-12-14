@@ -52,6 +52,7 @@ function assertSafe(value, path = "payload", depth = 0) {
 }
 
 function assertEventPayload(type, payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload) || Object.getPrototypeOf(payload) !== Object.prototype) throw new TypeError("event payload must be a plain object");
   assertSafe(payload);
   const allowed = PAYLOAD_KEYS[type];
   if (!allowed || Object.keys(payload).some(key => !allowed.includes(key))) {
@@ -67,7 +68,7 @@ async function sha256(text, cryptoProvider = globalThis.crypto) {
 
 class VoiceEventLedger {
   constructor({ actor = "voice", cryptoProvider = globalThis.crypto, maxEvents = 10000 } = {}) {
-    if (typeof actor !== "string" || !actor.trim() || actor.length > 96) throw new TypeError("actor must be a non-empty string of at most 96 characters");
+    if (typeof actor !== "string" || !/^[a-zA-Z0-9._:-]{1,96}$/.test(actor)) throw new TypeError("actor must be a 1-96 character identifier");
     if (!Number.isInteger(maxEvents) || maxEvents < 1 || maxEvents > 100000) throw new RangeError("maxEvents must be an integer from 1 to 100000");
     this.actor = actor;
     this.cryptoProvider = cryptoProvider;
@@ -108,8 +109,13 @@ class VoiceEventLedger {
     let previousHash = ZERO_HASH;
     for (let i = 0; i < events.length; i++) {
       const event = events[i];
-      if (!event || event.contract !== CONTRACT || event.sequence !== i + 1 || event.previousHash !== previousHash || !ALLOWED_TYPES.has(event.type)) {
-        return { valid: false, index: i, reason: "contract, sequence, type, or previous hash mismatch" };
+      const expectedKeys = ["actor", "at", "contract", "hash", "payload", "previousHash", "sequence", "type"];
+      if (!event || Object.keys(event).sort().join(",") !== expectedKeys.join(",") ||
+          event.contract !== CONTRACT || event.sequence !== i + 1 ||
+          event.previousHash !== previousHash || !ALLOWED_TYPES.has(event.type) ||
+          typeof event.actor !== "string" || !/^[a-zA-Z0-9._:-]{1,96}$/.test(event.actor) ||
+          !Number.isFinite(Date.parse(event.at)) || new Date(event.at).toISOString() !== event.at) {
+        return { valid: false, index: i, reason: "event shape, contract, sequence, type, actor, timestamp, or previous hash mismatch" };
       }
       try {
         assertEventPayload(event.type, event.payload);
