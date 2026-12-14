@@ -41,6 +41,19 @@ describe('RoomEditor',()=>{
     expect(()=>e.transform('x',{size:{width:-1}})).toThrow(/greater than zero/);
     expect(e.list()).toHaveLength(1); expect(e.list()[0].size.width).toBe(1);
   });
+  test('rejects footprints whose edges cross a concave room notch',()=>{
+    const room={boundary:[{x:0,z:0},{x:4,z:0},{x:4,z:4},{x:3,z:4},{x:3,z:1},{x:1,z:1},{x:1,z:4},{x:0,z:4}],nav:{minClearance:0}};
+    const e=new RoomEditor({room});
+    e.add({id:'bridge',type:'prop',position:{x:2,z:2},size:{width:2.5,depth:0.5,height:1},nav:{blocks:false}});
+    expect(e.validate().issues.some(x=>x.code==='OUT_OF_BOUNDS')).toBe(true);
+  });
+  test('scales a multi-selection as one reversible operation',()=>{
+    const e=new RoomEditor(); e.add(item('a',0,0)); e.add(item('b',2,0)); e.select(['a','b']);
+    e.scaleSelection({x:2,z:1,y:0.5});
+    expect(e.list().map(x=>x.size.width)).toEqual([2,2]);
+    expect(e.list().map(x=>x.size.height)).toEqual([0.5,0.5]);
+    e.undo(); expect(e.list().map(x=>x.size.width)).toEqual([1,1]);
+  });
   test('selection translation is one undoable operation',()=>{
     const e=new RoomEditor({gridSize:1}); e.add(item('a',0,0)); e.add(item('b',2,0));
     e.select(['a','b']); e.translateSelection({x:1.2,z:0});
