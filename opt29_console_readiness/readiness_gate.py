@@ -113,9 +113,9 @@ class ReadinessGate:
         snapshot, digest = _canonical_snapshot(votes, self._worker_ids)
         if digest == self._last_digest and self._last_result is not None:
             return self._last_result
-        # Use the normalized snapshot so evaluation and cache identity share one input.
+        # Preserve the original mapping so absent workers remain visible as missing.
         result = evaluate_readiness(
-            snapshot, worker_ids=self._worker_ids, quorum=self._quorum
+            votes, worker_ids=self._worker_ids, quorum=self._quorum
         )
         self._last_digest = digest
         self._last_result = result
