@@ -1,0 +1,19 @@
+name: State Replay Hardening
+on:
+  pull_request:
+    paths:
+      - "src/ledger/**"
+      - "tests/ledger.test.mjs"
+      - "tests/state-replay-hardening.test.mjs"
+      - ".github/workflows/state-replay.yml"
+  workflow_dispatch:
+jobs:
+  replay-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run ledger and replay acceptance tests
+        run: node --test tests/ledger.test.mjs tests/state-replay-hardening.test.mjs
