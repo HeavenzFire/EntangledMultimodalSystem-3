@@ -200,6 +200,9 @@ class OasisBridgeTests(unittest.TestCase):
                 lambda event, destination: destination == "local",
             )
         self.assertEqual(remote.events, [])
+        # A denied attempt must not consume the event ID.
+        bridge.publish(self.event(classification=DataClass.PUBLIC), allow_all)
+        self.assertEqual(remote.events, ["evt-1"])
 
 
 if __name__ == "__main__":
