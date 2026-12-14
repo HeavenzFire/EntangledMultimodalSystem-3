@@ -1,7 +1,7 @@
 'use strict';
 
 const {
-  ObstacleField, buildNavigationMesh, findPath, steer
+  ObstacleField, buildNavigationMesh, findPath, steer, geometry
 } = require('../../src/navigation');
 
 const room = () => buildNavigationMesh({
@@ -61,6 +61,17 @@ describe('Agent 61 navigation core', () => {
     const route = findPath(mesh, {x:2.5,y:2.5}, {x:17.5,y:2.5}, {obstacles: occupied});
     expect(route.obstacleRevision).toBe(1);
     expect(route.status).toBe('success');
+  });
+
+  test('treats collinear and boundary-touching segments as intersections', () => {
+    expect(geometry.segmentsIntersect(
+      { x: 0, y: 0 }, { x: 2, y: 0 }, { x: 1, y: 0 }, { x: 3, y: 0 }
+    )).toBe(true);
+    const field = new ObstacleField([{
+      type: 'polygon',
+      polygon: [{x:1,y:1},{x:2,y:1},{x:2,y:2},{x:1,y:2}]
+    }]);
+    expect(field.blocksSegment({x:0,y:1},{x:3,y:1})).toBe(true);
   });
 
   test('freezes nested obstacle geometry and navmesh coordinate state', () => {
