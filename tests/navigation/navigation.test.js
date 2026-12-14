@@ -95,6 +95,15 @@ describe('Agent 61 navigation core', () => {
     expect(steer({position:{x:0,y:0}}, [], field, mesh).status).toBe('no-path');
   });
 
+  test('steering checks swept segments so coarse time steps cannot tunnel through thin obstacles', () => {
+    const field = new ObstacleField([{ type: 'circle', center: { x: 0.5, y: 0 }, radius: 0.1 }]);
+    const result = steer({
+      position: { x: 0, y: 0 }, velocity: { x: 0, y: 0 }, radius: 0.1, maxSpeed: 1
+    }, [{ x: 5, y: 0 }], field, undefined, { horizon: 1, timeStep: 1 });
+    expect(result.status).toBe('steering');
+    expect(Math.abs(result.velocity.y)).toBeGreaterThan(0.01);
+  });
+
   test('rejects malformed polygons and non-finite coordinates', () => {
     expect(() => buildNavigationMesh({
       bounds:{minX:0,minY:0,maxX:5,maxY:5},cellSize:1,
