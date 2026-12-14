@@ -56,10 +56,22 @@ class ParallelShardVerificationTests(unittest.TestCase):
         from optimizations.opt14_streaming_memory import parse_chunks
 
         shards = [b'{"id":1}\n{"id":2}\n', b'{"id":3}\n']
-        def valid_jsonl(payload):
+        def valid_jsonl_with_opt14(payload):
             return len(list(parse_chunks([payload]))) > 0
 
-        report = verify_shards(shards, [valid_jsonl, valid_jsonl], max_workers=2)
+        def valid_jsonl_independent(payload):
+            import json
+            records = [line for line in payload.splitlines() if line.strip()]
+            return bool(records) and all(
+                isinstance(json.loads(line.decode("utf-8")), dict)
+                for line in records
+            )
+
+        report = verify_shards(
+            shards,
+            [valid_jsonl_with_opt14, valid_jsonl_independent],
+            max_workers=2,
+        )
         self.assertEqual(report.consensus, Verdict.ALLOW)
         self.assertEqual(report.shard_count, 2)
 
