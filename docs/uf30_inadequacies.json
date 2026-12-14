@@ -1,0 +1,331 @@
+{
+  "schema": "heavenzfire.uf30.inadequacies.v1",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "feat/uf-30-inadequacies-20261214",
+  "baseline_commit": "59cb88ab489f6d5706be234e495f70d8bec13228",
+  "reviewed_at": "2026-12-14",
+  "status": "OPEN",
+  "decision_rule": "Missing evidence remains OPEN; documentation or model scores alone do not close a finding.",
+  "findings": [
+    {
+      "id": "UF30-001",
+      "priority": "P0",
+      "area": "safety_policy",
+      "inadequacy": "No mandatory deterministic guardian policy gate is evidenced for every model, tool, and external action.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "policy_contract",
+        "deny_by_default",
+        "bypass_tests",
+        "adapter_enforcement_coverage"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-002",
+      "priority": "P0",
+      "area": "child_family_safeguarding",
+      "inadequacy": "No verified safeguarding workflow for abuse, imminent danger, grooming, self-harm, or emergency disclosures.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "escalation_protocol",
+        "human_escalation",
+        "privacy_review",
+        "false_positive_negative_evaluation"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-003",
+      "priority": "P0",
+      "area": "high_impact_decisions",
+      "inadequacy": "No demonstrated boundary between supportive de-escalation information and operational decisions affecting people.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "human_decision_boundary",
+        "prohibited_action_tests",
+        "uncertainty_handling",
+        "independent_safety_review"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-004",
+      "priority": "P0",
+      "area": "privacy_data_minimization",
+      "inadequacy": "No end-to-end proof of no telemetry, ad tracking, extraction, or unapproved retention across app/models/logs/dependencies.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "egress_audit",
+        "storage_inventory",
+        "retention_tests",
+        "dependency_audit"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-005",
+      "priority": "P0",
+      "area": "identity_authorization",
+      "inadequacy": "JWT/RBAC/MFA are documented but end-to-end enforcement and lifecycle are not established by reviewed evidence.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "auth_design",
+        "negative_authorization_matrix",
+        "session_revocation_tests",
+        "independent_review"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-006",
+      "priority": "P0",
+      "area": "event_ledger",
+      "inadequacy": "Canonical heavenzfire.event.v1 append-only persistence, hash chain, signer identity, replay defense, and tamper detection are not established.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "versioned_schema",
+        "hash_chain_tests",
+        "tamper_replay_tests",
+        "backup_restore"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-007",
+      "priority": "P0",
+      "area": "model_supply_chain",
+      "inadequacy": "Immutable revisions, provenance, license, digests, signatures, safety cards, and revocation are not evidenced.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "signed_manifest",
+        "pinned_digests",
+        "provenance_license",
+        "tamper_revocation_tests"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-008",
+      "priority": "P1",
+      "area": "model_identity",
+      "inadequacy": "ModelMatrix uses Python hash(str(model_data)) and stores mutable dictionaries.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "canonical_serialization",
+        "cryptographic_digest",
+        "immutable_records",
+        "restart_reproducibility"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-009",
+      "priority": "P1",
+      "area": "model_roster",
+      "inadequacy": "No provider-neutral capability/lifecycle contract is demonstrated for local/offline/online providers.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "adapter_interface",
+        "provider_conformance_tests",
+        "modality_capabilities",
+        "residency_lifecycle"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-010",
+      "priority": "P1",
+      "area": "offline_sovereignty",
+      "inadequacy": "No air-gapped proof for start/auth/model retrieval/operation/local logs/recovery is established.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "air_gapped_acceptance",
+        "egress_denial",
+        "cold_start",
+        "offline_recovery"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-011",
+      "priority": "P1",
+      "area": "online_boundary",
+      "inadequacy": "No egress broker enforcing allowlists, classification, redaction, consent, budgets, and revocation is verified.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "egress_policy",
+        "exfiltration_tests",
+        "provider_consent",
+        "fail_closed"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-012",
+      "priority": "P1",
+      "area": "multi_model_orchestration",
+      "inadequacy": "Independent verification, disagreement handling, provenance, and bounded fan-out are not demonstrated.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "task_plan",
+        "abstention_quorum",
+        "provenance",
+        "budget_fault_injection"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-013",
+      "priority": "P1",
+      "area": "human_oversight",
+      "inadequacy": "Universal approval checkpoints for irreversible/sensitive/external actions are not demonstrated.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "approval_contract",
+        "scoped_grants",
+        "expiry_revocation",
+        "negative_tests"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-014",
+      "priority": "P1",
+      "area": "data_security",
+      "inadequacy": "Key lifecycle, rotation, encrypted backup/recovery, and memory/file permissions lack verified evidence.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "key_management",
+        "rotation_recovery",
+        "encrypted_backup_restore",
+        "least_privilege_tests"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-015",
+      "priority": "P1",
+      "area": "resilience",
+      "inadequacy": "Measured SLOs and degraded-mode behavior for outages, corruption, exhaustion, clock drift, and partial failure are not established.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "fault_injection",
+        "bounded_retries",
+        "circuit_breakers",
+        "recovery_drills"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-016",
+      "priority": "P1",
+      "area": "reproducibility",
+      "inadequacy": "Pinned dependencies/models, deterministic builds, seeded evaluation, and restart reproducibility are not established.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "lockfiles",
+        "artifact_digests",
+        "reproducible_build",
+        "seeded_regression"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-017",
+      "priority": "P1",
+      "area": "safety_evaluation",
+      "inadequacy": "Thresholds/scores lack reviewed calibration, representative datasets, subgroup metrics, false-negative analysis, and red-team evidence.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "evaluation_corpus",
+        "calibration",
+        "subgroup_error_analysis",
+        "red_team_report"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-018",
+      "priority": "P1",
+      "area": "privacy_preserving_observability",
+      "inadequacy": "No verified boundary proves diagnostics avoid personal content and covert telemetry.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "schema_allowlist",
+        "content_redaction",
+        "local_diagnostics",
+        "egress_retention_audit"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-019",
+      "priority": "P2",
+      "area": "documentation_release",
+      "inadequacy": "README examples/setup are stale and do not provide a verified clean-install path for the requested product.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "tested_quickstart",
+        "platform_matrix",
+        "clean_install_smoke_test",
+        "generated_docs"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    },
+    {
+      "id": "UF30-020",
+      "priority": "P2",
+      "area": "governance_resource_stewardship",
+      "inadequacy": "Cloud assumptions exist and auditable human-authorized resource allocation is not proven.",
+      "status": "OPEN",
+      "owner_role": "unassigned",
+      "evidence_review": "Repository inspection only; see docs/UF-30_INADEQUACIES.md",
+      "acceptance_criteria": [
+        "scope_boundaries",
+        "human_approval",
+        "budget_traceability",
+        "reconciliation_tests"
+      ],
+      "closure_requires": "Reproducible artifact plus independent reviewer sign-off."
+    }
+  ]
+}
