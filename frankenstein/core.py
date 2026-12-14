@@ -7,8 +7,12 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from typing import Mapping, Protocol, Sequence
+
+
+MAX_REVIEW_WORKERS = 16
 
 
 @dataclass(frozen=True)
@@ -153,19 +157,28 @@ class FrankensteinEngine:
             "assume it is correct because another model produced it.\n\n"
             f"Original task:\n{prompt}\n\nProposed answer:\n{response.content}"
         )
-        for reviewer_name in self.reviewers:
+
+        def review_one(reviewer_name: str) -> ReviewResult:
             try:
                 critique = self.adapters[reviewer_name].generate(
                     "Act as a skeptical, independent reviewer. Be specific and concise.",
                     review_prompt,
                 )
-                result.reviews.append(
-                    ReviewResult(reviewer=reviewer_name, critique=critique.content)
-                )
+                return ReviewResult(reviewer=reviewer_name, critique=critique.content)
             except Exception as exc:
-                result.reviews.append(
-                    ReviewResult(reviewer=reviewer_name, error=f"review_failed:{type(exc).__name__}")
+                return ReviewResult(
+                    reviewer=reviewer_name,
+                    error=f"review_failed:{type(exc).__name__}",
                 )
+
+        # Independent reviewers overlap; executor.map preserves configured order.
+        # The fixed cap prevents an unbounded fan-out on large reviewer sets.
+        with ThreadPoolExecutor(
+            max_workers=min(len(self.reviewers), MAX_REVIEW_WORKERS),
+            thread_name_prefix="zdh-review",
+        ) as executor:
+            result.reviews = list(executor.map(review_one, self.reviewers))
+
         result.review_status = (
             "completed"
             if all(item.critique is not None for item in result.reviews)
