@@ -7,15 +7,27 @@
   "branch": "instance-14/persistence",
   "base": "main",
   "event_schema": "heavenzfire.event.v1",
+  "envelope_schema": "heavenzfire.sync-envelope.v1",
+  "sibling_crosscheck": {
+    "work_item": "UF-33",
+    "branch": "feat/uf-33-offline-sync-20261214",
+    "head": "2a0544c17cc43cab2200ce3356d9b48cba8c4e8c",
+    "baseline": "59cb88ab489f6d5706be234e495f70d8bec13228",
+    "compare": {
+      "ahead_by": 4,
+      "behind_by": 0
+    },
+    "compatibility": "source-level event fields, canonical SHA-256 event identity, and sync envelope aligned; runtime cross-import not executed"
+  },
   "status": "implementation_committed_tests_authored_not_executed",
   "merge_authority": "Zach",
   "handoff": {
     "tests": "python -m pytest -q tests/persistence/test_sqlite_event_store.py",
-    "limitations": [
-      "SHA-256 chain is not authentication or encryption",
-      "not distributed replication or consensus",
-      "no signed external checkpoint",
-      "platform durability and backup recovery require CI/deployment validation"
+    "next_steps": [
+      "execute focused tests in CI or local environment",
+      "run real cross-import against UF-33 implementation",
+      "add signed external checkpoints and backup/restore tests",
+      "verify Windows ACL, WAL, power-loss and crash recovery"
     ]
   },
   "role_verdicts": {
