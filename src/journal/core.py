@@ -131,6 +131,10 @@ class Journal:
             finally:
                 os.close(fd)
 
+    def _events(self) -> list[dict[str, Any]]:
+        with self._mutex, self._locked_file():
+            return self._read_unlocked()
+
     def _read_unlocked(self) -> list[dict[str, Any]]:
         events: list[dict[str, Any]] = []
         previous = "0" * 64
@@ -172,6 +176,14 @@ class Journal:
             raise ValueError("actor must be a non-empty authenticated principal identifier")
         with self._mutex, self._locked_file():
             events = self._read_unlocked()
+            if action == "reflection.recorded":
+                key_id = data["envelope"]["key_id"]
+                if any(
+                    e["action"] == "reflection.recorded"
+                    and e["data"]["envelope"]["key_id"] == key_id
+                    for e in events
+                ):
+                    raise ValueError("each reflection must have a unique data-encryption key")
             previous = events[-1]["event_hash"] if events else "0" * 64
             body = {
                 "version": self.VERSION,
@@ -200,7 +212,7 @@ class Journal:
         consents: dict[str, dict[str, Any]] = {}
         revoked: set[str] = set()
         reflections: dict[str, dict[str, Any]] = {}
-        for event in self._read_unlocked():
+        for event in self._events():
             data = event["data"]
             if event["action"] == "consent.granted":
                 consents[data["consent_id"]] = data
@@ -266,13 +278,7 @@ class Journal:
     ) -> str:
         self._require_consent(consent_id, self.WRITE_SCOPE, actor)
         safe_envelope = _validate_envelope(envelope)
-        # One unique DEK per reflection is mandatory for narrow crypto-erasure.
-        existing = [
-            e["data"]["envelope"]["key_id"] for e in self._read_unlocked()
-            if e["action"] == "reflection.recorded"
-        ]
-        if safe_envelope["key_id"] in existing:
-            raise ValueError("each reflection must have a unique data-encryption key")
+        # Unique-DEK enforcement is repeated atomically inside _append under file lock.
         safe_labels = dict(labels or {})
         if len(safe_labels) > 32 or any(
             not isinstance(k, str) or not isinstance(v, str) or len(k) > 64 or len(v) > 256
@@ -330,7 +336,7 @@ class Journal:
     def review_retraction(self, reviewer: str, request_id: str, *, decision: str) -> None:
         if decision not in {"approve", "reject"}:
             raise ValueError("decision must be approve or reject")
-        events = self._read_unlocked()
+        events = self._events()
         requests = {
             e["data"]["request_id"]: e for e in events
             if e["action"] == "retraction.requested"
