@@ -17,7 +17,7 @@ from typing import Any, Dict, Iterable, List, Mapping, Sequence, Set, Tuple
 
 REGISTRY_RELATIVE = Path("src/rights/registry.json")
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.@/-]*$")
-REQUIREMENT_RE = re.compile(r"^([A-Za-z0-9_.-]+)(?:\\[[^\\]]+\\])?\\s*(.*)$")
+REQUIREMENT_RE = re.compile(r"^([A-Za-z0-9_.-]+)(?:\[[^\]]+\])?\s*(.*)$")
 APPROVED = "approved"
 VALID_STATUSES = {"pending", "approved", "rejected", "needs_correction"}
 
