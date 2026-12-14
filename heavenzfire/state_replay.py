@@ -253,6 +253,9 @@ def make_checkpoint(state: Mapping[str, Any], sequence: int = 0,
         raise StateReplayError("sequence-zero checkpoint must use the genesis hash")
     if sequence > 0 and (not last_event_hash or last_event_hash == GENESIS_HASH):
         raise StateReplayError("nonzero checkpoint requires a non-genesis event hash")
+    anchor = last_event_hash or GENESIS_HASH
+    if not isinstance(anchor, str) or not _HASH.fullmatch(anchor):
+        raise StateReplayError("checkpoint anchor must be a lowercase SHA-256 digest")
     if not isinstance(stream_id, str) or not stream_id:
         raise StateReplayError("checkpoint stream_id must be non-empty")
     clocks = dict(logical_clocks or {})
@@ -265,7 +268,7 @@ def make_checkpoint(state: Mapping[str, Any], sequence: int = 0,
         "checkpoint_version": CHECKPOINT_VERSION,
         "sequence": sequence,
         "state": copy.deepcopy(dict(state)),
-        "last_event_hash": last_event_hash or GENESIS_HASH,
+        "last_event_hash": anchor,
         "stream_id": stream_id,
         "logical_clocks": clocks,
     }
