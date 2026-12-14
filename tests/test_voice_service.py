@@ -1,6 +1,6 @@
 import pytest
 
-from src.voice import VoiceInputError, VoiceService, VoiceUnavailable
+from src.voice import (\n    OpenAICompatibleVoiceProvider, VoiceInputError, VoiceService, VoiceUnavailable\n)
 
 
 class FakeProvider:
@@ -99,3 +99,43 @@ def test_status_does_not_advertise_disabled_remote_provider():
     assert status["remote_available"] is False
     assert status["default_route"] == "unavailable"
     assert status["audio_persistence"] is False
+
+
+def test_http_adapter_allows_loopback_and_requires_https_remotely():
+    local = OpenAICompatibleVoiceProvider(
+        name="local-whisper-piper", base_url="http://127.0.0.1:9000",
+        stt_model="whisper", tts_model="piper",
+    )
+    assert local.base_url == "http://127.0.0.1:9000"
+    with pytest.raises(ValueError):
+        OpenAICompatibleVoiceProvider(
+            name="unsafe", base_url="http://voice.example.com",
+            stt_model="stt", tts_model="tts",
+        )
+    remote = OpenAICompatibleVoiceProvider(
+        name="remote", base_url="https://voice.example.com",
+        stt_model="stt", tts_model="tts", api_key="test-secret",
+    )
+    assert remote.base_url == "https://voice.example.com"
+
+
+@pytest.mark.asyncio
+async def test_http_adapter_posts_audio_in_memory_and_returns_transcript():
+    provider = OpenAICompatibleVoiceProvider(
+        name="mock-http", base_url="http://localhost:9000",
+        stt_model="whisper", tts_model="piper",
+    )
+    captured = {}
+
+    def fake_post(path, body, content_type):
+        captured["path"] = path
+        captured["body"] = body
+        captured["content_type"] = content_type
+        return b'{"text":"recognized words"}'
+
+    provider._post = fake_post
+    result = await provider.transcribe(b"sample-audio", "audio/wav", "en")
+    assert result == "recognized words"
+    assert captured["path"] == "/v1/audio/transcriptions"
+    assert b"sample-audio" in captured["body"]
+    assert "multipart/form-data" in captured["content_type"]
