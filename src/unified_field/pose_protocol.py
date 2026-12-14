@@ -13,7 +13,7 @@ import tempfile
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Iterable, Mapping, Optional, Protocol
+from typing import Mapping, Optional, Protocol
 
 SCHEMA = "heavenzfire.event.v1"
 POSE_EVENT_TYPE = "pose.frame"
@@ -122,6 +122,12 @@ class PoseEventLedger:
                 self._event_ids.add(event_id)
                 self._last_hash = supplied
 
+    def iter_events(self):
+        if not self.path.exists():
+            return
+        for row in self.path.read_text(encoding="utf-8").splitlines():
+            yield json.loads(row)["event"]
+
     def append(self, event: Mapping[str, object]) -> bool:
         event_id = str(event["event_id"])
         if event_id in self._event_ids:
@@ -156,6 +162,12 @@ class HybridPoseBridge:
         self.publisher = publisher
         self.pending_path = Path(pending_path) if pending_path else ledger.path.with_suffix(".pending.jsonl")
         self._last_sequence: dict[tuple[str, str], int] = {}
+        # Rebuild replay guards from the durable ledger after process restart.
+        for event in self.ledger.iter_events():
+            key = (str(event["actor_id"]), str(event["session_id"]))
+            self._last_sequence[key] = max(
+                self._last_sequence.get(key, -1), int(event["sequence"])
+            )
 
     def _queue(self, event: Mapping[str, object]) -> None:
         self.pending_path.parent.mkdir(parents=True, exist_ok=True)
