@@ -167,9 +167,11 @@ class OasisBridge:
                 raise AuthorizationError("local publication denied")
 
             if self.mode in (BridgeMode.HYBRID, BridgeMode.OFFLINE):
-                self.ledger.append(event)
+                # Complete local delivery before committing ledger/idempotency state.
+                # A local transport failure is therefore safe to retry.
                 if self.local_transport is not None:
                     self.local_transport.send(event)
+                self.ledger.append(event)
 
             self._seen.add(event.event_id)
 
