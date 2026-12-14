@@ -12,7 +12,7 @@ import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 SCHEMA = "heavenzfire.event.v1"
 GENESIS = "0" * 64
@@ -77,6 +77,14 @@ class ContinuityLedger:
                 raise LedgerError(f"unexpected event fields at line {number}")
             if event["schema"] != SCHEMA:
                 raise LedgerError(f"unsupported schema at line {number}")
+            if not isinstance(event["event_id"], str) or not event["event_id"]:
+                raise LedgerError(f"event_id must be a non-empty string at line {number}")
+            if event["event_type"] not in _ALLOWED_EVENT_TYPES:
+                raise LedgerError(f"unknown event_type at line {number}")
+            if not isinstance(event["source"], str) or not event["source"].strip():
+                raise LedgerError(f"source must be a non-empty string at line {number}")
+            if not isinstance(event["prev_hash"], str) or not isinstance(event["event_hash"], str):
+                raise LedgerError(f"hash fields must be strings at line {number}")
             if event["event_id"] in seen:
                 raise LedgerError(f"duplicate event_id at line {number}")
             if event["prev_hash"] != previous:
