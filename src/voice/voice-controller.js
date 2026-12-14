@@ -107,7 +107,10 @@ class VoiceController {
     if (this.pendingCapture) { try { await this.pendingCapture; } catch (_) {} this.pendingCapture = null; }
     this.pushToTalk = false;
     ++this.playbackGeneration;
-    await Promise.allSettled([this.speechInput?.stop?.(), this.speechOutput?.stop?.()]);
+    await Promise.allSettled([
+      Promise.resolve().then(() => this.speechInput?.stop?.()),
+      Promise.resolve().then(() => this.speechOutput?.stop?.())
+    ]);
     const tracks = this.stream?.getTracks?.() || [];
     await this._releaseResources();
     this.vad.reset(); this.visemes.reset();
