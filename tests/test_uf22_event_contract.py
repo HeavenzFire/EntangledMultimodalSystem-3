@@ -25,11 +25,11 @@ def validate_event(event):
         return False
     if not isinstance(event["event_id"], str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,159}", event["event_id"]):
         return False
-    if event["actor_role"] not in ALLOWED_ROLES:
+    if not isinstance(event["actor_role"], str) or event["actor_role"] not in ALLOWED_ROLES:
         return False
     if not isinstance(event["workstream"], str) or not re.fullmatch(r"UF-[0-9]{2}", event["workstream"]):
         return False
-    if event["event_type"] not in EVENT_TYPES:
+    if not isinstance(event["event_type"], str) or event["event_type"] not in EVENT_TYPES:
         return False
     try:
         stamp = event["occurred_at"].replace("Z", "+00:00")
@@ -45,7 +45,9 @@ def validate_event(event):
         return False
     if "evidence_refs" in event:
         refs = event["evidence_refs"]
-        if not isinstance(refs, list) or len(refs) != len(set(refs)) or not all(isinstance(x, str) and x for x in refs):
+        if not isinstance(refs, list) or not all(isinstance(x, str) and x for x in refs):
+            return False
+        if len(refs) != len(set(refs)):
             return False
     if "content_sha256" in event and not re.fullmatch(r"[a-fA-F0-9]{64}", event["content_sha256"]):
         return False
@@ -94,6 +96,14 @@ class TestUF22EventContract(unittest.TestCase):
 
     def test_unknown_top_level_field_fails(self):
         candidate = dict(self.valid, child_name="must-not-be-here")
+        self.assertFalse(validate_event(candidate))
+
+    def test_unhashable_evidence_reference_fails_cleanly(self):
+        candidate = dict(self.valid, evidence_refs=[{"id": "unexpected"}])
+        self.assertFalse(validate_event(candidate))
+
+    def test_non_string_role_fails_cleanly(self):
+        candidate = dict(self.valid, actor_role=[])
         self.assertFalse(validate_event(candidate))
 
     def test_invalid_integrity_hash_fails(self):
