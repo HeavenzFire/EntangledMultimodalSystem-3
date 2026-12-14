@@ -102,17 +102,18 @@ test("continuation policy can stop before starting another iteration", async () 
 
 test("runtime budget bounds total work independently of iteration count", async () => {
   let now = 1000;
-  const { loop, calls } = harness({
+  let calls = 0;
+  const { loop } = harness({
     maxIterations: 10,
     maxRuntimeMs: 5,
     iterationTimeoutMs: 100,
     clock: () => now,
-    runIteration: async () => { now += 5; return true; }
+    runIteration: async () => { calls++; now += 5; return true; }
   });
   const report = await loop.start();
   assert.equal(report.state, "stopped");
   assert.equal(report.reason, "runtime_budget_exhausted");
-  assert.equal(calls.length, 0);
+  assert.equal(calls, 1);
 });
 
 test("loop instance cannot be restarted", async () => {
