@@ -1,0 +1,33 @@
+name: OPT-27 Review Fanout Quality Gate
+
+on:
+  push:
+    branches:
+      - opt/27-parallel-review-fanout-20261214
+  pull_request:
+    branches:
+      - main
+    paths:
+      - frankenstein/**
+      - tests/test_frankenstein_core.py
+      - benchmarks/opt27_review_fanout.py
+      - .github/workflows/opt27-review-fanout.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test-review-fanout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run orchestrator unit tests
+        run: python -m unittest tests.test_frankenstein_core -v
+      - name: Run synthetic before/after benchmark
+        run: python -m benchmarks.opt27_review_fanout
