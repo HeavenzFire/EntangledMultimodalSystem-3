@@ -138,3 +138,40 @@ test('control API rejects non-JSON writes and oversized payloads', async () => {
     assert.equal(oversized.status, 413);
   });
 });
+
+test('SSE subscriber receives subsequent state updates until its response closes', async () => {
+  await withServer(async base => {
+    const target = new URL(base + '/v1/events');
+    let streamRequest;
+    const result = await new Promise((resolve, reject) => {
+      let data = '';
+      let posted = false;
+      const timeout = setTimeout(() => {
+        if (streamRequest) streamRequest.destroy();
+        reject(new Error('timed out waiting for SSE state update'));
+      }, 1500);
+      streamRequest = http.get(target, response => {
+        response.on('data', chunk => {
+          data += chunk.toString();
+          if (!posted && data.includes('event: state')) {
+            posted = true;
+            request(base + '/v1/state', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', authorization: 'Bearer test-control-token-0123456789abcdef' },
+              body: JSON.stringify({ privacyMode: 'balanced', roomTitle: 'SSE updated' })
+            }).catch(error => { clearTimeout(timeout); reject(error); });
+          }
+          if (data.includes('SSE updated')) {
+            clearTimeout(timeout);
+            streamRequest.destroy();
+            resolve(data);
+          }
+        });
+      });
+      streamRequest.on('error', error => {
+        if (error.code !== 'ECONNRESET') { clearTimeout(timeout); reject(error); }
+      });
+    });
+    assert.match(result, /SSE updated/);
+  });
+});
