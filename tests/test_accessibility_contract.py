@@ -14,7 +14,7 @@ class AccessibilityContractTests(unittest.TestCase):
         self.assertTrue(any("h1" in e for e in errors))
         self.assertTrue(any("alt" in e for e in errors))
         self.assertTrue(any("button" in e for e in errors))
-        self.assertTrue(any("input" in e for e for e in errors))
+        self.assertTrue(any("input" in e for e in errors))
 
     def test_duplicate_ids_and_heading_jump_fail(self):
         html='<html lang="en"><head><title>x</title></head><body><h1>x</h1><h3>Skip</h3><div id="a"></div><div id="a"></div></body></html>'
