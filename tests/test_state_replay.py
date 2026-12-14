@@ -122,10 +122,9 @@ def test_rejects_unknown_operation_without_mutating_checkpoint():
 @pytest.mark.parametrize("amount", [float("nan"), float("inf"), float("-inf")])
 def test_rejects_non_finite_increment(amount):
     checkpoint = make_checkpoint({"count": 1})
-    event = make_event(sequence=1, event_type="state.increment",
-                       payload={"path": ["count"], "amount": amount})
     with pytest.raises(StateReplayError, match="non-canonical"):
-        replay(checkpoint, [event])
+        make_event(sequence=1, event_type="state.increment",
+                   payload={"path": ["count"], "amount": amount})
 
 
 def test_rejects_non_numeric_increment_target():
