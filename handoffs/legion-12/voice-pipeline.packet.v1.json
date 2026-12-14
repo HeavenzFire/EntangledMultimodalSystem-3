@@ -1,0 +1,58 @@
+{
+  "packet_version": "heavenzfire.packet.v1",
+  "packet_id": "HF-SOPHIA-ROOM-20261213-V1-LEGION-12-VOICE",
+  "instance": 12,
+  "component": "voice-pipeline",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "feat/legion-12-voice-pipeline",
+  "base_branch": "feat/sophia-voice-presence",
+  "base_commit": "2444de89f617248b122abd4a266ed5f912d7b04d",
+  "code_commit_before_packet": "7b684411d8ba253697aefb5d1dce9a646f660c03",
+  "pull_request": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/315",
+  "draft": true,
+  "merge_authority": "Zach only; do not merge",
+  "files": [
+    "src/voice/voice-controller.js",
+    "src/voice/voice-session.js",
+    "src/voice/event-ledger.js",
+    "src/voice/index.js",
+    "src/voice/README.md",
+    "src/voice/__tests__/voice-session.test.js",
+    "src/voice/__tests__/voice-controller-hardening.test.js"
+  ],
+  "event_contract": {
+    "name": "heavenzfire.event.v1",
+    "storage": "in-memory reference implementation",
+    "integrity": "serialized append; SHA-256 hash chain; exact envelope validation; verified replay",
+    "privacy": "event-specific field/value allowlists; transcript and audio content excluded",
+    "persistence": "not implemented; host must persist/synchronize exported envelopes using authenticated user-controlled storage"
+  },
+  "implemented": [
+    "Explicit user-action consent required before microphone capture",
+    "Consent revocation stops capture and records capture-stopped plus consent-revoked events",
+    "PTT requires consented active capture",
+    "Transcript evidence stores character count, partial flag, and compact language tag only",
+    "Playback barge-in cancellation is generation-safe",
+    "Controller shutdown awaits speech adapter settlement and microphone track release",
+    "Late microphone permission grant is stopped when capture startup was cancelled",
+    "Web Crypto absence fails event writes closed"
+  ],
+  "validation": {
+    "runtime": "Node.js 22.16.0",
+    "syntax_checks": "passed",
+    "adversarial_harness": "12 assertions passed",
+    "test_cases": "10/10 authored Jest-style cases passed in a local Node compatibility runner; official Jest not executed",
+    "github_actions": "No workflow runs or commit status checks reported for the inspected head commit"
+  },
+  "cross_verification": {
+    "sibling": "HeavenzFire/EntangledMultimodalSystem-3#284",
+    "finding": "Ambient engine consumes host-provided voice-reference sidechain; it does not capture microphone or play audio. Code-level interface compatibility reviewed; sibling tests not asserted."
+  },
+  "limitations": [
+    "No concrete Whisper.cpp/Piper runtime adapter or model binary was verified in this branch; STT/TTS remain injected local adapters",
+    "No physical microphone, speaker, browser permission, acoustic quality, or model-quality test was performed",
+    "Event ledger is not durable or cross-device shared without a host storage adapter",
+    "No merge performed"
+  ],
+  "handoff": "Next instance should verify the current PR head, run the repository's actual Jest suite/CI, validate concrete local STT/TTS engine bindings, and design durable user-controlled ledger persistence without adding telemetry or remote egress."
+}
