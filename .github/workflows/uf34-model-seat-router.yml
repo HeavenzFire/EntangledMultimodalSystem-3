@@ -1,0 +1,31 @@
+name: UF-34 Model Seat Router
+
+on:
+  push:
+    branches:
+      - feat/uf-34-model-seat-router-20261214
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "frankenstein/**"
+      - "tests/test_model_seat_router.py"
+      - ".github/workflows/uf34-model-seat-router.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  router-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run Frankenstein and UF-34 unit tests
+        run: |
+          python -m unittest tests.test_frankenstein_core tests.test_model_seat_router -v
