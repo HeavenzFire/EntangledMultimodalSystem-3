@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash, randomUUID } from "node:crypto";
 import { DenyByDefaultSecurity, SecurityDecision } from "../src/security/deny-by-default.mjs";
 
 const SESSION = "11111111-1111-4111-8111-111111111111";
@@ -24,7 +25,19 @@ function fixture(overrides = {}) {
     authenticate: async () => ({ authenticated: true, id: "principal:trusted-process" }),
     verifyCapability: async token => token === "signed-capability" ? claims() : null,
     isRevoked: async () => false,
-    appendEvent: async event => { events.push(event); return true; },
+    appendEvent: async record => {
+      const sequence = events.length + 1;
+      const previousHash = events.at(-1)?.data.entry_hash ?? "0".repeat(64);
+      const entryHash = createHash("sha256").update(JSON.stringify({ sequence, previousHash, record })).digest("hex");
+      const event = {
+        schema: "heavenzfire.event.v1", event_id: randomUUID(), event_type: "memory.recorded",
+        occurred_at: record.occurred_at, producer: record.producer, subject_ref: record.subject_ref,
+        data: { entry_id: randomUUID(), sequence, memory_type: record.memory_type, payload: record.payload,
+          previous_hash: previousHash, entry_hash: entryHash },
+      };
+      events.push(event);
+      return event;
+    },
     allowRules: [{ action: "camera.read", resource: "device:camera:0", purpose: "user-consented-preview" }],
     ...overrides,
   });
@@ -48,12 +61,13 @@ test("explicit matching capability and allow rule produce ALLOW with canonical e
   assert.equal(result.evidenceRecorded, true);
   assert.equal(events.length, 1);
   assert.equal(events[0].schema, "heavenzfire.event.v1");
-  assert.equal(events[0].type, "security.authorization.decided");
-  assert.equal(events[0].payload.decision, "ALLOW");
-  assert.equal(events[0].sequence, 1);
-  assert.equal(events[0].logical_clock.counter, 1);
-  assert.equal(events[0].session_id, SESSION);
-  assert.equal(events[0].correlation_id, CORRELATION);
+  assert.equal(events[0].event_type, "memory.recorded");
+  assert.equal(events[0].data.memory_type, "security.authorization");
+  assert.equal(events[0].data.payload.decision, "ALLOW");
+  assert.equal(events[0].data.sequence, 1);
+  assert.equal(events[0].data.payload.logical_clock.counter, 1);
+  assert.equal(events[0].data.payload.session_id, SESSION);
+  assert.equal(events[0].data.payload.correlation_id, CORRELATION);
 });
 
 test("no matching allow rule is ABSTAIN and never ALLOW", async () => {
@@ -154,7 +168,7 @@ test("malformed requests are denied and produce evidence", async () => {
   assert.equal(result.decision, SecurityDecision.DENY);
   assert.equal(result.reason, "invalid-request");
   assert.equal(events.length, 1);
-  assert.equal(events[0].payload.decision, "DENY");
+  assert.equal(events[0].data.payload.decision, "DENY");
 });
 
 test("sequential decisions have monotonic sequence and logical clock", async () => {
@@ -168,16 +182,25 @@ test("sequential decisions have monotonic sequence and logical clock", async () 
 test("malformed session and correlation IDs are replaced with valid UUIDs", async () => {
   const { security, events } = fixture();
   await security.authorize({ ...request, sessionId: "attacker-controlled", correlationId: "not-a-uuid" });
-  assert.match(events[0].session_id, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
-  assert.match(events[0].correlation_id, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.match(events[0].data.payload.session_id, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.match(events[0].data.payload.correlation_id, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 });
 
 test("concurrent decisions serialize evidence sequence allocation", async () => {
   const { security, events } = fixture({
-    appendEvent: async event => {
+    appendEvent: async record => {
       await new Promise(resolve => setTimeout(resolve, 2));
+      const sequence = events.length + 1;
+      const previousHash = events.at(-1)?.data.entry_hash ?? "0".repeat(64);
+      const entryHash = createHash("sha256").update(JSON.stringify({ sequence, previousHash, record })).digest("hex");
+      const event = {
+        schema: "heavenzfire.event.v1", event_id: randomUUID(), event_type: "memory.recorded",
+        occurred_at: record.occurred_at, producer: record.producer, subject_ref: record.subject_ref,
+        data: { entry_id: randomUUID(), sequence, memory_type: record.memory_type, payload: record.payload,
+          previous_hash: previousHash, entry_hash: entryHash },
+      };
       events.push(event);
-      return true;
+      return event;
     },
   });
   const results = await Promise.all([
@@ -187,8 +210,17 @@ test("concurrent decisions serialize evidence sequence allocation", async () => 
     security.authorize(request),
   ]);
   assert.ok(results.every(result => result.allowed));
-  assert.deepEqual(events.map(event => event.sequence), [1, 2, 3, 4]);
-  assert.deepEqual(events.map(event => event.logical_clock.counter), [1, 2, 3, 4]);
+  assert.deepEqual(events.map(event => event.data.sequence), [1, 2, 3, 4]);
+  assert.deepEqual(events.map(event => event.data.payload.logical_clock.counter), [1, 2, 3, 4]);
+});
+
+test("a noncanonical or incomplete ledger receipt cannot authorize", async () => {
+  const { security } = fixture({ appendEvent: async () => ({ schema: "heavenzfire.event.v1" }) });
+  const result = await security.authorize(request);
+  assert.equal(result.decision, SecurityDecision.DENY);
+  assert.equal(result.allowed, false);
+  assert.equal(result.evidenceRecorded, false);
+  assert.equal(result.reason, "security-evidence-unavailable");
 });
 
 test("a noncanonical or incomplete ledger receipt cannot authorize", async () => {
