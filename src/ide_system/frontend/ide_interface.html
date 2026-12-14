@@ -379,5 +379,26 @@
             initializeCharts();
         });
     </script>
+
+    <!-- OPT#23: Zachary Dakota Hulse — local shell cache, no API/CDN interception. -->
+    <script>
+        window.addEventListener("load", () => {
+            const secureContext = window.isSecureContext ||
+                window.location.hostname === "localhost" ||
+                window.location.hostname === "127.0.0.1";
+            if (!secureContext || !("serviceWorker" in navigator)) {
+                console.info("[OPT#23] Service worker unavailable in this context.");
+                return;
+            }
+            navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+                .then((registration) => {
+                    console.info("[OPT#23] Local app-shell worker registered.", registration.scope);
+                })
+                .catch((error) => {
+                    console.warn("[OPT#23] App-shell worker registration failed; network startup remains available.", error);
+                });
+        });
+    </script>
+
 </body>
 </html> 
