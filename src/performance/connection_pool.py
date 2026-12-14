@@ -137,6 +137,22 @@ class ConnectionPool:
                 idle.append(_IdleConnection(connection, monotonic()))
             self._condition.notify()
 
+    def preconnect(self, url: str) -> None:
+        """Establish and park one idle socket so a later request skips connect.
+
+        Explicit startup hint: performs DNS/TCP (and TLS for HTTPS) setup but
+        sends no HTTP request or application payload.
+        """
+        key, _ = self._origin(url)
+        connection = self._acquire(key)
+        reusable = False
+        try:
+            if connection.sock is None:
+                connection.connect()
+            reusable = connection.sock is not None
+        finally:
+            self._release(key, connection, reusable)
+
     def request(
         self,
         method: str,
