@@ -12,7 +12,7 @@ Dependency-free deterministic 2-D navigation core.
 ## Coordinate and safety contracts
 
 - World coordinates are caller-defined; the module does not assume screen-Y orientation.
-- Polygon boundaries are treated as inside the polygon. Static clearance is applied during mesh baking.
+- Polygon boundaries are treated as inside the polygon. Mesh clearance is conservatively applied to both walkable-region boundaries and static obstacle boundaries during baking.
 - Dynamic obstacle snapshots are immutable. Replacing obstacles with `withObstacles` increments the revision; consumers should retain the returned revision with path results and replan when it changes.
 - A* is bounded by `maxExpansions`; mesh generation is bounded by `maxCells`; steering horizon evaluation is bounded by `maxSamples`. Each fails closed rather than silently allocating unbounded work.
 - `partial` means a reachable frontier was found but the requested goal was not reached. `unreachable` means no progress could be made or an endpoint could not be snapped. Callers must not treat either as success.
