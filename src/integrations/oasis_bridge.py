@@ -16,6 +16,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Protocol
 
 
 EVENT_SCHEMA = "heavenzfire.event.v1"
+MAX_EVENT_BYTES = 65_536
 
 
 class BridgeError(Exception):
@@ -159,10 +160,14 @@ class OasisBridge:
             raise EventValidationError("payload must be a mapping")
         if not isinstance(event.classification, DataClass):
             raise EventValidationError("classification must be a DataClass")
+        if not isinstance(event.occurred_at, str) or not event.occurred_at.strip():
+            raise EventValidationError("occurred_at must be a non-empty string")
         try:
-            event.canonical_bytes()
+            encoded = event.canonical_bytes()
         except (TypeError, ValueError) as exc:
             raise EventValidationError("payload must contain JSON-safe values") from exc
+        if len(encoded) > MAX_EVENT_BYTES:
+            raise EventValidationError("event exceeds the 65536-byte limit")
 
     def publish(self, event: OasisEvent, authorize: Authorization) -> str:
         """Validate, authorize, record locally, then optionally deliver remotely."""
