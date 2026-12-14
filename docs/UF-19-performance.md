@@ -8,10 +8,15 @@ allocation. Warmups are excluded. Every measured output can be checked by a vali
 a failed check raises immediately. Operation exceptions are never hidden.
 
 The harness does not send telemetry, persist inputs, or serialize operation outputs.
-Its event contains aggregate metrics only and uses the shared envelope identifier
-`heavenzfire.event.v1`. The event is returned to the caller; no network or ledger
-transport is assumed. The integration owner must publish it through the approved
-ledger adapter once that adapter's contract is present.
+Its event uses the shared envelope identifier `heavenzfire.event.v1` and a strict
+allow-list of aggregate metric keys. Unknown keys, arbitrary nested fields, non-finite
+numbers, and unbounded source identifiers are rejected. The event is returned to the
+caller; no network or ledger transport is assumed. The integration owner must publish
+it through the approved ledger adapter once that adapter's contract is present.
+
+Existing process-wide `tracemalloc` sessions are preserved: this harness does not stop
+a tracing session it did not start. When tracing is already active, the peak delta is
+process-shared and should be interpreted as an approximation, not isolated attribution.
 
 ## Run
 
@@ -32,7 +37,8 @@ single-run numbers as an SLO or production capacity claim.
 - Fail closed when any warmup or measured result fails validation.
 - Propagate operation exceptions; never report a partial success.
 - Bound work by an explicit iteration count.
-- Keep event payload aggregate-only; no raw request, response, user or child data.
+- Reject arbitrary event fields and nested values that could carry user/request data.
+- Preserve caller-owned `tracemalloc` sessions.
 - Verify percentile ordering, non-negative memory/throughput, and event schema.
 
 ## Interpretation
