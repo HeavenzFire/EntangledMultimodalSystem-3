@@ -4,15 +4,16 @@ const finite=(v,d=0)=>Number.isFinite(v)?v:d;
 
 /** Local-first deterministic avatar locomotion and pose controller. */
 export class AvatarController {
-  constructor({rig,camera=null,collisionWorld=null,domElement=null,moveSpeed=2.2,runMultiplier=2.15,turnSpeed=2.8,capsule={radius:.28,height:1.72},bounds=null}={}) {
+  constructor({rig,camera=null,collisionWorld=null,domElement=null,moveSpeed=2.2,runMultiplier=2.15,turnSpeed=2.8,capsule={radius:.28,height:1.72},bounds=null,onStateChange=null}={}) {
     if(!rig?.root||!rig?.bones||typeof rig.root.position?.set!=="function") throw new TypeError("rig.root.position.set and rig.bones are required");
     for (const [name,value] of Object.entries({moveSpeed,runMultiplier,turnSpeed,capsuleRadius:capsule?.radius,capsuleHeight:capsule?.height})) {
       if(!Number.isFinite(value) || value <= 0) throw new RangeError(name+" must be a finite positive number");
     }
     if(capsule.height < capsule.radius * 2) throw new RangeError("capsuleHeight must be at least twice capsuleRadius");
+    if(onStateChange!==null && typeof onStateChange!=="function") throw new TypeError("onStateChange must be a function when provided");
     if(collisionWorld && typeof collisionWorld.resolveCapsule!=="function" && typeof collisionWorld.resolveMotion!=="function") throw new TypeError("collisionWorld must implement resolveCapsule or resolveMotion");
     if(bounds && !(Number.isFinite(bounds.minX)&&Number.isFinite(bounds.maxX)&&Number.isFinite(bounds.minZ)&&Number.isFinite(bounds.maxZ)&&bounds.minX<bounds.maxX&&bounds.minZ<bounds.maxZ)) throw new RangeError("bounds must contain finite, increasing min/max coordinates");
-    this.rig=rig; this.camera=camera; this.collisionWorld=collisionWorld; this.domElement=domElement;
+    this.rig=rig; this.camera=camera; this.collisionWorld=collisionWorld; this.domElement=domElement; this.onStateChange=onStateChange; this.lastObserverError=null;
     this.moveSpeed=moveSpeed; this.runMultiplier=runMultiplier; this.turnSpeed=turnSpeed; this.capsule={radius:capsule.radius,height:capsule.height}; this.bounds=bounds?{...bounds}:null;
     this.state=AvatarState.IDLE; this.previousState=this.state; this.stateTime=0; this.elapsed=0;
     this.velocity={x:0,z:0}; this.position={x:0,y:0,z:0}; this.yaw=0;
@@ -51,7 +52,19 @@ export class AvatarController {
     if(this.bounds){n.x=clamp(n.x,this.bounds.minX,this.bounds.maxX);n.z=clamp(n.z,this.bounds.minZ,this.bounds.maxZ);}
     return n;
   }
-  _transition(next){if(next!==this.state){this.previousState=this.state;this.state=next;this.stateTime=0;}}
+  _transition(next){
+    if(next===this.state)return;
+    const previous=this.state;
+    this.previousState=previous;this.state=next;this.stateTime=0;
+    if(this.onStateChange){
+      const change=Object.freeze({previousState:previous,state:next,elapsed:this.elapsed,
+        position:Object.freeze({...this.position}),yaw:this.yaw});
+      try {
+        const result=this.onStateChange(change);
+        if(result&&typeof result.then==="function")result.catch(error=>{this.lastObserverError=error;});
+      } catch(error) { this.lastObserverError=error; }
+    }
+  }
   update(deltaSeconds){
     if(this._disposed)return;const dt=clamp(finite(deltaSeconds),0,.05);if(dt<=0)return;
     this.elapsed+=dt;this.stateTime+=dt;this._readKeyboard();
