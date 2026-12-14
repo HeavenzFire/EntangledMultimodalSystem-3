@@ -23,4 +23,4 @@ jobs:
         with:
           python-version: "3.11"
       - name: Run adversarial detection probes
-        run: python -m unittest tests.test_uf29_adversarial -v
+        run: python -m unittest discover -s tests -p 'test_uf29_adversarial.py' -v
