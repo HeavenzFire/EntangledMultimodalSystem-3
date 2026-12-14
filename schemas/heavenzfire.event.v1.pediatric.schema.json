@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "heavenzfire.event.v1.pediatric",
+  "title": "Pediatric Shield minimal decision event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "event_id", "occurred_at", "source", "event_type", "payload"],
+  "properties": {
+    "schema": {"const": "heavenzfire.event.v1"},
+    "event_id": {"type": "string", "format": "uuid"},
+    "occurred_at": {"type": "string", "format": "date-time"},
+    "source": {"const": "pediatric-shield"},
+    "event_type": {"const": "pediatric.shield.decision"},
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decision", "reason_code", "policy_version"],
+      "properties": {
+        "decision": {"enum": ["ALLOW", "DENY", "ESCALATE"]},
+        "reason_code": {"enum": [
+          "ALLOW_MINIMAL_SUPPORT", "DENY_UNSUPPORTED_ACTION",
+          "DENY_UNAPPROVED_DATA", "DENY_MISSING_CONSENT",
+          "DENY_INVALID_CONSENT", "DENY_EXPIRED_CONSENT",
+          "DENY_REVOKED_CONSENT", "DENY_CHILD_ASSENT_REQUIRED",
+          "DENY_HUMAN_REVIEW_REQUIRED", "DENY_LEDGER_UNAVAILABLE"
+        ]},
+        "policy_version": {"const": "uf-23.1"}
+      }
+    }
+  }
+}
