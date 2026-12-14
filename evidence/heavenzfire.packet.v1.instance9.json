@@ -1,0 +1,71 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "token": "HF-SOPHIA-ROOM-20261213-V1",
+  "instance": 9,
+  "component": "room-engine-hardening",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "base": {
+    "branch": "feat/sophia-room-engine-20261213",
+    "commit": "2a0fef0"
+  },
+  "branch": "feat/instance9-room-hardening-20261214",
+  "head_commit": "1dac2ef3bf61b9cd59c2810168c1e04a2ec9de4f",
+  "commits": [
+    "831fc5edaffbf6fd73c9b4af70cb309460662c23",
+    "a23b55d021012bcc443a498a9f4e859b8cf94035",
+    "1dac2ef3bf61b9cd59c2810168c1e04a2ec9de4f"
+  ],
+  "exports": [
+    "RoomEngine",
+    "RoomStateStore",
+    "BoxBoundary",
+    "CameraRig"
+  ],
+  "dependencies": [
+    "three"
+  ],
+  "events": {
+    "integration": "Not wired into heavenzfire.event.v1 by this component",
+    "ledger": "Sibling ledger protocol read; no room event emitted"
+  },
+  "changes": [
+    "RoomEngine.dispose now releases only engine-owned environment subtree resources",
+    "Caller-supplied actor and display resources remain caller-owned",
+    "README clarifies disposal ownership",
+    "Regression test added for external-resource preservation"
+  ],
+  "tests": {
+    "authored_count": 8,
+    "new_regression_test": "dispose releases engine environment but preserves caller-owned actor and display resources",
+    "execution": "NOT EXECUTED",
+    "previous_base_report": "7/7 local tests reported by prior instance; not independently reproduced",
+    "github_status": "No statuses returned for head commit",
+    "workflow_runs": 0
+  },
+  "ci": {
+    "status": "No run observed",
+    "verified": false
+  },
+  "hashes": {
+    "room_engine_blob": "71b35995c6e31d9151b47506786bcadbf0f15069",
+    "tests_blob": "9f17194c33ba42612082f03942039308fab4284f",
+    "readme_blob": "0b1bc5def8f63f460bc1801cbab3393e1d0947fa"
+  },
+  "cross_verification": {
+    "sibling_room_branch": "feature/sophia-room-m001",
+    "sibling_room_file": "src/room/room.js",
+    "ledger_branch": "feat/sophia-room-ledger-20261213",
+    "ledger_protocol_read": "PROPOSE/ATTEST/CHALLENGE/COMMIT/RECOVER; SHA-256 hash chain; single-writer; actor strings unauthenticated",
+    "finding": "M001 confirms a separate Three.js room integration path; ledger docs explicitly do not provide distributed consensus or actor authentication"
+  },
+  "limitations": [
+    "No browser/WebGL/GPU execution verified",
+    "No long-duration or performance benchmark",
+    "BoxBoundary uses package-level Three.js rather than injected RoomEngine three dependency",
+    "No authenticated actor identity or event-ledger integration",
+    "Tests authored but not executed in this instance"
+  ],
+  "verification": "SOURCE_READBACK_PASS; TEST_EXECUTION_PENDING; NOT_PRODUCTION_CERTIFIED",
+  "merge_policy": "No merge; Zach approval required",
+  "audit_file": "evidence/instance9-room-audit.md"
+}
