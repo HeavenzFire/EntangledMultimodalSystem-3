@@ -61,7 +61,7 @@ be smoke-tested in the full room runtime.
 
 ## Hardened event projection
 
-The controller strips Unicode control/format characters (including bidi controls), freezes metric records, rejects invalid clocks/timestamps, and isolates subscriber exceptions. Inspect bounded failures with `getNotificationFailures()`.
+The controller strips Unicode control/format characters (including bidi controls), freezes metric records, rejects invalid clocks/timestamps, marks future-dated telemetry STALE, and isolates subscriber exceptions. Inspect bounded failures with `getNotificationFailures()`.
 
 The optional `event-projection.mjs` adapter subscribes to an already-validated event bus. The host must register `hud.panel.updated` with its `EventContractRegistry` and authorize its producer before attaching:
 
