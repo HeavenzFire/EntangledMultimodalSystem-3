@@ -9,7 +9,7 @@
     "branch": "feat/sophia-room-engine-20261213",
     "sha": "3de0df39de17aa3789f1b906ba0f44e9014b2dca"
   },
-  "latest_known_commit": "ea6c7265d774a091746cf4b6e65655f98a2bc19a",
+  "latest_known_commit": "e23cdd01bb2b7e81968e732d4e315cb7c2c242b4",
   "artifacts": [
     "src/room/composition-root.js",
     "tests/room-composition.test.cjs",
@@ -31,5 +31,6 @@
     "reason": "No shared event schema or event-ledger endpoint was discoverable in the repository or available connected tools."
   },
   "merge_authority": "Zach",
-  "merge_performed": false
+  "merge_performed": false,
+  "packet_note": "This packet is committed in the same branch; its commit SHA is recorded in the handoff message to avoid self-referential metadata."
 }
