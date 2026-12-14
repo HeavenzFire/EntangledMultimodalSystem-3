@@ -177,6 +177,24 @@ class Journal:
         with self._mutex, self._locked_file():
             events = self._read_unlocked()
             if action == "reflection.recorded":
+                grants = {
+                    e["data"]["consent_id"]: e["data"] for e in events
+                    if e["action"] == "consent.granted"
+                }
+                consent_id = data["consent_id"]
+                consent = grants.get(consent_id)
+                revoked = any(
+                    e["action"] == "consent.revoked"
+                    and e["data"]["consent_id"] == consent_id for e in events
+                )
+                if (
+                    consent is None or revoked or actor != consent.get("owner")
+                    or self.WRITE_SCOPE not in consent["scopes"]
+                ):
+                    raise ConsentError("active owner write consent is required")
+                expiry = consent.get("expires_at")
+                if expiry and datetime.fromisoformat(expiry.replace("Z", "+00:00")) <= datetime.now(timezone.utc):
+                    raise ConsentError("consent has expired")
                 key_id = data["envelope"]["key_id"]
                 if any(
                     e["action"] == "reflection.recorded"
@@ -184,6 +202,76 @@ class Journal:
                     for e in events
                 ):
                     raise ValueError("each reflection must have a unique data-encryption key")
+            if action == "consent.revoked":
+                consent = next(
+                    (e["data"] for e in events
+                     if e["action"] == "consent.granted"
+                     and e["data"]["consent_id"] == data["consent_id"]),
+                    None,
+                )
+                if consent is None or actor != consent.get("owner") or any(
+                    e["action"] == "consent.revoked"
+                    and e["data"]["consent_id"] == data["consent_id"] for e in events
+                ):
+                    raise ConsentError("consent revocation is not authorized")
+            if action == "retraction.requested":
+                entry = next(
+                    (e["data"] for e in events
+                     if e["action"] == "reflection.recorded"
+                     and e["data"]["entry_id"] == data["entry_id"]),
+                    None,
+                )
+                consent = next(
+                    (e["data"] for e in events
+                     if e["action"] == "consent.granted" and entry
+                     and e["data"]["consent_id"] == entry["consent_id"]),
+                    None,
+                )
+                if entry is None or consent is None or actor != consent.get("owner"):
+                    raise RetractionError("only the reflection subject may request retraction")
+                if any(
+                    e["action"] == "retraction.completed"
+                    and e["data"]["entry_id"] == data["entry_id"] for e in events
+                ):
+                    raise RetractionError("reflection has already been retracted")
+                pending_ids = {
+                    e["data"]["request_id"] for e in events
+                    if e["action"] == "retraction.requested"
+                    and e["data"]["entry_id"] == data["entry_id"]
+                }
+                terminal_ids = {
+                    e["data"]["request_id"] for e in events
+                    if e["action"] in {"retraction.rejected", "retraction.completed"}
+                }
+                if pending_ids - terminal_ids:
+                    raise RetractionError("a retraction request is already pending")
+            if action in {"retraction.approved", "retraction.rejected"}:
+                request_id = data["request_id"]
+                request = next(
+                    (e for e in events if e["action"] == "retraction.requested"
+                     and e["data"]["request_id"] == request_id),
+                    None,
+                )
+                if request is None or actor == request["actor"]:
+                    raise RetractionError("independent review is required")
+                prior = [e for e in events if e["data"].get("request_id") == request_id]
+                if any(e["action"] in {"retraction.rejected", "retraction.completed"} for e in prior):
+                    raise RetractionError("retraction request is already terminal")
+                if action == "retraction.rejected" and any(
+                    e["action"] == "retraction.approved" for e in prior
+                ):
+                    raise RetractionError("an approved retraction cannot be rejected")
+                if action == "retraction.approved" and any(
+                    e["action"] == "retraction.approved" for e in prior
+                ):
+                    raise RetractionError("retraction approval already recorded")
+            if action == "retraction.completed":
+                request_id = data["request_id"]
+                prior = [e for e in events if e["data"].get("request_id") == request_id]
+                if not any(e["action"] == "retraction.approved" for e in prior) or any(
+                    e["action"] == "retraction.completed" for e in prior
+                ):
+                    raise RetractionError("completion requires one prior approval")
             previous = events[-1]["event_hash"] if events else "0" * 64
             body = {
                 "version": self.VERSION,
@@ -317,16 +405,7 @@ class Journal:
         # Retraction remains available after consent withdrawal or expiry.
         if not reason.strip():
             raise ValueError("retraction reason is required")
-        pending = {
-            e["data"]["entry_id"] for e in self._read_unlocked()
-            if e["action"] == "retraction.requested"
-            and e["data"]["request_id"] not in {
-                x["data"]["request_id"] for x in self._read_unlocked()
-                if x["action"] in {"retraction.rejected", "retraction.completed"}
-            }
-        }
-        if entry_id in pending:
-            raise RetractionError("a retraction request is already pending for this entry")
+        # Pending-request uniqueness is enforced atomically by _append.
         request_id = str(uuid.uuid4())
         self._append(actor, "retraction.requested", {
             "request_id": request_id, "entry_id": entry_id, "reason": reason[:1000],
