@@ -1,4 +1,5 @@
 """OPT#30 before/after benchmark — author: Zachary Dakota Hulse."""
+import importlib.util
 import json
 import statistics
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -6,8 +7,12 @@ from pathlib import Path
 import sys
 from time import perf_counter
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.runtime.startup_readiness import StartupReadiness, ternary_consensus
+_MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "runtime" / "startup_readiness.py"
+_SPEC = importlib.util.spec_from_file_location("heavenzfire_startup_readiness", _MODULE_PATH)
+_MODULE = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(_MODULE)
+StartupReadiness = _MODULE.StartupReadiness
+ternary_consensus = _MODULE.ternary_consensus
 
 
 def before_executor_per_call(readiness, probes):
