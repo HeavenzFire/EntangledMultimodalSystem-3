@@ -1,13 +1,14 @@
-"""Deterministic microbenchmark: priority-first baseline vs cost-first selector.
-
-This measures in-process candidate filtering/ranking only. It does not measure
-model inference, network latency, real provider billing, or answer quality.
-"""
+"""Deterministic microbenchmark: priority-first baseline vs cost-first selector."""
 from __future__ import annotations
 
 import json
 import statistics
+import sys
 import time
+from pathlib import Path
+
+# Make repository-root imports work when invoked as a script from any cwd.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from frankenstein.cheapest_capable import CheapestCapableRouter, PricedSeat, SelectionRequest
 
@@ -19,8 +20,7 @@ def build_seats(count: int = 128):
             adapter_key=f"adapter-{i:03d}", local=True,
             tasks=frozenset({"general"}), capabilities=frozenset({"text", "json"}),
             input_microusd_per_1k=(i % 17) + 1,
-            output_microusd_per_1k=(i % 23) + 1,
-            priority=i,
+            output_microusd_per_1k=(i % 23) + 1, priority=i,
         )
         for i in range(count)
     ]
