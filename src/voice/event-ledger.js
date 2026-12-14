@@ -3,6 +3,18 @@
 const CONTRACT = "heavenzfire.event.v1";
 const ZERO_HASH = "0".repeat(64);
 const FORBIDDEN_KEY = /(?:audio|transcript|utterance|raw.?text|secret|token|password|credential|payload.?text)/i;
+const PAYLOAD_KEYS = Object.freeze({
+  "voice.consent.granted": ["source"],
+  "voice.consent.revoked": [],
+  "voice.capture.started": ["deviceSelected", "sampleRate"],
+  "voice.capture.stopped": [],
+  "voice.ptt.started": [],
+  "voice.ptt.stopped": [],
+  "voice.transcript.metadata": ["characters", "partial", "language"],
+  "voice.playback.started": ["characters"],
+  "voice.playback.stopped": ["reason"],
+  "voice.error": ["code"]
+});
 const ALLOWED_TYPES = new Set([
   "voice.consent.granted", "voice.consent.revoked", "voice.capture.started",
   "voice.capture.stopped", "voice.ptt.started", "voice.ptt.stopped",
@@ -39,6 +51,14 @@ function assertSafe(value, path = "payload", depth = 0) {
   }
 }
 
+function assertEventPayload(type, payload) {
+  assertSafe(payload);
+  const allowed = PAYLOAD_KEYS[type];
+  if (!allowed || Object.keys(payload).some(key => !allowed.includes(key))) {
+    throw new Error(`Unsupported or privacy-sensitive field in ${type} event payload`);
+  }
+}
+
 async function sha256(text, cryptoProvider = globalThis.crypto) {
   if (!cryptoProvider?.subtle || typeof TextEncoder === "undefined") throw new Error("Web Crypto SHA-256 is required; refusing unhashed event writes");
   const digest = await cryptoProvider.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -66,7 +86,7 @@ class VoiceEventLedger {
     if (!ALLOWED_TYPES.has(type)) throw new TypeError(`Unsupported voice event type: ${type}`);
     if (typeof actor !== "string" || !actor.trim() || actor.length > 96) throw new TypeError("actor must be a non-empty string of at most 96 characters");
     if (!Number.isFinite(Date.parse(at)) || new Date(at).toISOString() !== at) throw new TypeError("at must be a canonical ISO-8601 timestamp");
-    assertSafe(payload);
+    assertEventPayload(type, payload);
     if (this.events.length >= this.maxEvents) throw new RangeError("voice event ledger capacity reached; export or rotate the ledger before continuing");
     const previous = this.events[this.events.length - 1];
     const unsigned = {
@@ -92,7 +112,7 @@ class VoiceEventLedger {
         return { valid: false, index: i, reason: "contract, sequence, type, or previous hash mismatch" };
       }
       try {
-        assertSafe(event.payload);
+        assertEventPayload(event.type, event.payload);
         const { hash, ...unsigned } = event;
         const expected = await sha256(canonical(unsigned), this.cryptoProvider);
         if (hash !== expected) return { valid: false, index: i, reason: "event hash mismatch" };
@@ -116,4 +136,4 @@ class VoiceEventLedger {
   }
 }
 
-module.exports = { CONTRACT, ZERO_HASH, VoiceEventLedger, canonical, assertSafe };
+module.exports = { CONTRACT, ZERO_HASH, VoiceEventLedger, canonical, assertSafe, assertEventPayload };
