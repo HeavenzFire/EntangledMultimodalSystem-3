@@ -16,9 +16,9 @@ from frankenstein.bindings import (
 class BindingGateTests(unittest.TestCase):
     def setUp(self):
         self.rules = {
-            "model.primary": BindingRule(frozenset({"inference"})),
-            "tool.readonly": BindingRule(frozenset({"read"})),
-            "local.cache": BindingRule(frozenset({"read", "write"}), False),
+            "model.primary": BindingRule(frozenset({"inference"}), frozenset({"config:v1"})),
+            "tool.readonly": BindingRule(frozenset({"read"}), frozenset({"config:v1", "policy:v1"})),
+            "local.cache": BindingRule(frozenset({"read", "write"}), require_provenance=False),
         }
 
     def test_explicit_binding_capability_and_provenance_allow(self):
@@ -49,6 +49,13 @@ class BindingGateTests(unittest.TestCase):
         )
         self.assertEqual(result.decision, GateDecision.ABSTAIN)
         self.assertFalse(result.allowed)
+
+    def test_untrusted_provenance_source_is_denied(self):
+        result = BindingGate(self.rules).evaluate(
+            BindingRequest("model.primary", "inference", "agent-1", "user-supplied")
+        )
+        self.assertEqual(result.decision, GateDecision.DENY)
+        self.assertEqual(result.reason, "provenance_not_allowlisted")
 
     def test_blank_identity_is_denied(self):
         result = BindingGate(self.rules).evaluate(
