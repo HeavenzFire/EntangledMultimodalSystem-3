@@ -89,6 +89,12 @@ test("requires host-generated canonical metadata; rejects malformed envelope", (
   assert.throws(() => createPoseEvent(normalize(), bad), e => e.code === "INVALID_ENVELOPE_METADATA");
 });
 
+test("revalidates observations at the event boundary instead of trusting caller objects", () => {
+  const forged = structuredClone(normalize());
+  forged.landmarks[0].raw_frame = "must-not-cross-boundary";
+  assert.throws(() => createPoseEvent(forged, envelope()), e => e.code === "UNKNOWN_LANDMARK_FIELD");
+});
+
 test("registers an event-specific payload validator with the canonical registry", () => {
   const { registerPoseEventContract } = requireNotImported();
   const calls = [];
