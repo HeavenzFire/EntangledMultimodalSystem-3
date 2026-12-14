@@ -83,7 +83,7 @@ class IncrementalVerificationTests(unittest.TestCase):
 
     def test_corrupt_index_falls_back_to_full(self):
         self.append("one"); verify_incremental(self.path)
-        index = self.path.with_name(self.path.name + ".verify-index.json")
+        index = self.path.with_name(self.path.name + ".verify-index.sqlite3")
         index.write_text("not-json", encoding="utf-8")
         result = verify_incremental(self.path)
         self.assertEqual((result["mode"], result["events"]), ("full", 1))
