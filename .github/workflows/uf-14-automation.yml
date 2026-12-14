@@ -1,0 +1,115 @@
+name: UF-14 Automation Guardrails
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "uf-14/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uf14-automation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  builder:
+    name: Builder - validate automation tooling
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile automation tooling
+        run: python -m compileall -q scripts tests
+
+  tester:
+    name: Tester - unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run deterministic policy tests
+        run: python -m unittest tests.test_automation_audit -v
+
+  adversary:
+    name: Adversary - inspect privilege boundaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Audit workflow privilege boundaries
+        run: >-
+          python scripts/automation_audit.py
+          .github/workflows/ci.yml
+          .github/workflows/cd.yml
+          .github/workflows/uf-14-automation.yml
+
+  documenter:
+    name: Documenter - publish evidence envelope
+    runs-on: ubuntu-latest
+    needs: [builder, tester, adversary]
+    if: always()
+    permissions:
+      contents: read
+    steps:
+      - name: Create heavenzfire.event.v1 evidence
+        env:
+          BUILDER_RESULT: ${{ needs.builder.result }}
+          TESTER_RESULT: ${{ needs.tester.result }}
+          ADVERSARY_RESULT: ${{ needs.adversary.result }}
+          REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          ACTOR: ${{ github.actor }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          results = {
+              "builder": os.environ["BUILDER_RESULT"],
+              "tester": os.environ["TESTER_RESULT"],
+              "adversary": os.environ["ADVERSARY_RESULT"],
+          }
+          event = {
+              "schema": "heavenzfire.event.v1",
+              "event_type": "github.automation.validation",
+              "source": "github-actions",
+              "repository": os.environ["REPOSITORY"],
+              "ref": os.environ["REF"],
+              "commit_sha": os.environ["SHA"],
+              "run_id": os.environ["RUN_ID"],
+              "run_attempt": os.environ["RUN_ATTEMPT"],
+              "actor": os.environ["ACTOR"],
+              "trigger": os.environ["EVENT_NAME"],
+              "recorded_at": datetime.now(timezone.utc).isoformat(),
+              "results": results,
+              "status": "success" if all(v == "success" for v in results.values()) else "failure",
+          }
+          os.makedirs("evidence", exist_ok=True)
+          with open("evidence/heavenzfire.event.v1.json", "w", encoding="utf-8") as f:
+              json.dump(event, f, indent=2, sort_keys=True)
+              f.write("\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("## UF-14 automation evidence\\n\\n")
+              f.write("| Worker | Result |\\n|---|---|\\n")
+              for name, result in results.items():
+                  f.write(f"| {name} | {result} |\\n")
+              f.write(f"\\nLedger schema: `heavenzfire.event.v1`\\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uf-14-heavenzfire-event-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/heavenzfire.event.v1.json
+          if-no-files-found: error
+          retention-days: 30
