@@ -6,6 +6,17 @@ const finite=(v,d=0)=>Number.isFinite(v)?v:d;
 export class AvatarController {
   constructor({rig,camera=null,collisionWorld=null,domElement=null,moveSpeed=2.2,runMultiplier=2.15,turnSpeed=2.8,capsule={radius:.28,height:1.72},bounds=null}={}) {
     if(!rig?.root||!rig?.bones) throw new TypeError("rig.root and rig.bones are required");
+    for (const [name,value] of Object.entries({moveSpeed,runMultiplier,turnSpeed})) {
+      if (!Number.isFinite(value) || value <= 0) throw new RangeError(name+" must be a finite positive number");
+    }
+    if (!Number.isFinite(capsule?.radius) || capsule.radius <= 0 ||
+        !Number.isFinite(capsule?.height) || capsule.height < capsule.radius * 2) {
+      throw new RangeError("capsule requires a positive radius and height >= 2 * radius");
+    }
+    if (bounds && (![bounds.minX,bounds.maxX,bounds.minZ,bounds.maxZ].every(Number.isFinite) ||
+        !(bounds.minX < bounds.maxX && bounds.minZ < bounds.maxZ))) {
+      throw new RangeError("Invalid avatar bounds");
+    }
     this.rig=rig; this.camera=camera; this.collisionWorld=collisionWorld; this.domElement=domElement;
     this.moveSpeed=moveSpeed; this.runMultiplier=runMultiplier; this.turnSpeed=turnSpeed; this.capsule={...capsule}; this.bounds=bounds;
     this.state=AvatarState.IDLE; this.previousState=this.state; this.stateTime=0; this.elapsed=0;
@@ -20,7 +31,9 @@ export class AvatarController {
   _listen(target,type,fn,options){target?.addEventListener?.(type,fn,options);this._listeners.push(()=>target?.removeEventListener?.(type,fn,options));}
   _bindInput(){
     const doc=this.domElement?.ownerDocument??(typeof document!=="undefined"?document:null),win=doc?.defaultView??(typeof window!=="undefined"?window:null);
-    this._listen(doc,"keydown",e=>{if(["KeyW","KeyA","KeyS","KeyD","ShiftLeft","ShiftRight","ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.code))e.preventDefault();this.keys.add(e.code);});
+    const movementKeys=["KeyW","KeyA","KeyS","KeyD","ShiftLeft","ShiftRight","ArrowLeft","ArrowRight","ArrowUp","ArrowDown"];
+    const isEditable=e=>{const t=e?.target;return Boolean(t?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName??"")||t?.getAttribute?.("role")==="textbox");};
+    this._listen(doc,"keydown",e=>{if(!movementKeys.includes(e.code)||isEditable(e))return;if(e.cancelable)e.preventDefault();this.keys.add(e.code);});
     this._listen(doc,"keyup",e=>this.keys.delete(e.code)); this._listen(win,"blur",()=>this.keys.clear());
     this._listen(this.domElement,"click",()=>this.domElement?.requestPointerLock?.());
     this._listen(doc,"pointerlockchange",()=>{this.pointer.locked=doc?.pointerLockElement===this.domElement;});
@@ -28,7 +41,7 @@ export class AvatarController {
   }
   setGesture(active){this.input.gesture=Boolean(active);}
   setMoveInput({forward=this.input.forward,right=this.input.right,run=this.input.run}={}){this.input.forward=clamp(finite(forward),-1,1);this.input.right=clamp(finite(right),-1,1);this.input.run=Boolean(run);}
-  setPosition(x,y=this.position.y,z=this.position.z){this.position={x:finite(x),y:finite(y),z:finite(z)};this.rig.root.position.set(x,y,z);}
+  setPosition(x,y=this.position.y,z=this.position.z){this.position={x:finite(x),y:finite(y),z:finite(z)};this.rig.root.position.set(this.position.x,this.position.y,this.position.z);this._updateIKTargets(this.state===AvatarState.GESTURE);return {...this.position};}
   _readKeyboard(){if(!this._hasKeyboard)return;this.input.forward=Number(this.keys.has("KeyW")||this.keys.has("ArrowUp"))-Number(this.keys.has("KeyS")||this.keys.has("ArrowDown"));this.input.right=Number(this.keys.has("KeyD"))-Number(this.keys.has("KeyA"));this.input.run=this.keys.has("ShiftLeft")||this.keys.has("ShiftRight");this.input.turn=Number(this.keys.has("ArrowRight"))-Number(this.keys.has("ArrowLeft"));}
   _resolveMotion(dx,dz){
     let n={x:this.position.x+dx,y:this.position.y,z:this.position.z+dz};
@@ -71,8 +84,9 @@ export class AvatarController {
     this._updateIKTargets(gesture);
   }
   _updateIKTargets(raised){const q=this.rig.ikTargets,p=this.position;if(!q)return;
-    q.leftHand?.position?.set(p.x-.42,p.y+(raised?2.05:1.15),p.z);q.rightHand?.position?.set(p.x+.42,p.y+(raised?2.05:1.15),p.z);
-    q.leftFoot?.position?.set(p.x-.12,p.y+.04,p.z-.08);q.rightFoot?.position?.set(p.x+.12,p.y+.04,p.z-.08);
+    // Targets are children of rig.root, so their coordinates must remain root-local.
+    q.leftHand?.position?.set(-.42,raised?2.05:1.15,0);q.rightHand?.position?.set(.42,raised?2.05:1.15,0);
+    q.leftFoot?.position?.set(-.12,.04,-.08);q.rightFoot?.position?.set(.12,.04,-.08);
   }
   _updateCamera(){if(!this.camera?.position||!this.camera.lookAt)return;const p=this.position,o=this.cameraOrbit,d=o.distance;
     this.camera.position.set(p.x+Math.sin(o.yaw)*Math.cos(o.pitch)*d,p.y+1.25+Math.sin(-o.pitch)*d,p.z+Math.cos(o.yaw)*Math.cos(o.pitch)*d);this.camera.lookAt(p.x,p.y+1.25,p.z);}
@@ -81,8 +95,20 @@ export class AvatarController {
 
 /** Axis-aligned room/obstacle collider; use a physics adapter for arbitrary geometry. */
 export class RoomBoundsCollider{
-  constructor({minX,maxX,minZ,maxZ,obstacles=[]}){if(!(minX<maxX&&minZ<maxZ))throw new RangeError("Invalid room bounds");this.bounds={minX,maxX,minZ,maxZ};this.obstacles=obstacles;}
-  resolveCapsule({to,radius}){let x=clamp(to.x,this.bounds.minX+radius,this.bounds.maxX-radius),z=clamp(to.z,this.bounds.minZ+radius,this.bounds.maxZ-radius);
+  constructor({minX,maxX,minZ,maxZ,obstacles=[]}){
+    if (![minX,maxX,minZ,maxZ].every(Number.isFinite) || !(minX<maxX&&minZ<maxZ)) throw new RangeError("Invalid room bounds");
+    if (!Array.isArray(obstacles)) throw new TypeError("obstacles must be an array");
+    this.bounds={minX,maxX,minZ,maxZ};
+    this.obstacles=obstacles.map((o,i)=>{
+      if (!o || ![o.minX,o.maxX,o.minZ,o.maxZ].every(Number.isFinite) || !(o.minX<o.maxX&&o.minZ<o.maxZ))
+        throw new RangeError("Invalid obstacle at index "+i);
+      return {minX:o.minX,maxX:o.maxX,minZ:o.minZ,maxZ:o.maxZ};
+    });
+  }
+  resolveCapsule({to,radius}){
+    if (!to || !Number.isFinite(to.x) || !Number.isFinite(to.z) || !Number.isFinite(radius) || radius < 0)
+      throw new TypeError("resolveCapsule requires finite target coordinates and a non-negative radius");
+    let x=clamp(to.x,this.bounds.minX+radius,this.bounds.maxX-radius),z=clamp(to.z,this.bounds.minZ+radius,this.bounds.maxZ-radius);
     for(const o of this.obstacles){const l=o.minX-radius,r=o.maxX+radius,n=o.minZ-radius,f=o.maxZ+radius;if(x>l&&x<r&&z>n&&z<f){const dx=Math.min(Math.abs(x-l),Math.abs(r-x)),dz=Math.min(Math.abs(z-n),Math.abs(f-z));if(dx<dz)x=Math.abs(x-l)<Math.abs(r-x)?l:r;else z=Math.abs(z-n)<Math.abs(f-z)?n:f;}}
     return{x,z};}
 }
