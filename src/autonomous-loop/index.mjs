@@ -189,6 +189,12 @@ export class AutonomousLoop {
               deadlineAt: deadline, signal: combinedSignal
             }));
             lastResult = await Promise.race([work, timeout, aborted]);
+            clearTimeout(timer);
+            timer = undefined;
+            if (onAbort) {
+              combinedSignal.removeEventListener("abort", onAbort);
+              onAbort = null;
+            }
             completed = true;
             await this.#record("loop.iteration.completed", { iteration, attempt, idempotencyKey, status: "completed" });
             this.#iterations.push(Object.freeze({ iteration, attempts: attempt, status: "completed" }));
