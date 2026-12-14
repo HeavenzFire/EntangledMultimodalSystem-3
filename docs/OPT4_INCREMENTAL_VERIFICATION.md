@@ -15,7 +15,7 @@ The SQLite index is a local performance hint, not authoritative evidence. An att
 
 ## OPT cross-references
 
-- OPT#3 memory/LRU: keep this index bounded to one state snapshot per ledger; do not retain event payloads or unbounded in-process object caches. A local SQLite sidecar stores event IDs in a disk-backed primary-key index for exact duplicate detection; RAM use does not grow with the number of IDs, while sidecar disk use does. This disk/storage trade-off must be measured on production-scale ledgers before adoption.
+- OPT#3 memory/LRU: cross-reference branch fractal/opt3-memory-lru-bound-20261214. OPT#4 avoids an unbounded in-process ID set: a local SQLite sidecar stores event IDs in a disk-backed primary-key index for exact duplicate detection. RAM use does not grow with the number of IDs, while sidecar disk use does. OPT#3's branch-specific implementation was not merged into or imported by this patch; this is an explicit interface-level alignment, not a claim of shared runtime integration.
 - OPT#2 routing cache (PR #324): cache invalidation is explicit. Device/inode changes, same-size metadata changes, truncation, and malformed indexes trigger full verification; append-only growth verifies only the suffix. This is separate from routing-result caching and must not reuse routing cache keys.
 
 ## Measurement protocol
