@@ -7,18 +7,20 @@ Scope: opt-in exact duplicate prose-line compaction and tokenizer-supplied metri
 
 ## Claimed
 
-- Conservative transformation and unit tests have been authored.
-- No existing files are modified or deleted.
-- No settings or repository configuration are changed.
+- Conservative transformation and six unit tests are authored.
+- No existing files were modified or deleted; new files only.
+- No settings or repository configuration were changed.
 - OPT#2 cross-reference is explicitly pending identification.
 
 ## Measured
 
 - GitHub branch creation: confirmed.
-- Unit tests: NOT RUN in this execution environment.
+- Unit tests: 6/6 PASS in an isolated Python 3.13.5 verification copy of the implementation and test suite.
+- Test counter: deterministic whitespace-token counter ONLY; this is test instrumentation, not a model tokenizer.
+- Example fixture: 13 -> 11 whitespace-delimited units (2 removed; 15.38% in this test-only counter). Not a production token-savings result.
 - Target-model token benchmark: NOT RUN; no target tokenizer/model fixture supplied.
 - Semantic equivalence: NOT ESTABLISHED.
-- CI: NOT RUN.
+- GitHub Actions/CI: NOT RUN.
 - Independent mini-workers: NOT RUN; role packets are documented only.
 
 ## Before/after protocol
