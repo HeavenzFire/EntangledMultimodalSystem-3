@@ -73,3 +73,20 @@ test("observer faults do not interrupt avatar locomotion",()=>{
   assert.match(controller.lastObserverError.message,/ledger adapter unavailable/);
   controller.dispose();
 });
+
+import { AVATAR_STATE_EVENT_TYPE, registerAvatarEventContract, validateAvatarStatePayload } from "../src/avatar/event-contract.mjs";
+
+test("avatar state payload validates and registers with the shared event contract registry",()=>{
+  const payload={previousState:"idle",state:"walk",elapsed:1.25,position:{x:1,y:0,z:-2},yaw:.4};
+  assert.deepEqual(validateAvatarStatePayload(payload),[]);
+  let registration;
+  const registry={register(type,validator){registration={type,validator};return this;}};
+  assert.equal(registerAvatarEventContract(registry),registry);
+  assert.equal(registration.type,AVATAR_STATE_EVENT_TYPE);
+  assert.deepEqual(registration.validator(payload),[]);
+});
+
+test("avatar state payload rejects unknown fields, invalid states and non-finite values",()=>{
+  assert.ok(validateAvatarStatePayload({previousState:"unknown",state:"walk",elapsed:Infinity,position:{x:0,y:NaN,z:0},yaw:NaN,secret:"x"}).length>=5);
+  assert.throws(()=>registerAvatarEventContract({}),/registry/);
+});
