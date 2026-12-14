@@ -66,6 +66,24 @@ class ParallelPrefetchTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(LookupError):
             await parallel_prefetch([1], fetch)
 
+    async def test_fetcher_failure_cancels_sibling_tasks(self):
+        sibling_started = asyncio.Event()
+        sibling_cancelled = asyncio.Event()
+
+        async def fetch(value):
+            if value == 0:
+                await sibling_started.wait()
+                raise LookupError("failed")
+            sibling_started.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                sibling_cancelled.set()
+
+        with self.assertRaises(LookupError):
+            await parallel_prefetch([0, 1], fetch, max_concurrency=2)
+        self.assertTrue(sibling_cancelled.is_set())
+
     async def test_empty_input_does_not_call_fetcher(self):
         async def fetch(value):
             raise AssertionError("must not be called")
