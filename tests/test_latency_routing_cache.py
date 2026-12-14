@@ -26,6 +26,7 @@ class RouteCacheTests(unittest.TestCase):
         clock.now = 1.01
         self.assertIsNone(cache.get("a"))
         self.assertEqual(cache.stats().expirations, 1)
+        self.assertEqual(cache.stats().estimated_bytes, 0)
 
     def test_lru_eviction_is_bounded(self):
         cache = RouteCache(max_entries=2, ttl_seconds=30)
@@ -35,6 +36,40 @@ class RouteCacheTests(unittest.TestCase):
         self.assertIsNone(cache.get("b"))
         self.assertEqual(cache.stats().size, 2)
         self.assertEqual(cache.stats().evictions, 1)
+
+    def test_byte_budget_evicts_least_recently_used(self):
+        cache = RouteCache(max_entries=10, max_bytes=18, ttl_seconds=30)
+        cache.put("a", "one")
+        cache.put("b", "two")
+        self.assertEqual(cache.get("a"), "one")
+        cache.put("c", "three")
+        stats = cache.stats()
+        self.assertLessEqual(stats.estimated_bytes, stats.max_bytes)
+        self.assertIsNone(cache.get("b"))
+        self.assertEqual(stats.evictions, 1)
+
+    def test_oversize_entry_is_rejected_without_flushing_cache(self):
+        cache = RouteCache(max_entries=4, max_bytes=20, ttl_seconds=30)
+        cache.put("a", "ok")
+        before = cache.stats().estimated_bytes
+        cache.put("oversized-key", "x" * 100)
+        self.assertEqual(cache.get("a"), "ok")
+        self.assertEqual(cache.stats().estimated_bytes, before)
+        self.assertEqual(cache.stats().rejected_oversize, 1)
+
+    def test_prune_expired_reclaims_estimated_budget(self):
+        clock = FakeClock()
+        cache = RouteCache(max_entries=4, max_bytes=100, ttl_seconds=2, clock=clock)
+        cache.put("a", "one")
+        cache.put("b", "two")
+        clock.now = 2.1
+        self.assertEqual(cache.prune_expired(), 2)
+        self.assertEqual(cache.stats().estimated_bytes, 0)
+        self.assertEqual(cache.stats().expirations, 2)
+
+    def test_invalid_byte_budget_rejected(self):
+        with self.assertRaises(ValueError):
+            RouteCache(max_bytes=0)
 
     def test_unhealthy_cached_route_is_not_executed(self):
         candidate = RouteCandidate("fast", frozenset({"text"}), 10, True)
