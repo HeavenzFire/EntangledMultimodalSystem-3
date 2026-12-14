@@ -1,0 +1,28 @@
+name: UF-06 Voice Verification
+
+on:
+  push:
+    branches:
+      - uf-06-voice-hardening-20261214
+    paths:
+      - "src/voice/**"
+      - "src/digital_body/digital_body.py"
+      - "tests/test_voice_service.py"
+      - ".github/workflows/uf-06-voice.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  voice-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install focused test dependencies
+        run: python -m pip install pytest pytest-asyncio
+      - name: Run UF-06 voice tests
+        run: python -m pytest tests/test_voice_service.py -q
