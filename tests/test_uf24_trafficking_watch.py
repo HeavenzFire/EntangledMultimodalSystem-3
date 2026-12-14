@@ -35,7 +35,15 @@ class MemoryLedger:
 class TraffickingWatchTests(unittest.TestCase):
     def setUp(self):
         self.ledger = MemoryLedger()
-        self.watch = TraffickingWatch(self.ledger)
+        self.watch = TraffickingWatch(
+            self.ledger,
+            authorizer=lambda actor, role, action: (
+                actor == ACTOR and role in {
+                    "trained_intake_worker", "safeguarding_supervisor",
+                    "safeguarding_auditor"
+                }
+            ),
+        )
 
     def create_case(self):
         return self.watch.intake(
@@ -56,6 +64,15 @@ class TraffickingWatchTests(unittest.TestCase):
         self.assertNotIn("name", payload)
         self.assertNotIn("location", payload)
         self.assertEqual(payload["evidence_refs"], [EVIDENCE])
+
+    def test_missing_trusted_authorizer_denies_even_known_roles(self):
+        unconfigured = TraffickingWatch(MemoryLedger())
+        with self.assertRaises(SafeguardingError):
+            unconfigured.intake(
+                role="trained_intake_worker", actor_ref=ACTOR,
+                signal_type="coercion_concern", urgency="urgent",
+                source="unknown",
+            )
 
     def test_deny_by_default_for_public_or_unknown_roles(self):
         with self.assertRaises(SafeguardingError):
@@ -113,7 +130,7 @@ class TraffickingWatchTests(unittest.TestCase):
                 case_id=case_id, decision="accept_for_human_followup",
             )
         self.assertEqual(self.watch.status(
-            role="safeguarding_auditor", case_id=case_id
+            role="safeguarding_auditor", actor_ref=ACTOR, case_id=case_id
         ), "pending_review")
 
 

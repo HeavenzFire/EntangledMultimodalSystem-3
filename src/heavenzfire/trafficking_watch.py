@@ -160,7 +160,12 @@ class HashChainJsonlLedger:
                 flags |= os.O_NOFOLLOW
             descriptor = os.open(self.path, flags, 0o600)
             try:
-                os.write(descriptor, encoded)
+                remaining = memoryview(encoded)
+                while remaining:
+                    written = os.write(descriptor, remaining)
+                    if written <= 0:
+                        raise LedgerError("short write while appending ledger event")
+                    remaining = remaining[written:]
                 os.fsync(descriptor)
             finally:
                 os.close(descriptor)
@@ -170,21 +175,24 @@ class HashChainJsonlLedger:
 class TraffickingWatch:
     """Minimal case-state machine with deny-by-default role checks."""
 
-    def __init__(self, ledger: EventSink):
+    def __init__(self, ledger: EventSink, authorizer: Optional[Any] = None):
         self._ledger = ledger
+        self._authorizer = authorizer
         self._cases: Dict[str, Dict[str, Any]] = {}
         self._lock = threading.RLock()
 
-    @staticmethod
-    def _require_role(role: str, allowed: set) -> None:
-        if role not in allowed:
-            raise SafeguardingError("access denied: role is not authorized for this action")
+    def _require_access(self, role: str, actor_ref: str, action: str, allowed: set) -> None:
+        _validate_actor(actor_ref)
+        if (role not in allowed or self._authorizer is None
+                or not callable(self._authorizer)
+                or not self._authorizer(actor_ref, role, action)):
+            raise SafeguardingError("access denied: trusted authorization is required")
 
     def intake(self, *, role: str, actor_ref: str, signal_type: str,
                urgency: str, source: str,
                evidence_refs: Iterable[str] = ()) -> str:
-        self._require_role(role, {"trained_intake_worker", "safeguarding_supervisor"})
-        _validate_actor(actor_ref)
+        self._require_access(role, actor_ref, "intake",
+                             {"trained_intake_worker", "safeguarding_supervisor"})
         if signal_type not in _SIGNAL_TYPES:
             raise SafeguardingError("unsupported signal type")
         if urgency not in _URGENCY:
@@ -213,8 +221,7 @@ class TraffickingWatch:
 
     def review(self, *, role: str, actor_ref: str, case_id: str,
                decision: str) -> str:
-        self._require_role(role, {"safeguarding_supervisor"})
-        _validate_actor(actor_ref)
+        self._require_access(role, actor_ref, "review", {"safeguarding_supervisor"})
         if decision not in _REVIEW_DECISIONS:
             raise SafeguardingError("unsupported review decision")
         with self._lock:
@@ -230,8 +237,7 @@ class TraffickingWatch:
 
     def record_referral(self, *, role: str, actor_ref: str, case_id: str,
                         route: str) -> str:
-        self._require_role(role, {"safeguarding_supervisor"})
-        _validate_actor(actor_ref)
+        self._require_access(role, actor_ref, "record_referral", {"safeguarding_supervisor"})
         if route not in _REFERRAL_ROUTES:
             raise SafeguardingError("unsupported referral route")
         with self._lock:
@@ -246,8 +252,9 @@ class TraffickingWatch:
             case["status"] = "referred"
         return case["status"]
 
-    def status(self, *, role: str, case_id: str) -> str:
-        self._require_role(role, {"safeguarding_supervisor", "safeguarding_auditor"})
+    def status(self, *, role: str, actor_ref: str, case_id: str) -> str:
+        self._require_access(role, actor_ref, "read_status",
+                            {"safeguarding_supervisor", "safeguarding_auditor"})
         with self._lock:
             case = self._cases.get(case_id)
             if case is None:

@@ -16,8 +16,10 @@ investigate people, or contact authorities automatically.
   narratives, photographs, chat logs, or raw documents in this module or ledger.
 - Evidence is held only by an authorized professional in an approved, separate
   evidence-management system. This module stores opaque `evr_` references only.
-- Access is deny-by-default. Intake requires a trained intake worker; review and
-  referral recording require a safeguarding supervisor; auditors are read-only.
+- Access is deny-by-default. The workflow requires an injected trusted authorization
+  adapter; role strings alone are never authentication. Intake requires a trained
+  intake worker; review and referral recording require a safeguarding supervisor;
+  auditors are read-only. With no adapter configured, every action is denied.
 - A referral is recorded only after a supervisor accepts the signal for human
   follow-up. The system never makes the referral itself.
 - Immediate danger is not handled by software: staff must use local emergency
@@ -45,7 +47,8 @@ Events use schema `heavenzfire.event.v1` and event types:
 The local JSONL adapter writes with owner-only permissions, fsyncs each append,
 and links records with SHA-256 hashes. Hash chaining is tamper-evident, not a
 digital signature and not proof of who authored an event. Production deployments
-must add authenticated actor identity, key management, encrypted backups,
+must supply an independently authenticated authorization adapter, key management,
+encrypted backups,
 retention/deletion policy, access monitoring, and independent restore testing.
 Do not place survivor-identifying material in this ledger.
 
