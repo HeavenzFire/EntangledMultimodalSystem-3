@@ -73,8 +73,7 @@ class JournalTests(unittest.TestCase):
             self.journal.review_retraction("sophia", request, decision="approve")
         self.journal.review_retraction("independent-reviewer", request, decision="approve")
         self.assertIn("dek-1", self.vault.destroyed)
-        with self.assertRaises(ConsentError):
-            self.journal.list_reflections("sophia", self.consent)
+        self.assertEqual(self.journal.list_reflections("sophia", self.consent), [])
         self.assertTrue(self.journal.verify()["valid"])
 
     def test_retraction_rejection_is_audited_and_not_completed(self):
