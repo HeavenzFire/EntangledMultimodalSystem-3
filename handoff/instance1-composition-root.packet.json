@@ -1,0 +1,35 @@
+{
+  "format": "heavenzfire.packet.v1",
+  "token": "HF-SOPHIA-ROOM-20261213-V1",
+  "instance": "legion-1",
+  "component": "room-composition-root",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "feat/instance1-composition-root-20261214",
+  "base": {
+    "branch": "feat/sophia-room-engine-20261213",
+    "sha": "3de0df39de17aa3789f1b906ba0f44e9014b2dca"
+  },
+  "latest_known_commit": "ea6c7265d774a091746cf4b6e65655f98a2bc19a",
+  "artifacts": [
+    "src/room/composition-root.js",
+    "tests/room-composition.test.cjs",
+    "src/room/COMPOSITION.md",
+    ".github/workflows/room-composition.yml",
+    "evidence/instance1-composition-root.md"
+  ],
+  "test_command": "NODE_PATH=$RUNNER_TEMP/room-deps/node_modules node --test tests/room-engine.test.cjs tests/room-composition.test.cjs",
+  "test_verdict": "PENDING",
+  "cross_verification": {
+    "sibling": "Agent 49",
+    "branch": "feature/agent-49-room-editor",
+    "sha": "9210341be63ea21618a993f347e49b1600341cf4",
+    "verdict": "Contract inspected; editor remains decoupled pending merge and independent test evidence."
+  },
+  "ledger": {
+    "event_schema": "heavenzfire.event.v1",
+    "status": "not_published",
+    "reason": "No shared event schema or event-ledger endpoint was discoverable in the repository or available connected tools."
+  },
+  "merge_authority": "Zach",
+  "merge_performed": false
+}
