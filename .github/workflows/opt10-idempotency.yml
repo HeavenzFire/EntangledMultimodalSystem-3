@@ -1,0 +1,31 @@
+name: OPT10 Idempotency Contract
+
+on:
+  push:
+    branches: [opt10/idempotency-keys-20261214]
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/idempotency/**"
+      - "tests/test_idempotency_registry.py"
+      - ".github/workflows/opt10-idempotency.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  focused-contract:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Compile focused package and tests
+        run: python -m compileall -q src/idempotency tests/test_idempotency_registry.py
+      - name: Run focused idempotency tests
+        run: python -m unittest tests.test_idempotency_registry -v
