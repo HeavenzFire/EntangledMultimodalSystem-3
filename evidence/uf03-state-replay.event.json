@@ -1,0 +1,43 @@
+{
+  "schema": "heavenzfire.event.v1",
+  "event_id": "123e4567-e89b-42d3-a456-426614174010",
+  "stream_id": "hf-sophia-room-20261213-v1",
+  "sequence": 1,
+  "logical_clock": {
+    "node_id": "uf03-state-replay",
+    "counter": 1
+  },
+  "occurred_at": "2026-12-14T08:15:00Z",
+  "session_id": "123e4567-e89b-42d3-a456-426614174011",
+  "producer": {
+    "component_id": "state-replay",
+    "instance_id": "uf03",
+    "version": "0.1.0",
+    "principal_id": "repository-branch-contributor"
+  },
+  "type": "state_replay.component_handoff",
+  "aggregate": {
+    "type": "component",
+    "id": "UF-03-state-replay",
+    "revision": 1
+  },
+  "correlation_id": "123e4567-e89b-42d3-a456-426614174012",
+  "classification": "internal",
+  "payload": {
+    "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+    "branch": "feat/uf03-state-replay-20261214",
+    "pull_request": 309,
+    "status": "draft-review",
+    "summary": [
+      "Python replay projection aligned to the canonical heavenzfire.event.v1 envelope from PR 302",
+      "integrity-checked checkpoints bind stream identity and per-node logical-clock high-water marks",
+      "replay rejects sequence gaps, duplicate event IDs, stream mismatch, clock regression, hash tampering and unknown state operations"
+    ],
+    "verification": {
+      "focused_tests": "authored; awaiting GitHub Actions",
+      "local_execution": "not performed; runtime network access unavailable",
+      "shared_ledger_append": "not-appended; no authoritative shared ledger adapter or accepted append route confirmed",
+      "cross_language_hashing": "open integration gate; agree canonicalization with event-bus and ledger before cross-runtime trust"
+    }
+  }
+}
