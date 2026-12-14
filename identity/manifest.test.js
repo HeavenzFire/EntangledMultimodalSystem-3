@@ -77,3 +77,10 @@ test('rejects duplicate principles', () => {
     principles: [...manifest.principles, manifest.principles[0]]
   }), /unique, valid identifiers/);
 });
+
+test('rejects a self-declared verified status; verification is external', () => {
+  assert.throws(() => validateManifest({
+    ...manifest,
+    component: { ...manifest.component, status: 'verified' }
+  }), /verified state is external/);
+});
