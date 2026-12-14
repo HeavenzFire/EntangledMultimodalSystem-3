@@ -73,7 +73,6 @@ class Selection:
 def _projected_cost(seat: PricedSeat, request: SelectionRequest) -> int | None:
     if seat.input_microusd_per_1k is None or seat.output_microusd_per_1k is None:
         return None
-    # Integer ceiling of token-weighted micro-USD; no floating-point ordering.
     numerator = (
         request.estimated_input_tokens * seat.input_microusd_per_1k
         + request.estimated_output_tokens * seat.output_microusd_per_1k
@@ -160,19 +159,19 @@ class CheapestCapableRouter:
                          eligible_count=0)
             raise NoEligibleSeat("no priced seat satisfies policy, capability, and availability")
 
-        preferred = [item for item in eligible if item[0].seat_id == request.preferred_seat]
-        pool = preferred or eligible
         seat, cost = min(
-            pool,
+            eligible,
             key=lambda item: (
                 item[1],
                 0 if request.mode == Mode.HYBRID and item[0].local else 1,
+                0 if item[0].seat_id == request.preferred_seat else 1,
                 item[0].priority,
                 item[0].seat_id,
             ),
         )
+        reason = "lowest_estimated_cost"
         event = self._record(
-            request, "ALLOW", reason="preferred_eligible_seat" if preferred else "lowest_estimated_cost",
+            request, "ALLOW", reason=reason,
             seat_id=seat.seat_id, provider=seat.provider, model=seat.model,
             local=seat.local, estimated_cost_microusd=cost, eligible_count=len(eligible),
         )
