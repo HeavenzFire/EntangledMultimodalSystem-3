@@ -8,16 +8,23 @@ from heavenzfire.state_replay import (
 
 def chain():
     first = make_event(
-        event_id="evt-1", sequence=1, event_type="state.set",
-        payload={"path": ["family", "status"], "value": "safe"},
+        event_id="123e4567-e89b-42d3-a456-426614174000", sequence=1,
+        event_type="state.set", payload={"path": ["family", "status"], "value": "safe"},
         timestamp="2026-12-14T02:00:00-06:00",
     )
     second = make_event(
-        event_id="evt-2", sequence=2, event_type="state.increment",
-        payload={"path": ["counters", "verified"], "amount": 1},
+        event_id="123e4567-e89b-42d3-a456-426614174001", sequence=2,
+        event_type="state.increment", payload={"path": ["counters", "verified"], "amount": 1},
         prev_hash=first["event_hash"], timestamp="2026-12-14T02:00:01-06:00",
     )
     return first, second
+
+
+def test_emits_canonical_event_contract_envelope():
+    event = chain()[0]
+    assert event["schema"] == CONTRACT
+    assert {"event_id", "stream_id", "logical_clock", "producer", "aggregate",
+            "correlation_id", "previous_hash", "event_hash"}.issubset(event)
 
 
 def test_replay_is_deterministic_and_idempotent_from_same_checkpoint():
@@ -28,7 +35,7 @@ def test_replay_is_deterministic_and_idempotent_from_same_checkpoint():
     assert a == b
     assert a.state == {"counters": {"verified": 1}, "family": {"status": "safe"}}
     assert a.sequence == 2
-    assert a.applied_event_ids == ("evt-1", "evt-2")
+    assert a.applied_event_ids == tuple(e["event_id"] for e in events)
 
 
 def test_checkpoint_resume_matches_full_replay():
@@ -43,9 +50,8 @@ def test_checkpoint_resume_matches_full_replay():
 
 
 def test_delete_and_increment_are_deterministic():
-    e1 = make_event(event_id="a", sequence=1, event_type="state.delete",
-                    payload={"path": ["obsolete"]})
-    e2 = make_event(event_id="b", sequence=2, event_type="state.increment",
+    e1 = make_event(sequence=1, event_type="state.delete", payload={"path": ["obsolete"]})
+    e2 = make_event(sequence=2, event_type="state.increment",
                     payload={"path": ["count"], "amount": 2}, prev_hash=e1["event_hash"])
     result = replay(make_checkpoint({"obsolete": True, "count": 1}), [e1, e2])
     assert result.state == {"count": 3}
@@ -58,14 +64,11 @@ def test_rejects_event_tampering():
         replay(make_checkpoint({}), [event])
 
 
-def test_rejects_wrong_predecessor():
+def test_rejects_wrong_predecessor_even_with_recomputed_event_hash():
     event = chain()[0]
-    event["prev_hash"] = "0" * 64
-    event["event_hash"] = make_event(
-        event_id=event["event_id"], sequence=event["sequence"],
-        event_type=event["event_type"], payload=event["payload"],
-        prev_hash=event["prev_hash"], timestamp=event["timestamp"],
-    )["event_hash"]
+    event["previous_hash"] = "0" * 64
+    from heavenzfire.state_replay import _digest
+    event["event_hash"] = _digest({k: v for k, v in event.items() if k != "event_hash"})
     with pytest.raises(StateReplayError, match="predecessor"):
         replay(make_checkpoint({}), [event])
 
@@ -81,7 +84,7 @@ def test_rejects_sequence_gap_and_reordering():
 def test_rejects_duplicate_event_ids_even_with_next_sequence():
     first, _ = chain()
     duplicate = make_event(
-        event_id="evt-1", sequence=2, event_type="state.set",
+        event_id=first["event_id"], sequence=2, event_type="state.set",
         payload={"path": ["x"], "value": 1}, prev_hash=first["event_hash"],
         timestamp="2026-12-14T02:00:02-06:00",
     )
@@ -98,32 +101,33 @@ def test_rejects_modified_checkpoint():
 
 @pytest.mark.parametrize("timestamp", ["", "2026-12-14T02:00:00", "not-a-date"])
 def test_rejects_invalid_or_naive_timestamps(timestamp):
-    event = make_event(event_id="x", sequence=1, event_type="state.set",
-                       payload={"path": ["x"], "value": 1},
-                       timestamp="2026-12-14T02:00:00-06:00")
-    event["timestamp"] = timestamp
-    event["event_hash"] = make_event(
-        event_id="x", sequence=1, event_type="state.set",
-        payload={"path": ["x"], "value": 1}, prev_hash=GENESIS_HASH,
-        timestamp=timestamp,
-    )["event_hash"]
-    with pytest.raises(StateReplayError, match="timestamp"):
+    event = make_event(sequence=1, event_type="state.set",
+                       payload={"path": ["x"], "value": 1}, timestamp=timestamp)
+    with pytest.raises(StateReplayError, match="occurred_at"):
         replay(make_checkpoint({}), [event])
 
 
-def test_rejects_unknown_event_type_without_mutating_checkpoint():
+def test_rejects_unknown_operation_without_mutating_checkpoint():
     checkpoint = make_checkpoint({"safe": True})
     before = copy.deepcopy(checkpoint)
-    event = make_event(event_id="x", sequence=1, event_type="shell.execute",
-                       payload={"path": ["safe"]})
+    event = make_event(sequence=1, event_type="exec.shell", payload={"path": ["safe"]})
     with pytest.raises(StateReplayError, match="unsupported"):
         replay(checkpoint, [event])
     assert checkpoint == before
 
 
-def test_rejects_non_finite_increment_and_non_numeric_target():
+@pytest.mark.parametrize("amount", [float("nan"), float("inf"), float("-inf")])
+def test_rejects_non_finite_increment(amount):
+    checkpoint = make_checkpoint({"count": 1})
+    event = make_event(sequence=1, event_type="state.increment",
+                       payload={"path": ["count"], "amount": amount})
+    with pytest.raises(StateReplayError, match="non-canonical"):
+        replay(checkpoint, [event])
+
+
+def test_rejects_non_numeric_increment_target():
     checkpoint = make_checkpoint({"count": "one"})
-    event = make_event(event_id="x", sequence=1, event_type="state.increment",
+    event = make_event(sequence=1, event_type="state.increment",
                        payload={"path": ["count"], "amount": 1})
     with pytest.raises(StateReplayError, match="target"):
         replay(checkpoint, [event])
@@ -131,12 +135,10 @@ def test_rejects_non_finite_increment_and_non_numeric_target():
 
 def test_rejects_bad_contract_and_extra_fields():
     event = chain()[0]
-    event["contract_version"] = "heavenzfire.event.v0"
-    event["event_hash"] = make_event(
-        event_id=event["event_id"], sequence=1, event_type="state.set",
-        payload=event["payload"], timestamp=event["timestamp"],
-    )["event_hash"]
-    with pytest.raises(StateReplayError, match="contract"):
+    event["schema"] = "heavenzfire.event.v0"
+    from heavenzfire.state_replay import _digest
+    event["event_hash"] = _digest({k: v for k, v in event.items() if k != "event_hash"})
+    with pytest.raises(StateReplayError, match="schema"):
         replay(make_checkpoint({}), [event])
     event = chain()[0]
     event["untrusted_extra"] = "must not be ignored"
