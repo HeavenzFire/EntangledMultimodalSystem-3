@@ -119,19 +119,19 @@ class OpenAICompatibleVoiceProvider:
 
         def field(name: str, value: str) -> None:
             chunks.extend([
-                ("--" + boundary + "\\r\\n").encode("ascii"),
-                ('Content-Disposition: form-data; name="%s"\\r\\n\\r\\n' % name).encode("utf-8"),
-                value.encode("utf-8"), b"\\r\\n",
+                ("--" + boundary + "\r\n").encode("ascii"),
+                ('Content-Disposition: form-data; name="%s"\r\n\r\n' % name).encode("utf-8"),
+                value.encode("utf-8"), b"\r\n",
             ])
 
         field("model", self.stt_model)
         field("language", language)
         chunks.extend([
-            ("--" + boundary + "\\r\\n").encode("ascii"),
-            ('Content-Disposition: form-data; name="file"; filename="voice-input"\\r\\n').encode("ascii"),
-            ("Content-Type: %s\\r\\n\\r\\n" % mime_type).encode("ascii"),
-            audio, b"\\r\\n",
-            ("--" + boundary + "--\\r\\n").encode("ascii"),
+            ("--" + boundary + "\r\n").encode("ascii"),
+            ('Content-Disposition: form-data; name="file"; filename="voice-input"\r\n').encode("ascii"),
+            ("Content-Type: %s\r\n\r\n" % mime_type).encode("ascii"),
+            audio, b"\r\n",
+            ("--" + boundary + "--\r\n").encode("ascii"),
         ])
         raw = await asyncio.to_thread(
             self._post, self.transcription_path, b"".join(chunks),
