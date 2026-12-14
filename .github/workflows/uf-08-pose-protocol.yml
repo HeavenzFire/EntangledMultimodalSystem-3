@@ -1,0 +1,22 @@
+name: UF-08 Pose Protocol
+on:
+  pull_request:
+    paths:
+      - "src/avatar/pose-protocol.mjs"
+      - "tests/pose-protocol.test.mjs"
+      - "docs/uf-08-pose-protocol.md"
+      - ".github/workflows/uf-08-pose-protocol.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pose-protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run UF-08 protocol tests
+        run: node --test tests/pose-protocol.test.mjs
