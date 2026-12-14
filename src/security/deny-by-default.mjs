@@ -41,7 +41,6 @@ function bounded(promise, timeoutMs, label) {
  * or unsigned capability objects as proof.
  */
 export class DenyByDefaultSecurity {
-  #sequence = 0;
   #logicalClock = 0;
   #appendTail = Promise.resolve();
 
@@ -92,51 +91,50 @@ export class DenyByDefaultSecurity {
     let release;
     this.#appendTail = new Promise(resolve => { release = resolve; });
     await bounded(prior, this.timeoutMs, "security evidence queue");
-    const sequence = this.#sequence + 1;
-    const logicalCounter = this.#logicalClock + 1;
-    const event = {
-      schema: "heavenzfire.event.v1",
-      event_id: randomUUID(),
-      stream_id: "security.authorization." + this.instanceId,
-      sequence,
-      logical_clock: { node_id: this.nodeId, counter: logicalCounter },
-      session_id: request.sessionId,
-      producer: {
-        component_id: "security.deny-by-default",
-        instance_id: this.instanceId,
-        version: this.version,
-        ...(principalId ? { principal_id: principalId } : {}),
-      },
-      type: "security.authorization.decided",
-      aggregate: { type: "authorization", id: request.requestId, revision: sequence },
-      correlation_id: request.correlationId,
-      classification: "internal",
-      ...(capabilityId ? { capability_refs: [capabilityId] } : {}),
-      payload: {
-        decision: decision === SecurityDecision.ALLOW ? "ALLOW" :
-          decision === SecurityDecision.DENY ? "DENY" : "ABSTAIN",
-        reason,
-        action: request.action,
-        resource: request.resource,
-        purpose: request.purpose,
-        principal_id: principalId,
-      },
-    };
-    const append = Promise.resolve().then(() => this.appendEvent(event));
-    append.then(result => {
-      if (result !== false) {
-        this.#sequence = sequence;
-        this.#logicalClock = logicalCounter;
+    let appendStarted = false;
+    try {
+      const logicalCounter = ++this.#logicalClock;
+      const decisionName = decision === SecurityDecision.ALLOW ? "ALLOW" :
+        decision === SecurityDecision.DENY ? "DENY" : "ABSTAIN";
+      // The UF-02 MemoryLedger adapter persists this record and returns its
+      // canonical heavenzfire.event.v1 memory.recorded envelope.
+      const ledgerRecord = {
+        schema: "heavenzfire.event.v1",
+        producer: "uf-11-security",
+        subject_ref: principalId ?? "system:uf-11-security",
+        memory_type: "security.authorization",
+        occurred_at: new Date(this.now()).toISOString(),
+        payload: {
+          decision: decisionName,
+          reason,
+          action: request.action ?? null,
+          resource: request.resource ?? null,
+          purpose: request.purpose ?? null,
+          principal_id: principalId,
+          capability_id: capabilityId,
+          logical_clock: { node_id: this.nodeId, counter: logicalCounter },
+        },
+      };
+      const append = Promise.resolve().then(() => this.appendEvent(ledgerRecord));
+      appendStarted = true;
+      append.then(() => release(), () => release());
+      const event = await bounded(append, this.timeoutMs, "security evidence append");
+      if (!event || event.schema !== "heavenzfire.event.v1" ||
+          event.event_type !== "memory.recorded" || !uuid(event.event_id) ||
+          !text(event.producer) || !text(event.subject_ref) ||
+          !Number.isFinite(Date.parse(event.occurred_at)) ||
+          !event.data || !uuid(event.data.entry_id) ||
+          event.data.memory_type !== "security.authorization" ||
+          !Number.isInteger(event.data.sequence) || event.data.sequence < 1 ||
+          !/^[0-9a-f]{64}$/.test(event.data.previous_hash ?? "") ||
+          !/^[0-9a-f]{64}$/.test(event.data.entry_hash ?? "") ||
+          event.data.payload?.decision !== decisionName) {
+        throw new Error("shared ledger returned an invalid heavenzfire.event.v1 envelope");
       }
-      release();
-    }, () => release());
-    const result = await bounded(
-      append,
-      this.timeoutMs,
-      "security evidence append",
-    );
-    if (result === false) throw new Error("security evidence append rejected");
-    return event;
+      return event;
+    } finally {
+      if (!appendStarted) release();
+    }
   }
 
   async authorize(input = {}) {
@@ -230,7 +228,7 @@ export class DenyByDefaultSecurity {
         principalId,
         evidenceRecorded: true,
         eventId: event.event_id,
-        sequence: event.sequence,
+        sequence: event.data.sequence,
         event,
       });
     } catch {
