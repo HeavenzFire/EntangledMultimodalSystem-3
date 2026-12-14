@@ -49,6 +49,33 @@ _EVIDENCE_REF = re.compile(r"^evr_[A-Za-z0-9_-]{8,64}$")
 _ACTOR_REF = re.compile(r"^actor_[A-Za-z0-9_-]{8,64}$")
 _CASE_REF = re.compile(r"^case_[a-f0-9]{32}$")
 
+_EVENT_FIELDS = {
+    "uf24.signal_received": {"signal_type", "urgency", "source", "evidence_refs", "status"},
+    "uf24.human_reviewed": {"decision"},
+    "uf24.referral_recorded": {"route", "action"},
+}
+
+
+def _validate_event_payload(event_type: str, payload: Mapping[str, Any]) -> None:
+    expected = _EVENT_FIELDS.get(event_type)
+    if expected is None or set(payload) != expected:
+        raise SafeguardingError("event type or payload fields are not allowlisted")
+    if event_type == "uf24.signal_received":
+        if (payload["signal_type"] not in _SIGNAL_TYPES
+                or payload["urgency"] not in _URGENCY
+                or payload["source"] not in _SOURCES
+                or payload["status"] != "pending_review"):
+            raise SafeguardingError("invalid signal event values")
+        _validate_evidence_refs(payload["evidence_refs"])
+    elif event_type == "uf24.human_reviewed":
+        if payload["decision"] not in _REVIEW_DECISIONS:
+            raise SafeguardingError("invalid review event value")
+    elif event_type == "uf24.referral_recorded":
+        if (payload["route"] not in _REFERRAL_ROUTES
+                or payload["action"] != "human_initiated_referral"):
+            raise SafeguardingError("invalid referral event values")
+
+
 
 class SafeguardingError(ValueError):
     """Raised when a safeguarding action violates the safety contract."""
@@ -128,6 +155,13 @@ class HashChainJsonlLedger:
                 expected = hashlib.sha256(_canonical(unsigned)).hexdigest()
                 if event.get("schema") != EVENT_SCHEMA:
                     raise LedgerError("unsupported event schema at line %d" % index)
+                try:
+                    _validate_actor(event.get("actor_ref"))
+                    if not _CASE_REF.fullmatch(event.get("case_id", "")):
+                        raise SafeguardingError("invalid case reference")
+                    _validate_event_payload(event.get("event_type"), event.get("payload", {}))
+                except (SafeguardingError, TypeError, KeyError) as exc:
+                    raise LedgerError("invalid event payload at line %d" % index) from exc
                 if event.get("previous_hash") != previous or supplied_hash != expected:
                     raise LedgerError("hash-chain integrity failure at line %d" % index)
                 previous = supplied_hash
@@ -138,6 +172,7 @@ class HashChainJsonlLedger:
         _validate_actor(actor_ref)
         if not _CASE_REF.fullmatch(case_id):
             raise SafeguardingError("invalid case reference")
+        _validate_event_payload(event_type, payload)
         with self._lock:
             self.verify()
             events = self._read_events()

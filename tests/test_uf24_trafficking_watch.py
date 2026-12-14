@@ -140,18 +140,47 @@ class LedgerTests(unittest.TestCase):
             path = os.path.join(directory, "events.jsonl")
             ledger = HashChainJsonlLedger(path)
             case_id = "case_" + ("a" * 32)
-            ledger.append("uf24.signal_received", case_id, ACTOR, {"urgency": "urgent"})
+            ledger.append("uf24.signal_received", case_id, ACTOR, {
+                "signal_type": "coercion_concern",
+                "urgency": "urgent",
+                "source": "unknown",
+                "evidence_refs": [],
+                "status": "pending_review",
+            })
             ledger.append("uf24.human_reviewed", case_id, ACTOR, {"decision": "duplicate"})
             self.assertTrue(ledger.verify())
             self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
             events = [json.loads(line) for line in open(path, encoding="utf-8")]
             self.assertEqual(events[1]["previous_hash"], events[0]["event_hash"])
 
+
+    def test_ledger_rejects_unapproved_payload_fields(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = HashChainJsonlLedger(os.path.join(directory, "events.jsonl"))
+            with self.assertRaises(SafeguardingError):
+                ledger.append(
+                    "uf24.signal_received", "case_" + ("c" * 32), ACTOR,
+                    {
+                        "signal_type": "coercion_concern",
+                        "urgency": "urgent",
+                        "source": "unknown",
+                        "evidence_refs": [],
+                        "status": "pending_review",
+                        "child_name": "private",
+                    },
+                )
+
     def test_tampering_is_detected(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "events.jsonl")
             ledger = HashChainJsonlLedger(path)
-            ledger.append("uf24.signal_received", "case_" + ("b" * 32), ACTOR, {"urgency": "urgent"})
+            ledger.append("uf24.signal_received", "case_" + ("b" * 32), ACTOR, {
+                "signal_type": "coercion_concern",
+                "urgency": "urgent",
+                "source": "unknown",
+                "evidence_refs": [],
+                "status": "pending_review",
+            })
             with open(path, "r+", encoding="utf-8") as stream:
                 event = json.loads(stream.readline())
                 event["payload"]["urgency"] = "low"
