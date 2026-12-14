@@ -78,7 +78,7 @@ describe('HeavenzFire service worker cache policy', () => {
     const cache = await h.caches.open('hf-offline-v1:runtime');
     await cache.put('https://app.test/bundle.js', new Response('corrupt', { headers: { 'X-HF-SHA256': expected } }));
     const response = await dispatchFetch(h, { method: 'GET', url: 'https://app.test/bundle.js', mode: 'no-cors', destination: 'script' });
-    expect(await response.text()).toBe('tampered');
+    expect(response.type).toBe('error');
     expect(await cache.match('https://app.test/bundle.js')).toBeUndefined();
   });
   test('falls back to offline shell when navigation network fails', async () => {
