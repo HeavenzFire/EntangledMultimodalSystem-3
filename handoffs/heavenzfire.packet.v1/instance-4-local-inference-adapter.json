@@ -25,7 +25,7 @@
     "Reject empty prompts and malformed or non-text model responses.",
     "Normalize transport failures without exposing endpoint details."
   ],
-  "test_cases_added": 7,
+  "test_methods_added": 6,
   "runtime_test_status": "not_run_in_this_session",
   "independent_cross_verification": {
     "status": "completed_static_review",
