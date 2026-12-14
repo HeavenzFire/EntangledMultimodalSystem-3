@@ -11,9 +11,9 @@ These are distinct review lenses applied to the artifact and test evidence; they
 - Bridges camera, microphone, local voice, spatial playback stop, and avatar viseme callback owners through injected interfaces.
 - Leaves actual device ownership with existing adapters and the composition root.
 
-## Tester — PASS (15 focused tests authored)
-- Regression suite covers side-effect-free startup, consent denial, user-gesture gates, bounded text, media redaction, source identity verification, canonical event envelope, session isolation, sequence ordering, viseme routing, interruption, and camera track shutdown.
-- Execution of the committed branch test suite is still required before treating this verdict as independently reproduced.
+## Tester — PENDING
+- 16 focused Node.js test cases are committed, covering side-effect-free startup, consent denial, user-gesture gates, bounded text, media redaction, source identity verification, canonical event envelope, session isolation, sequence ordering, viseme routing, interruption, and camera track shutdown.
+- The connected Windows device did not respond to the remote execution request; the committed-branch suite has not been executed. Do not treat test authoring as a passing run.
 
 ## Adversary — CONDITIONAL
 - A compromised composition root could provide dishonest `verifySource` or `authorize` callbacks. The host must bind them to authenticated process/principal identity.
@@ -27,4 +27,4 @@ These are distinct review lenses applied to the artifact and test evidence; they
 - No merge or PR was created. Zach retains merge authority.
 
 ## Overall verdict
-**Adapter source: delivered. Test evidence: authored, pending committed-branch execution. Full runtime presence integration: NOT YET VERIFIED.** The sibling voice pipeline exposes viseme callbacks but explicitly reports avatar routing as not wired; the webcam implementation was not located at the architecture-matrix path. Browser/device acceptance remains mandatory.
+**Adapter source: delivered. Focused test execution: PENDING. Full runtime presence integration: NOT YET VERIFIED.** The sibling voice pipeline exposes viseme callbacks but explicitly reports avatar routing as not wired; the webcam implementation was not located at the architecture-matrix path. Browser/device acceptance remains mandatory.
