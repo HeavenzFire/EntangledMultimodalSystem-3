@@ -47,6 +47,19 @@ test("audit failure before execution fails closed", async () => {
   assert.equal(calls, 0);
 });
 
+test("audit adapter must positively acknowledge durable append", async () => {
+  let calls = 0;
+  const loop = new AutonomousLoop({
+    runIteration: async () => { calls++; },
+    authorize: async () => true,
+    audit: async () => undefined
+  });
+  const report = await loop.start();
+  assert.equal(report.state, "failed");
+  assert.equal(report.error.code, "AUDIT_REJECTED");
+  assert.equal(calls, 0);
+});
+
 test("iteration timeout aborts its signal and fails the loop", async () => {
   let observedAbort = false;
   const { loop } = harness({
