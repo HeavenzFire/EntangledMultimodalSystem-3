@@ -2,7 +2,7 @@
 
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from src.runtime.startup_readiness import (
     ABSTAIN,
@@ -93,7 +93,11 @@ class TestOpt31SingleProbeFastPath(unittest.TestCase):
     def test_single_probe_skips_executor_construction(self):
         # Before OPT#31: one executor construction per single-probe readiness run.
         # After OPT#31: zero; the probe executes inline.
-        with patch("src.runtime.startup_readiness.ThreadPoolExecutor") as pool:
+        with patch.dict(
+            StartupReadiness.run.__globals__,
+            {"ThreadPoolExecutor": Mock(wraps=ThreadPoolExecutor)},
+        ):
+            pool = StartupReadiness.run.__globals__["ThreadPoolExecutor"]
             report = self.readiness.run({"local": lambda: True})
         pool.assert_not_called()
         self.assertEqual(report["execution_mode"], "inline")
@@ -102,10 +106,11 @@ class TestOpt31SingleProbeFastPath(unittest.TestCase):
 
     def test_multi_probe_still_uses_bounded_sixteen_worker_pool(self):
         probes = {f"worker-{index:02d}": lambda: True for index in range(16)}
-        with patch(
-            "src.runtime.startup_readiness.ThreadPoolExecutor",
-            wraps=ThreadPoolExecutor,
-        ) as pool:
+        with patch.dict(
+            StartupReadiness.run.__globals__,
+            {"ThreadPoolExecutor": Mock(wraps=ThreadPoolExecutor)},
+        ):
+            pool = StartupReadiness.run.__globals__["ThreadPoolExecutor"]
             report = self.readiness.run(probes)
         pool.assert_called_once()
         self.assertEqual(pool.call_args.kwargs["max_workers"], 16)
