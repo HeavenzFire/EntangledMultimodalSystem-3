@@ -77,3 +77,37 @@ def test_connection_limit_and_idle_limit_are_validated():
         ConnectionPool(max_connections=0)
     with pytest.raises(ValueError):
         ConnectionPool(max_connections=1, max_idle_per_origin=2)
+
+def test_preconnect_warms_socket_without_sending_http_request(server):
+    with ConnectionPool(max_connections=2) as pool:
+        pool.preconnect(server + "/warm")
+        warmed = pool.stats()
+        assert warmed.created == 1
+        assert warmed.requests == 0
+        assert warmed.idle == 1
+
+        status, _, payload = pool.request("GET", server + "/first")
+        after = pool.stats()
+        assert status == 200
+        assert payload == b"ok:/first"
+        assert after.created == 1
+        assert after.reused == 1
+        assert after.requests == 1
+
+
+def test_preconnect_validates_url_before_opening_socket():
+    with ConnectionPool() as pool:
+        for url in ("", "ftp://example.com", "http://user:pass@example.com"):
+            with pytest.raises(ValueError):
+                pool.preconnect(url)
+        assert pool.stats().created == 0
+        assert pool.stats().requests == 0
+
+
+def test_preconnect_respects_zero_idle_capacity(server):
+    with ConnectionPool(max_connections=1, max_idle_per_origin=0) as pool:
+        pool.preconnect(server)
+        stats = pool.stats()
+        assert stats.created == 1
+        assert stats.idle == 0
+        assert stats.open == 0
