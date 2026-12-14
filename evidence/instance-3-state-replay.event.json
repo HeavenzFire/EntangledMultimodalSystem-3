@@ -29,7 +29,7 @@
       "canonical hashing rejects undefined, non-finite, cyclic, sparse-array, and non-plain-object values",
       "fresh ledger instances restore and verify durable history before appending"
     ],
-    "verificationStatus": "workflow run #7 remains queued on an earlier PR head; latest branch head has no observed run; local execution not claimed",
+    "verificationStatus": "workflow run #13 is queued on commit 492cab1274879e51b8828ea386b146e5b61b42e1, which contains final implementation and test sources; later evidence-only commits do not alter test inputs; local execution not claimed",
     "sharedLedgerAppendStatus": "not-appended; no authoritative shared cross-instance ledger path was located in the repository"
   },
   "evidenceRefs": [
