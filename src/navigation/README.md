@@ -4,23 +4,23 @@ Dependency-free deterministic 2-D navigation core.
 
 ## Surface
 
-- \`buildNavigationMesh(options)\`: rasterizes one or more walkable polygons at a fixed cell size, subtracts static obstacles, labels connected components, and enforces a hard cell budget.
-- \`findPath(mesh, start, goal, options)\`: A* with octile/Manhattan heuristic, no diagonal corner cutting, dynamic-obstacle edge checks, bounded expansions, endpoint snapping, path smoothing, and explicit \`success\`, \`partial\`, \`unreachable\`, and \`budget_exceeded\` outcomes.
-- \`ObstacleField\`: immutable obstacle snapshots (circle/polygon) with monotonic revisions and optional constant-velocity prediction.
-- \`steer(agent, path, obstacles, mesh, options)\`: deterministic velocity-candidate evaluation over a finite horizon; rejects predicted static/dynamic collisions and scores progress, heading, clearance, speed, and inertia.
+- `buildNavigationMesh(options)`: rasterizes one or more walkable polygons at a fixed cell size, subtracts static obstacles, labels connected components, and enforces a hard cell budget.
+- `findPath(mesh, start, goal, options)`: A* with octile/Manhattan heuristic, no diagonal corner cutting, dynamic-obstacle edge checks, bounded expansions, endpoint snapping, path smoothing, and explicit `success`, `partial`, `unreachable`, and `budget_exceeded` outcomes.
+- `ObstacleField`: immutable obstacle snapshots (circle/polygon) with monotonic revisions and optional constant-velocity prediction.
+- `steer(agent, path, obstacles, mesh, options)`: deterministic velocity-candidate evaluation over a finite horizon; rejects swept-segment and predicted static/dynamic collisions and scores progress, heading, clearance, speed, and inertia. Work is bounded by `maxSamples` (default 256, hard maximum 4096), even when a caller requests a very small time step.
 
 ## Coordinate and safety contracts
 
 - World coordinates are caller-defined; the module does not assume screen-Y orientation.
 - Polygon boundaries are treated as inside the polygon. Static clearance is applied during mesh baking.
-- Dynamic obstacle snapshots are immutable. Replacing obstacles with \`withObstacles\` increments the revision; consumers should retain the returned revision with path results and replan when it changes.
-- A* is bounded by \`maxExpansions\`; mesh generation is bounded by \`maxCells\`. Both fail closed rather than silently allocating unbounded work.
-- \`partial\` means a reachable frontier was found but the requested goal was not reached. \`unreachable\` means no progress could be made or an endpoint could not be snapped. Callers must not treat either as success.
-- Steering is a local velocity selector, not a global planner. It may return \`blocked\` when every candidate collides; callers should pause and replan rather than force movement.
+- Dynamic obstacle snapshots are immutable. Replacing obstacles with `withObstacles` increments the revision; consumers should retain the returned revision with path results and replan when it changes.
+- A* is bounded by `maxExpansions`; mesh generation is bounded by `maxCells`; steering horizon evaluation is bounded by `maxSamples`. Each fails closed rather than silently allocating unbounded work.
+- `partial` means a reachable frontier was found but the requested goal was not reached. `unreachable` means no progress could be made or an endpoint could not be snapped. Callers must not treat either as success.
+- Steering is a local velocity selector, not a global planner. It may return `blocked` when every candidate collides; callers should pause and replan rather than force movement.
 
 ## Example
 
-\`\`\`js
+```js
 const { buildNavigationMesh, ObstacleField, findPath, steer } = require('./src/navigation');
 
 const mesh = buildNavigationMesh({
@@ -41,7 +41,7 @@ if (route.status === 'success') {
     route.points, obstacles, mesh
   );
 }
-\`\`\`
+```
 
 ## Limits
 
