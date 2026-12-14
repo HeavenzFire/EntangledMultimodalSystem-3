@@ -1,0 +1,31 @@
+name: OPT-4 incremental verification
+on:
+  pull_request:
+    paths:
+      - "heavenzfire_memory_ledger.py"
+      - "heavenzfire_incremental_verify.py"
+      - "tests/test_heavenzfire_memory_ledger.py"
+      - "tests/test_heavenzfire_incremental_verify.py"
+      - ".github/workflows/opt4-incremental-verification.yml"
+  push:
+    branches:
+      - "fractal/opt4-incremental-hash-20261214"
+    paths:
+      - "heavenzfire_memory_ledger.py"
+      - "heavenzfire_incremental_verify.py"
+      - "tests/test_heavenzfire_memory_ledger.py"
+      - "tests/test_heavenzfire_incremental_verify.py"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Test reference memory ledger
+        run: python -m unittest discover -s tests -p "test_heavenzfire_memory_ledger.py" -v
+      - name: Test incremental verifier
+        run: python -m unittest discover -s tests -p "test_heavenzfire_incremental_verify.py" -v
+      - name: Compile new Python modules
+        run: python -m py_compile heavenzfire_memory_ledger.py heavenzfire_incremental_verify.py
