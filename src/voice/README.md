@@ -59,3 +59,42 @@ npx jest src/voice/__tests__ --runInBand
 ```
 
 Browser integration tests still need a real secure context, microphone permission, and supported audio hardware. Unit tests do not claim to validate acoustic quality or a specific local model.
+
+
+## Consent session and shared event contract
+
+The `VoiceSession` wrapper adds an explicit consent boundary and emits metadata-only
+records using `heavenzfire.event.v1`. The `VoiceEventLedger` serializes concurrent
+writes, chains each event with Web Crypto SHA-256, rejects transcript/audio-bearing
+fields, verifies a chain before replay, and fails closed if Web Crypto is unavailable.
+
+```js
+const { VoiceController, VoiceSession, VoiceEventLedger } = require("./src/voice");
+
+const ledger = new VoiceEventLedger({ actor: "local-device" });
+const controller = new VoiceController({ speechInput, speechOutput });
+const session = new VoiceSession({ controller, ledger });
+
+// Call grantConsent() from a real, explicit user action.
+await session.grantConsent();
+await session.start({ deviceId: selectedMicrophoneId });
+await session.setPushToTalk(true);
+await session.setPushToTalk(false);
+await session.stop();
+
+// Persist/export only the metadata chain; transcript/audio bytes are never ledger data.
+const evidence = ledger.export();
+const verifiedEvents = await ledger.replay(evidence);
+```
+
+The ledger in this package is an in-memory reference implementation. A host must
+persist and synchronize exported envelopes through its own authenticated,
+user-controlled storage adapter to make records durable or shared across devices.
+This package does not create a network transport, remote sync, or durable store.
+Transcript metadata contains only character count, partial/final status, and a
+compact language tag. Actual transcript content remains outside the evidence ledger.
+
+Consent is required for capture and PTT. Revocation stops capture. Event-write
+failures fail closed for consent, capture startup, and PTT. Playback cancellation
+waits for adapter shutdown; playback generations prevent an earlier cancelled
+utterance from changing the state of a newer barge-in utterance.
