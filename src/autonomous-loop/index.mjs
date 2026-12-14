@@ -225,12 +225,23 @@ export class AutonomousLoop {
       }
       await this.#record("loop.finished", { status: this.#state, reason: this.#stopReason });
     } catch (error) {
-      this.#state = "failed";
-      this.#stopReason = error.code ?? "loop_failed";
-      try {
-        await this.#record("loop.failed", { status: "failed", reason: error.message, errorCode: error.code ?? "LOOP_FAILED" });
-      } catch {
-        this.#stopReason = "audit_failure";
+      if (this.#controller.signal.aborted && (this.#state === "stopping" || error.code === "STOP_REQUESTED")) {
+        this.#state = "stopped";
+        this.#stopReason ??= "abort_signal";
+        try {
+          await this.#record("loop.finished", { status: "stopped", reason: this.#stopReason });
+        } catch {
+          this.#state = "failed";
+          this.#stopReason = "audit_failure";
+        }
+      } else {
+        this.#state = "failed";
+        this.#stopReason = error.code ?? "loop_failed";
+        try {
+          await this.#record("loop.failed", { status: "failed", reason: error.message, errorCode: error.code ?? "LOOP_FAILED" });
+        } catch {
+          this.#stopReason = "audit_failure";
+        }
       }
       this.#finishedAt = this.#clock();
       return this.#report(error);
