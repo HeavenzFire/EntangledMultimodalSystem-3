@@ -40,7 +40,7 @@ def handle_error(error, logger):
     }
 
 class SchemaValidationError(ValidationError):
-    """Raised when structured input does not satisfy its declared schema."""
+    """OPT#20 schema failure; authored by Zachary Dakota Hulse."""
 
     def __init__(self, errors):
         self.errors = tuple(errors)
