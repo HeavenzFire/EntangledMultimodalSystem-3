@@ -12,7 +12,8 @@
     "branch": "feat/memory-ledger-instance-2-20261214",
     "pull_request": 303,
     "url": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/303",
-    "implementation_commit": "e166e61885fec0c600ec55b975f0e18643b73b37"
+    "implementation_commit": "e166e61885fec0c600ec55b975f0e18643b73b37",
+    "branch_status": "isolated feature branch; PR #303 open as draft"
   },
   "files": [
     "heavenzfire_memory_ledger.py",
@@ -21,13 +22,6 @@
     "schemas/heavenzfire.event.v1.schema.json",
     "docs/HEAVENZFIRE_PACKET_INSTANCE_2.json"
   ],
-  "diff": {
-    "ahead_by": 5,
-    "behind_by": 0,
-    "changed_files": 5,
-    "additions": 474,
-    "deletions": 0
-  },
   "validation": {
     "repository_and_base_verified": true,
     "branch_created": true,
