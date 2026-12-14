@@ -85,6 +85,12 @@ class MusicRoom:
 
     def set_online_enabled(self, enabled: bool) -> None:
         self._online_enabled = bool(enabled)
+        if not self._online_enabled and self._current is not None and self._active_mode == "online":
+            self._adapters["online"].stop()
+            self._current = None
+            self._active_mode = None
+            self._paused = False
+            self._emit("playback_stopped", mode="online")
         self._emit("online_access_enabled" if enabled else "online_access_disabled")
 
     def enqueue(self, track: Track) -> None:
