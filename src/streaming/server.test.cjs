@@ -175,3 +175,17 @@ test('SSE subscriber receives subsequent state updates until its response closes
     assert.match(result, /SSE updated/);
   });
 });
+
+test('content-level redaction removes common PII, links, and credential patterns', () => {
+  const state = normalizeState({
+    roomTitle: 'Contact person@example.test or call +1 (555) 123-4567',
+    status: 'token=supersecret https://private.example/path',
+    scene: 'SSN 123-45-6789'
+  }, 'balanced');
+  const serialized = JSON.stringify(state);
+  assert.equal(serialized.includes('person@example.test'), false);
+  assert.equal(serialized.includes('555) 123-4567'), false);
+  assert.equal(serialized.includes('supersecret'), false);
+  assert.equal(serialized.includes('private.example'), false);
+  assert.equal(serialized.includes('123-45-6789'), false);
+});
