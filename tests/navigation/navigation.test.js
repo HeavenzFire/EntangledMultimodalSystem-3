@@ -63,6 +63,18 @@ describe('Agent 61 navigation core', () => {
     expect(route.status).toBe('success');
   });
 
+  test('bounds steering samples even when callers request an extremely small timestep', () => {
+    const agent = { position: {x:0,y:0}, velocity: {x:0,y:0}, radius:0.1, maxSpeed:1 };
+    const field = new ObstacleField();
+    const result = steer(agent, [{x:5,y:0}], field, undefined, {
+      horizon: 1, timeStep: 1e-12, maxSamples: 4
+    });
+    expect(result.status).toBe('steering');
+    expect(() => steer(agent, [{x:5,y:0}], field, undefined, {
+      horizon: 1, timeStep: 0.1, maxSamples: 5000
+    })).toThrow(/maxSamples/);
+  });
+
   test('treats collinear and boundary-touching segments as intersections', () => {
     expect(geometry.segmentsIntersect(
       { x: 0, y: 0 }, { x: 2, y: 0 }, { x: 1, y: 0 }, { x: 3, y: 0 }
