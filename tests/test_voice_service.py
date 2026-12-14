@@ -1,6 +1,8 @@
 import pytest
 
-from src.voice import (\n    OpenAICompatibleVoiceProvider, VoiceInputError, VoiceService, VoiceUnavailable\n)
+from src.voice import (
+    OpenAICompatibleVoiceProvider, VoiceInputError, VoiceService, VoiceUnavailable
+)
 
 
 class FakeProvider:
