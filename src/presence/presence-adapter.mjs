@@ -120,7 +120,13 @@ export class PresenceAdapter {
 
     const record = { stream, consentRef, capabilityRef, trackKind: definition.trackKind };
     this._streams.set(kind, record);
-    await this._emit(kind, record, "active");
+    try {
+      await this._emit(kind, record, "active");
+    } catch {
+      this._streams.delete(kind);
+      stopTracks(stream);
+      return { ok: false, decision: 0, reason: "event_commit_unavailable" };
+    }
     return { ok: true, decision: 1, kind, ...safeState(stream, definition.trackKind) };
   }
 
@@ -185,9 +191,20 @@ export class PresenceAdapter {
   async stop(reason = "shutdown") {
     if (this._disposed) return;
     const kinds = [...this._streams.keys()];
-    for (const kind of kinds) await this.detach(kind, reason);
+    const failures = [];
+    for (const kind of kinds) {
+      try { await this.detach(kind, reason); }
+      catch { failures.push(kind); }
+    }
+    // A failed event append must never prevent best-effort device shutdown.
+    for (const kind of [...this._streams.keys()]) {
+      const record = this._streams.get(kind);
+      this._streams.delete(kind);
+      stopTracks(record.stream);
+    }
     this._disposed = true;
     this._started = false;
     this._ctx = null;
+    if (failures.length) return { ok: false, reason: "event_commit_failed_after_shutdown", failed_events: failures };
   }
 }
