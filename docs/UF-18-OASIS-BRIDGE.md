@@ -21,7 +21,7 @@ The implementation uses the shared event schema identifier
 - Remote transport failures are surfaced as `DeliveryError` and queued for
   explicit retry; retry checks remote authorization again.
 - Duplicate event IDs are rejected within the lifetime of one bridge instance.
-- Payloads must be JSON-serializable. The bridge does not log payload contents.
+- Payloads must be JSON-serializable and the complete event is limited to 65,536 bytes. The bridge does not log payload contents.
 
 ## Event shape
 
@@ -82,7 +82,7 @@ callers must minimize payloads and classify data correctly.
 From the repository root:
 
 ```bash
-python -m unittest discover -s tests/integrations -p 'test_oasis_bridge.py' -v
+python -m pytest tests/integrations/test_oasis_bridge.py -q
 ```
 
 The tests cover schema rejection, authorization denial, local-only/offline
