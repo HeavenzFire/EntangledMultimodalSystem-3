@@ -111,7 +111,7 @@ def _validate_event(event: Mapping[str, Any]) -> None:
     revision = aggregate["revision"]
     if isinstance(revision, bool) or not isinstance(revision, int) or revision < 0:
         raise StateReplayError("aggregate.revision must be a non-negative integer")
-    if event["classification"] not in {"public", "internal", "private", "restricted"}:
+    if not isinstance(event["classification"], str) or event["classification"] not in {"public", "internal", "private", "restricted"}:
         raise StateReplayError("unsupported classification")
     if not isinstance(event["payload"], Mapping) or len(event["payload"]) > 128:
         raise StateReplayError("payload must be an object with at most 128 properties")
@@ -121,14 +121,24 @@ def _validate_event(event: Mapping[str, Any]) -> None:
     for key in ("consent_refs", "capability_refs"):
         if key in event and (
             not isinstance(event[key], list) or len(event[key]) > 32
-            or len(set(event[key])) != len(event[key])
             or any(not isinstance(item, str) or len(item) > 256 for item in event[key])
+            or len(set(event[key])) != len(event[key])
         ):
             raise StateReplayError(f"{key} must be a unique bounded string array")
-    if "evidence_refs" in event and (
-        not isinstance(event["evidence_refs"], list) or len(event["evidence_refs"]) > 64
-    ):
-        raise StateReplayError("evidence_refs must be an array of at most 64 items")
+    if "evidence_refs" in event:
+        refs = event["evidence_refs"]
+        if not isinstance(refs, list) or len(refs) > 64:
+            raise StateReplayError("evidence_refs must be an array of at most 64 items")
+        for ref in refs:
+            if not isinstance(ref, Mapping) or not {"sha256", "media_type"}.issubset(ref):
+                raise StateReplayError("each evidence_ref requires sha256 and media_type")
+            digest = ref["sha256"]
+            if not isinstance(digest, str) or not _HASH.fullmatch(digest):
+                raise StateReplayError("evidence_ref sha256 must be a lowercase digest")
+            if not isinstance(ref["media_type"], str) or not ref["media_type"]:
+                raise StateReplayError("evidence_ref media_type must be non-empty")
+            if not set(ref).issubset({"sha256", "media_type", "byte_length", "locator"}):
+                raise StateReplayError("evidence_ref contains unknown fields")
     _canonical(event)
 
 
@@ -227,11 +237,15 @@ class ReplayResult:
     state: Dict[str, Any]
     sequence: int
     last_event_hash: str
+    stream_id: str
+    logical_clocks: Dict[str, int]
     applied_event_ids: Tuple[str, ...]
 
 
 def make_checkpoint(state: Mapping[str, Any], sequence: int = 0,
-                    last_event_hash: Optional[str] = None) -> Dict[str, Any]:
+                    last_event_hash: Optional[str] = None,
+                    stream_id: str = "state-replay",
+                    logical_clocks: Optional[Mapping[str, int]] = None) -> Dict[str, Any]:
     if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 0:
         raise StateReplayError("checkpoint sequence must be a non-negative integer")
     _canonical(state)
@@ -242,12 +256,15 @@ def make_checkpoint(state: Mapping[str, Any], sequence: int = 0,
         "sequence": sequence,
         "state": copy.deepcopy(dict(state)),
         "last_event_hash": last_event_hash or GENESIS_HASH,
+        "stream_id": stream_id,
+        "logical_clocks": dict(logical_clocks or {}),
     }
     return {**core, "checksum": _digest(core)}
 
 
 def _verify_checkpoint(checkpoint: Mapping[str, Any]) -> None:
-    required = {"checkpoint_version", "sequence", "state", "last_event_hash", "checksum"}
+    required = {"checkpoint_version", "sequence", "state", "last_event_hash",
+                "stream_id", "logical_clocks", "checksum"}
     if not isinstance(checkpoint, Mapping) or set(checkpoint) != required:
         raise StateReplayError("checkpoint fields do not match the versioned schema")
     version = checkpoint["checkpoint_version"]
@@ -262,6 +279,14 @@ def _verify_checkpoint(checkpoint: Mapping[str, Any]) -> None:
         raise StateReplayError("checkpoint last_event_hash must be a SHA-256 digest")
     if seq == 0 and checkpoint["last_event_hash"] != GENESIS_HASH:
         raise StateReplayError("sequence-zero checkpoint must use the genesis hash")
+    if not isinstance(checkpoint["stream_id"], str) or not checkpoint["stream_id"]:
+        raise StateReplayError("checkpoint stream_id must be non-empty")
+    clocks = checkpoint["logical_clocks"]
+    if not isinstance(clocks, Mapping):
+        raise StateReplayError("checkpoint logical_clocks must be an object")
+    for node, counter in clocks.items():
+        if not isinstance(node, str) or not node or isinstance(counter, bool) or not isinstance(counter, int) or counter < 1:
+            raise StateReplayError("checkpoint logical_clocks entries must be positive integer counters")
     core = {key: checkpoint[key] for key in required if key != "checksum"}
     if not isinstance(checkpoint["checksum"], str) or _digest(core) != checkpoint["checksum"]:
         raise StateReplayError("checkpoint checksum mismatch")
@@ -273,6 +298,8 @@ def replay(checkpoint: Mapping[str, Any], events: Iterable[Mapping[str, Any]]) -
     state = copy.deepcopy(dict(checkpoint["state"]))
     sequence = checkpoint["sequence"]
     last_hash = checkpoint["last_event_hash"]
+    stream_id = checkpoint["stream_id"]
+    logical_clocks = dict(checkpoint["logical_clocks"])
     seen_ids = set()
     applied = []
     for event in events:
@@ -281,8 +308,12 @@ def replay(checkpoint: Mapping[str, Any], events: Iterable[Mapping[str, Any]]) -
         if event_id in seen_ids:
             raise StateReplayError(f"duplicate event_id: {event_id}")
         seen_ids.add(event_id)
-        if event["stream_id"] != "state-replay" and not isinstance(event["stream_id"], str):
-            raise StateReplayError("invalid stream_id")
+        if event["stream_id"] != stream_id:
+            raise StateReplayError("event stream_id does not match checkpoint")
+        node_id = event["logical_clock"]["node_id"]
+        clock_counter = event["logical_clock"]["counter"]
+        if clock_counter <= logical_clocks.get(node_id, 0):
+            raise StateReplayError("logical clock must increase monotonically per node")
         if event["sequence"] != sequence + 1:
             raise StateReplayError(f"sequence gap or reorder: expected {sequence + 1}, got {event['sequence']}")
         if event["previous_hash"] != last_hash:
@@ -292,5 +323,6 @@ def replay(checkpoint: Mapping[str, Any], events: Iterable[Mapping[str, Any]]) -
         _apply(state, event["type"], event["payload"])
         sequence = event["sequence"]
         last_hash = event["event_hash"]
+        logical_clocks[node_id] = clock_counter
         applied.append(event_id)
-    return ReplayResult(state, sequence, last_hash, tuple(applied))
+    return ReplayResult(state, sequence, last_hash, stream_id, logical_clocks, tuple(applied))
