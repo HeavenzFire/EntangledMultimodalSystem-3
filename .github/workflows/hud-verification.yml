@@ -1,0 +1,31 @@
+name: HUD Verification
+on:
+  push:
+    branches: [feat/legion-13-hud-hardening-20261214]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/hud/**'
+      - 'tests/hud-*.mjs'
+      - 'tests/diegetic-hud.test.mjs'
+      - '.github/workflows/hud-verification.yml'
+jobs:
+  hud-node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/hud/panel-registry.js
+          node --check src/hud/hud-controller.js
+          node --check src/hud/diegetic-hud.js
+          node --check src/hud/event-projection.mjs
+      - name: HUD contract and renderer tests
+        run: >-
+          node --test
+          tests/hud-controller.node.test.mjs
+          tests/hud-event-projection.test.mjs
+          tests/diegetic-hud.test.mjs
