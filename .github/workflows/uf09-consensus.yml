@@ -8,13 +8,13 @@ on:
       - "tests/consensus.test.mjs"
       - "tests/consensus-independent-review.test.mjs"
       - "tests/events.test.mjs"
-      - "tests/consensus-independent-review.test.mjs"
       - ".github/workflows/uf09-consensus.yml"
   pull_request:
     paths:
       - "src/consensus/**"
       - "src/events/**"
       - "tests/consensus.test.mjs"
+      - "tests/consensus-independent-review.test.mjs"
       - "tests/events.test.mjs"
       - ".github/workflows/uf09-consensus.yml"
       - "UF09_EVIDENCE.md"
