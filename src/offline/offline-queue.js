@@ -60,17 +60,23 @@ class IndexedDBStore {
   clear() { return this.transaction('readwrite', s => s.clear()); }
 }
 class OfflineQueue {
-  constructor({ store = new IndexedDBStore(), fetcher = globalThis.fetch, now = () => Date.now(), options = {} } = {}) {
+  constructor({ store = new IndexedDBStore(), fetcher = globalThis.fetch, now = () => Date.now(), options = {}, allowedOrigins = (typeof location !== 'undefined' ? [location.origin] : null) } = {}) {
     if (typeof fetcher !== 'function') throw new TypeError('A fetch implementation is required');
-    this.store = store; this.fetcher = fetcher; this.now = now; this.options = { ...DEFAULTS, ...options };
+    this.store = store; this.fetcher = fetcher; this.now = now; this.options = { ...DEFAULTS, ...options }; this.allowedOrigins = allowedOrigins;
     this.running = false; this.runAgain = false;
   }
   async enqueue({ url, method = 'POST', headers = {}, body, idempotencyKey = stableId(), metadata = null }) {
     const parsed = new URL(url, typeof location !== 'undefined' ? location.href : 'http://localhost');
     if (!['http:', 'https:'].includes(parsed.protocol)) throw new TypeError('Only HTTP(S) operations can be queued');
+    if (this.allowedOrigins && !this.allowedOrigins.includes(parsed.origin)) throw new TypeError('Cross-origin offline operations are disabled');
     const verb = String(method).toUpperCase();
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(verb)) throw new TypeError(`Unsafe queue method: ${verb}`);
     if (!idempotencyKey || typeof idempotencyKey !== 'string') throw new TypeError('idempotencyKey must be a non-empty string');
+    for (const name of Object.keys(headers)) {
+      if (['authorization', 'proxy-authorization', 'cookie', 'set-cookie'].includes(name.toLowerCase())) {
+        throw new TypeError('Credential-bearing headers must not be persisted in the offline queue');
+      }
+    }
     const record = {
       id: stableId(), idempotencyKey, url: parsed.href, method: verb,
       headers: { ...headers, 'Idempotency-Key': idempotencyKey },
