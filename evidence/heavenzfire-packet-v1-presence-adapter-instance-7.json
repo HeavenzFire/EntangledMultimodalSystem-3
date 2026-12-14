@@ -1,0 +1,117 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "packet_id": "HF-PRESENCE-ADAPTER-I7-20261214-01",
+  "parent_packet": null,
+  "task_id": "HF-SOPHIA-ROOM-20261213-V1",
+  "component": {
+    "id": "presence.adapter",
+    "version": "1.0.0",
+    "owner_instance": "legion-7"
+  },
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "legion/instance-7-presence-adapter-20261214",
+  "base_commit": "246014e2d3ac9cf38d2c51bb4fea9c19cbe985c8",
+  "source_commit": "318f616f45b0872ccadaa12ccfb524b46021a62b",
+  "proposal": {
+    "summary": "Add a local-only, consent-gated coordinator for already-acquired camera and microphone streams.",
+    "files": [
+      "src/presence/presence-adapter.mjs",
+      "tests/presence-adapter.test.mjs",
+      "docs/presence-adapter.md"
+    ],
+    "dependencies": [
+      "composition-root authorize()",
+      "composition-root emit()",
+      "WebcamPipeline",
+      "VoiceController",
+      "heavenzfire.event.v1"
+    ],
+    "capabilities": [
+      "media.camera",
+      "media.microphone"
+    ],
+    "policy": "Only exact +1 ALLOW with matching consent_ref and capability_ref admits a stream; DENY, ABSTAIN, missing or mismatched authorization fail closed.",
+    "invariants": [
+      "No getUserMedia calls",
+      "No sockets, filesystem, persistence, recording or upload",
+      "No media bytes in event payloads",
+      "Revocation stops matching tracks",
+      "Shutdown attempts to stop every owned track even if event append fails",
+      "Host constructs canonical event envelope, ordering and ledger receipt"
+    ]
+  },
+  "threat_assumptions": [
+    "The host authorization service binds principal, capability, resource, purpose, expiry and revocation.",
+    "The host event writer validates complete heavenzfire.event.v1 envelopes and enforces producer identity.",
+    "The browser and device permission UX are outside this adapter and require independent verification.",
+    "A stream supplied to attach() is already acquired by a dedicated Webcam or Voice adapter."
+  ],
+  "tests": {
+    "command": "node --test tests/presence-adapter.test.mjs",
+    "authored": 8,
+    "execution_status": "NOT_RUN_IN_THIS_SESSION",
+    "required_external_checks": [
+      "real MediaStream behavior",
+      "browser permission cancellation/late-grant path",
+      "event schema validation",
+      "ledger durability/replay",
+      "network and OS egress audit"
+    ]
+  },
+  "independent_reviews": {
+    "builder": {
+      "verdict": "IMPLEMENTED",
+      "basis": "Adapter, tests and integration documentation committed on an isolated branch."
+    },
+    "tester": {
+      "verdict": "PENDING_EXECUTION",
+      "basis": "Eight Node tests authored; no Node runtime execution evidence captured in this session."
+    },
+    "adversary": {
+      "verdict": "CONDITIONAL_PASS_WITH_REMEDIATION",
+      "basis": "Static review found event-append failure could strand a live stream during attach/shutdown; rollback and best-effort all-track shutdown were added. Remaining host trust and browser integration assumptions are explicitly documented."
+    },
+    "documenter": {
+      "verdict": "PASS",
+      "basis": "Docs state ownership boundaries, event metadata, consent rules and unverified gates; claims do not imply production readiness."
+    },
+    "cross_verifier": {
+      "verdict": "LIMITED_STATIC_REVIEW",
+      "target": "Agent 2 avatar controller PR #257",
+      "basis": "Inspected avatar controller, six-test suite and checked-in TAP evidence. The evidence file reports 6/6; this session did not rerun those tests. Avatar controller owns pose/input; presence adapter owns media lifecycle, so no direct state-ownership collision was identified."
+    }
+  },
+  "execution_provenance": {
+    "worker_model": "Role-separated builder/tester/adversary/documenter review passes within one assistant execution; not separate OS processes or independently authenticated agents.",
+    "shared_ledger": "No write access to a live shared evidence ledger or heavenzfire.event.v1 runtime was available; this packet is the repository handoff artifact.",
+    "commit_policy": "Branch-only; no merge, release or production deployment."
+  },
+  "artifacts": [
+    {
+      "path": "src/presence/presence-adapter.mjs",
+      "sha256": "d0e7f2f2ceaddf2fc59eba8e94e0b73f72315e353bd196e76cd0b8b06c250cff",
+      "git_blob_sha": "82909fed8e4ab4fbea951db069315a35c8bf2a42"
+    },
+    {
+      "path": "tests/presence-adapter.test.mjs",
+      "sha256": "1d6322598aacd348847a2461c5a9bd447f67a45a678f21be661c0f6404c98a51",
+      "git_blob_sha": "ca86bb011a70130f66dfb02241a81d43a16d66d7"
+    },
+    {
+      "path": "docs/presence-adapter.md",
+      "sha256": "93b0ba72a0cdc226194dc6aebabaf88f6298edc3e3e1f41dd2ddfa6b70f78c1b",
+      "git_blob_sha": "36cb6fee81fda6dbb395ab68b8334cbd7861830a"
+    }
+  ],
+  "handoff": {
+    "next_owner": "composition-root / independent integration verifier",
+    "required_next_steps": [
+      "Run the Node test command from a clean checkout",
+      "Wire host authorize() to authenticated capability and consent service",
+      "Wire host emit() to event-envelope validation and durable ledger append",
+      "Run browser camera/microphone consent and stop tests",
+      "Attach raw test logs and independent verification receipt"
+    ],
+    "approval_required": "Zach"
+  }
+}
