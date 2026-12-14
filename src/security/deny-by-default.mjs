@@ -8,6 +8,9 @@ export const SecurityDecision = Object.freeze({
 
 const text = (value, max = 256) =>
   typeof value === "string" && value.trim().length > 0 && value.length <= max;
+const uuid = value =>
+  typeof value === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
 const exactMatch = (ruleValue, value) =>
   typeof ruleValue === "string" ? ruleValue === value :
@@ -126,8 +129,8 @@ export class DenyByDefaultSecurity {
   async authorize(input = {}) {
     const request = {
       requestId: text(input.requestId, 128) ? input.requestId : randomUUID(),
-      sessionId: text(input.sessionId, 64) ? input.sessionId : randomUUID(),
-      correlationId: text(input.correlationId, 64) ? input.correlationId : randomUUID(),
+      sessionId: uuid(input.sessionId) ? input.sessionId : randomUUID(),
+      correlationId: uuid(input.correlationId) ? input.correlationId : randomUUID(),
       action: input.action,
       resource: input.resource,
       purpose: input.purpose,
