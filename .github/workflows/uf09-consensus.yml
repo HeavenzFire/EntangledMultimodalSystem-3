@@ -6,6 +6,7 @@ on:
       - "src/consensus/**"
       - "src/events/**"
       - "tests/consensus.test.mjs"
+      - "tests/consensus-independent-review.test.mjs"
       - "tests/events.test.mjs"
       - ".github/workflows/uf09-consensus.yml"
   pull_request:
@@ -13,9 +14,11 @@ on:
       - "src/consensus/**"
       - "src/events/**"
       - "tests/consensus.test.mjs"
+      - "tests/consensus-independent-review.test.mjs"
       - "tests/events.test.mjs"
       - ".github/workflows/uf09-consensus.yml"
       - "UF09_EVIDENCE.md"
+      - "LEGION15_CONSENSUS_EVIDENCE.md"
   workflow_dispatch:
 jobs:
   consensus:
@@ -25,4 +28,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/consensus.test.mjs tests/events.test.mjs
+      - run: node --test tests/consensus-independent-review.test.mjs tests/consensus.test.mjs tests/events.test.mjs
