@@ -9,9 +9,10 @@
     "branch": "feat/sophia-room-engine-20261213",
     "sha": "3de0df39de17aa3789f1b906ba0f44e9014b2dca"
   },
-  "latest_known_commit": "e23cdd01bb2b7e81968e732d4e315cb7c2c242b4",
+  "latest_known_commit": "3fe0df9ed3fb7234fbf33c19d3331450a54a4f73",
   "artifacts": [
     "src/room/composition-root.js",
+    "src/room/index.js",
     "tests/room-composition.test.cjs",
     "src/room/COMPOSITION.md",
     ".github/workflows/room-composition.yml",
