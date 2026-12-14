@@ -56,7 +56,7 @@ These are four separately scoped review passes performed within this work sessio
 | Role | Verdict | Evidence / remaining work |
 |---|---|---|
 | Builder | IMPLEMENTED | `frankenstein/ollama_node.py` |
-| Tester | TESTS AUTHORED; EXECUTION PENDING | `tests/test_ollama_node.py`; local device tool calls have not returned results |
+| Tester | TESTS AUTHORED; CI QUEUED | `tests/test_ollama_node.py`; GitHub Actions runs 1060 (Automated Testing), 1197 (CI), and 1117 (CodeQL) are queued; live-device call timed out |
 | Adversary | HARDENING APPLIED | Reject non-loopback hosts and DNS names; disable proxies and redirects; bound responses; require installed model |
 | Documenter | DOCUMENTED | This file describes behavior, constraints, and verification commands |
 
