@@ -1,0 +1,60 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "room": "HF-SOPHIA-ROOM-20261213-V1",
+  "instance": 18,
+  "component": "hybrid-deployment",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "agent-18-hybrid-deployment-hardening",
+  "base_branch": "agent-16-hybrid-deployment",
+  "base_commit": "2adad25acf9ae29dbae79b649241150c0c1563c4",
+  "commit": "PENDING_FINAL_COMMIT",
+  "status": "STATIC_HARDENING_COMMITTED_RUNTIME_VALIDATION_PENDING",
+  "sibling_cross_verification": {
+    "instance": 16,
+    "branch": "agent-16-hybrid-deployment",
+    "commit": "2adad25acf9ae29dbae79b649241150c0c1563c4",
+    "files_reviewed": [
+      "src/deploy/README.md",
+      "src/deploy/compose.yaml",
+      "src/deploy/configure-cloud.ps1",
+      "src/deploy/deploy-local.ps1",
+      "src/deploy/remove-local.ps1",
+      "src/deploy/verify.ps1"
+    ],
+    "result": "STATIC_REVIEW_COMPLETE",
+    "limitations": [
+      "Sibling commit is unsigned",
+      "Sibling branch protection was disabled",
+      "PowerShell and Docker runtime behavior not independently executed",
+      "Application telemetry and cloud gateway enforcement not proven"
+    ]
+  },
+  "changes": [
+    "Constrained Docker image references before Compose env-file creation",
+    "Rejected unsafe data-directory characters in generated Compose env file",
+    "Changed deployment-state ACL failure from warning to fail-closed abort",
+    "Added static hybrid deployment contract tests",
+    "Added independent adversarial review and acceptance gates"
+  ],
+  "security_invariants": {
+    "local_first": true,
+    "cloud_enabled_by_default": false,
+    "telemetry_enabled_by_default": false,
+    "container_network_internal": true,
+    "api_bind_loopback_only": true,
+    "merge_authorized": false
+  },
+  "validation": {
+    "static_tests_authored": 9,
+    "static_tests_executed": false,
+    "powershell_runtime": "NOT_RUN",
+    "docker_runtime": "NOT_RUN",
+    "host_egress_test": "NOT_RUN",
+    "application_telemetry_audit": "NOT_RUN",
+    "cloud_gateway_allowlist_test": "NOT_RUN"
+  },
+  "handoff": {
+    "next_instance": "Run tests/deploy/test_hybrid_deployment_contract.py; execute PowerShell deploy/verify/remove on Windows with reviewed image; capture outbound-deny and telemetry evidence; do not merge without Zach.",
+    "shared_ledger": "No writable shared evidence ledger or heavenzfire.event.v1 transport was available to this instance. This packet is a repository handoff artifact, not proof of bus publication."
+  }
+}
