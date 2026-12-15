@@ -98,7 +98,9 @@ class OpenAICompatibleAdapter:
             method="POST",
         )
         try:
-            with urllib.request.build_opener(_NoRedirectHandler()).open(\n                request, timeout=self.timeout_seconds\n            ) as response:
+            with urllib.request.build_opener(_NoRedirectHandler()).open(
+                request, timeout=self.timeout_seconds
+            ) as response:
                 body = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             raise RuntimeError(f"Model endpoint returned HTTP {exc.code} ({self.name})") from None
