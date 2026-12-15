@@ -158,3 +158,19 @@ test("display projection must be acknowledged before open succeeds", async () =>
   const { env } = fixture({ display: { async publish() { return false; } } });
   await assert.rejects(env.open({ workspaceId: "sophia" }), /DISPLAY_PROJECTION_NOT_ACKNOWLEDGED/);
 });
+
+test("clears local lifecycle state when closed projection acknowledgement fails", async () => {
+  let publications = 0;
+  const { env } = fixture({
+    display: {
+      async publish() {
+        publications += 1;
+        return publications === 1;
+      }
+    }
+  });
+  await env.open({ workspaceId: "sophia-close-ack" });
+  await assert.rejects(env.close(), /CLOSED_DISPLAY_PROJECTION_NOT_ACKNOWLEDGED/);
+  assert.equal(await env.close(), false);
+  assert.equal(publications, 2);
+});
