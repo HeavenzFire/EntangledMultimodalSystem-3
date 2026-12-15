@@ -13,6 +13,7 @@ Compose Sophia's existing Three.js room with a persistent workspace on Zachary's
 
 - `src/room/` — existing Sophia RoomEngine: scene graph, room bounds, camera, actors, fixed-step simulation and renderer lifecycle.
 - `src/sophia-environment/local-floor-store.mjs` — writes one JSON workspace file under an explicitly supplied local directory. Uses a 0600 temporary file and atomic rename; no network, telemetry, or implicit path selection.
+- `src/sophia-environment/local-bootstrap.mjs` — constructs the existing Three.js RoomEngine and local store from an explicit floor path.
 - `src/legion3/orchestrator.mjs` — sibling PR #343 bounded 16-worker coordinator, mirrored into this branch so the local environment can execute it without a cross-branch runtime dependency.
 - `src/sophia-environment/index.mjs` — environment lifecycle, journal, artifact metadata, task history, worker roster validation, direct Legion 3 composition, and read-only display projection.
 - `tests/sophia-environment.test.mjs` — focused local persistence and boundary tests.
@@ -25,6 +26,22 @@ Compose Sophia's existing Three.js room with a persistent workspace on Zachary's
 4. **Conductor is an injected boundary.** Task execution requires an explicit `conductor.conduct(task)` adapter. This code does not call Muse, discover Muse endpoints, or migrate identity/state into Muse.
 5. **Workers are caller-supplied.** A deterministic roster accepts at most 16 named worker functions. The sibling Legion 3 orchestrator is injected through its `.run(task)` interface. No workers are fabricated, spawned permanently, or claimed active merely because the roster type exists.
 6. **No implicit capabilities.** There is no shell, network, model, microphone, camera, credential, or platform access in this module. A host must explicitly inject each capability.
+
+## Local bootstrap
+
+The local host can instantiate the existing room and workspace without a cloud service:
+
+```js
+import { createLocalSophiaEnvironment } from "./src/sophia-environment/local-bootstrap.mjs";
+
+const { room, environment } = createLocalSophiaEnvironment({
+  rootDir: "C:/Users/<your-user>/.heavenzfire/sophia",
+});
+await environment.open();
+// Attach a locally owned renderer to room when a browser/UI host is available.
+```
+
+The root directory is intentionally explicit; no default path is guessed and no directory is created until the workspace is opened and persisted.
 
 ## Copy / test / repeat and ternary consensus
 
