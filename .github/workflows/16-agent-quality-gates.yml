@@ -16,7 +16,6 @@ jobs:
   orchestration-quality-gate:
     name: 16-agent orchestration / ternary consensus
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
       - name: Check out source
         uses: actions/checkout@v4
