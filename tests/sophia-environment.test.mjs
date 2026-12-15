@@ -100,7 +100,7 @@ test("environment rejects mismatched local environment identifiers", async (t) =
   await assert.rejects(wrong.open(), /different environmentId/);
 });
 
-test("local floor validates owner, schema, and size before writing", async (t) => {
+test("local floor validates owner and schema before writing", async (t) => {
   const f = await fixture(t);
   await assert.rejects(f.localFloor.write({ schema: "wrong", owner: "Zachary Dakota Hulse", subject: "Sophia", revision: 0 }), /schema/);
   await assert.rejects(f.localFloor.write({
