@@ -87,15 +87,18 @@ class _Worker:
             try:
                 if item is _STOP:
                     return
+                if not item.future.set_running_or_notify_cancel():
+                    continue
                 try:
                     result = _execute(item.operation, item.payload)
+                except Exception as exc:
+                    self.failed += 1
+                    item.future.set_exception(exc)
+                else:
                     self.completed += 1
                     item.future.set_result(WorkerResult(
                         item.task_id, self.spec.worker_id, self.spec.specialty, result
                     ))
-                except BaseException as exc:
-                    self.failed += 1
-                    item.future.set_exception(exc)
             finally:
                 self.jobs.task_done()
 
