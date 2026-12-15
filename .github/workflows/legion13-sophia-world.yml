@@ -1,0 +1,29 @@
+name: Legion 13 Sophia World
+
+on:
+  push:
+    branches:
+      - "legion/13-sophia-independent-world-20261214"
+  pull_request:
+    branches: [main]
+    paths:
+      - "sophia_world/**"
+      - "tests/test_sophia_world.py"
+      - ".github/workflows/legion13-sophia-world.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile package and tests
+        run: python -m compileall -q sophia_world tests/test_sophia_world.py
+      - name: Run deterministic boundary and orchestration tests
+        run: python -m unittest -v tests.test_sophia_world
