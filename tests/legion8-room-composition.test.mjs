@@ -32,6 +32,7 @@ function buildComposition({ mountFails = false } = {}) {
       },
       async closeWorkspace(input) {
         calls.push(["closeWorkspace", input]);
+        return true;
       },
     },
     room: {
@@ -53,6 +54,7 @@ function buildComposition({ mountFails = false } = {}) {
         calls.push(["unmount", handle.engine.scene.name]);
         handle.engine.stop();
         handle.engine.dispose();
+        return true;
       },
     },
     orchestrator: {
