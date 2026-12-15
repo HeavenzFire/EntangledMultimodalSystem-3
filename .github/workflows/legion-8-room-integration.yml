@@ -4,7 +4,7 @@ on:
     branches:
       - legion/8-sophia-room-integration-20261214
   pull_request:
-    branches: [main]
+    branches: [legion/14-sophia-environment-composition-20261214]
     paths:
       - "src/sophia/legion14-environment.mjs"
       - "src/room/**"
