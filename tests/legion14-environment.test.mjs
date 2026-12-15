@@ -19,12 +19,12 @@ function fixture(overrides = {}) {
         return { workspaceId: input.workspaceId, roomId: "sophia-room", status: "open",
           journalCount: 3, artifactCount: 2, taskCount: 4 };
       },
-      async closeWorkspace(input) { calls.push(["close", input]); }
+      async closeWorkspace(input) { calls.push(["close", input]); return true; }
     },
     room: { async mount(input) { calls.push(["mount", input]); return { id: "room-handle" }; },
-      async unmount(input) { calls.push(["unmount", input]); } },
-    orchestrator: { async dispatch(input) { calls.push(["dispatch", input]); return { completed: true }; } },
-    display: { async publish(value) { published.push(value); } },
+      async unmount(input) { calls.push(["unmount", input]); return true; } },
+    orchestrator: { async dispatch(input) { calls.push(["dispatch", input]); return { verdict: ALLOW, dispatched: true, completed: true }; } },
+    display: { async publish(value) { published.push(value); return true; } },
     authorize: async ({ consentRef, capabilityRef }) => ({
       verdict: ALLOW, consentRef, capabilityRef
     }),
@@ -118,7 +118,7 @@ test("rolls back the local workspace if room mounting fails", async () => {
       async openWorkspace(input) {
         return { workspaceId: input.workspaceId, roomId: "room", status: "open" };
       },
-      async closeWorkspace() { closed += 1; }
+      async closeWorkspace() { closed += 1; return true; }
     },
     room: {
       async mount() {
@@ -141,4 +141,20 @@ test("closes the room and publishes a display-only closed projection", async () 
     owner: SOPHIA_OWNER, status: "closed", projectionOnly: true
   });
   assert.equal(await env.close(), false);
+});
+
+
+test("orchestrator DENY and missing consensus never become ALLOW", async () => {
+  for (const response of [{ verdict: DENY, dispatched: false }, { verdict: ABSTAIN, dispatched: false }, { completed: true }]) {
+    const { env, calls } = fixture({ orchestrator: { async dispatch(input) { calls.push(["dispatch", input]); return response; } } });
+    await env.open({ workspaceId: "sophia" });
+    const result = await env.dispatch({ task: "x", workers: [{ id: "w1" }], consentRef: "c", capabilityRef: "p" });
+    assert.notEqual(result.verdict, ALLOW);
+    assert.equal(result.dispatched, false);
+  }
+});
+
+test("display projection must be acknowledged before open succeeds", async () => {
+  const { env } = fixture({ display: { async publish() { return false; } } });
+  await assert.rejects(env.open({ workspaceId: "sophia" }), /DISPLAY_PROJECTION_NOT_ACKNOWLEDGED/);
 });
