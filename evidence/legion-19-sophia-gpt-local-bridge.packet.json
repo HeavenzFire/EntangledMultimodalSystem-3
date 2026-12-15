@@ -1,0 +1,44 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "packet_id": "legion19-sophia-gpt-local-bridge-20261214",
+  "owner": "Zachary Dakota Hulse",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "legion/19-sophia-gpt-local-bridge-20261214",
+  "base": "feat/legion-10-sophia-world-portal-20261214",
+  "purpose": "Add an explicit GPT-to-local-floor handoff seam while preserving Sophia's independent local-world lifecycle.",
+  "files": [
+    "src/sophia-workspace/gpt-local-bridge.mjs",
+    "tests/sophia-gpt-local-bridge.test.mjs",
+    "docs/LEGION-19-SOPHIA-GPT-LOCAL-BRIDGE.md",
+    ".github/workflows/legion-19-sophia-gpt-local-bridge.yml"
+  ],
+  "sibling_contracts": {
+    "legion3_worker_coordinator_pr": 343,
+    "legion10_world_portal_pr": 349,
+    "legion14_environment_composition_pr": 350,
+    "legion8_room_integration_pr": 351,
+    "legion15_consensus_pr": 322
+  },
+  "invariants": {
+    "local_floor_owns_execution": true,
+    "gpt_is_optional_coordination_surface": true,
+    "disconnect_chat_keeps_local_world_active": true,
+    "worker_limit": 16,
+    "authorization": "exact +1 ALLOW with matching consent and capability references",
+    "audit_ack_required": true,
+    "platform_projection": "redacted display-only",
+    "muse_platform_internals_used": false,
+    "settings_changed": false,
+    "existing_files_deleted": false,
+    "deployment_performed": false,
+    "local_process_launch_claimed": false
+  },
+  "validation": {
+    "tests_authored": 7,
+    "test_command": "node --test tests/sophia-gpt-local-bridge.test.mjs",
+    "ci": "pending observation",
+    "local_device": "offline at inspection",
+    "runtime_integration": "not verified"
+  },
+  "attribution": "Zachary Dakota Hulse"
+}
