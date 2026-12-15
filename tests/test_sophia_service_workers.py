@@ -46,6 +46,14 @@ class ServiceWorkerPoolTests(unittest.TestCase):
         self.assertEqual(result["repeats"], 3)
         self.assertTrue(all(c.decision == Gate.ALLOW for c in result["checks"]))
 
+    def test_snapshots_payloads_and_rejects_non_json_input_synchronously(self):
+        payload = {"nested": {"value": 1}}
+        future = self.pool.submit("copy", payload, worker_id="mini-05")
+        payload["nested"]["value"] = 2
+        self.assertEqual(future.result(timeout=5).result["nested"]["value"], 1)
+        with self.assertRaises(TypeError):
+            self.pool.submit("copy", {"not-json": object()}, worker_id="mini-05")
+
     def test_rejects_unsupported_operations_and_unknown_workers(self):
         with self.assertRaises(ValueError):
             self.pool.submit("shell", "whoami", worker_id="mini-01")
