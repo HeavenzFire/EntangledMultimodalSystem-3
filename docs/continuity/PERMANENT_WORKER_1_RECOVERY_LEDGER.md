@@ -123,3 +123,42 @@ Do not assume these PRs are integrated or passing. Their base branches vary; dep
 ---
 
 **Maintained for Zachary Dakota Hulse.** This record is append-only in intent: add new dated evidence; do not rewrite historical findings to make past states appear successful.
+
+
+## Cross-review of recovery-critical pull requests — December 15, 2026
+
+These are code/diff and Actions-run inspections, not merge approvals.
+
+| PR | Scope | Observed CI | Key integration boundary |
+|---|---|---|---|
+| #306 | UF-02 append-only SQLite memory ledger | CI, Code Quality, Automated Testing, Tests, and Security Scan failed on its recorded run | Local SQLite/hash-chain primitive only; explicitly lacks encryption, authorization, signatures, durable remote transport, and secure deletion |
+| #309 | UF-03 deterministic state replay | CI, Tests, Security Scan, and Security/Test failed; deployment job succeeded | In-memory projection only; no durable persistence, producer authentication, signatures, multi-writer consensus, or shared-ledger transport |
+| #316 | UF-09 quorum consensus | Focused Node workflow failed | Depends on event contract/EventBus branch; CI repeatedly fails with `Invalid dotted event type` |
+| #317 | UF-14 GitHub automation/evidence hardening | Guardrail and documentation workflows passed; Code Quality, Tests, and Security Scan failed | Candidate to inspect for least-privilege automation; passing two focused workflows does not make the PR globally green |
+| #322 | Legion 15 independent consensus review | Focused Node workflow failed | Based on #316 branch; same `Invalid dotted event type` failures appear in event/consensus tests |
+
+### Directly observed consensus failure
+
+- Run `49243556811` for UF-09 fails at `node --test tests/consensus.test.mjs tests/events.test.mjs`.
+- Run `49246832394` for Legion 15 fails at `node --test tests/consensus-independent-review.test.mjs tests/consensus.test.mjs tests/events.test.mjs`.
+- The failing subtests repeatedly report `Invalid dotted event type`, including independent replay, quorum-policy validation, event registry validation, durable append, producer authorization, duplicate/sequence checks, subscriber failure handling, concurrency, duplicate contract registration, and nested publish.
+- This is a cross-cutting contract/validator defect or mismatch, not evidence that all of those independent behaviors are individually broken. Trace the validator's accepted grammar against every event type emitted by the event bus and consensus layer; add a shared positive/negative schema test matrix and cross-runtime golden vectors.
+- PR #309 itself documents unresolved canonical hash interoperability: Python replay uses sorted compact JSON SHA-256, while the event-contract branch does not yet specify the canonical algorithm and the Node ledger uses different envelope/hash naming. Do not connect these components until a single canonicalization profile, genesis anchor, field names, and chain semantics are fixed and tested.
+
+### Consensus assessment
+
+- PR #306 local append/hash-chain guarantees: `0 ABSTAIN` pending independent successful CI and threat-model tests.
+- PR #309 replay determinism: `0 ABSTAIN` pending successful CI, durability implementation, and cross-language vectors.
+- PR #316 quorum implementation: `-1 DENY` for integration readiness because the focused CI workflow fails.
+- PR #322 independent-review gate: `-1 DENY` for integration readiness because its focused CI workflow fails.
+- PR #317 automation guardrails: `0 ABSTAIN` overall; two workflows pass, while tests, quality, and security remain failing.
+- No PR was merged, modified, or approved by this worker.
+
+## Revised next-action priority
+
+1. Trace and fix the dotted-event-type validator mismatch in the event contract and all producers/consumers; establish one authoritative event-type grammar.
+2. Define one canonical cross-runtime event serialization/hash profile and publish golden vectors before combining UF-02, UF-03, EventBus, and UF-09.
+3. Inspect full Safety findings and repair dependency issues; do not suppress findings merely to make CI green.
+4. Fix the repository-level CI blockers (missing Sphinx configuration, invalid/missing test dependency, NumPy installation, Python syntax/formatting, and PyAudio build prerequisites).
+5. Re-run all affected workflows on exact candidate SHAs; capture complete logs and retain failures as evidence.
+6. Only after independent passes, prepare a dependency-ordered integration proposal for Zachary Dakota Hulse. No merge without explicit approval.
