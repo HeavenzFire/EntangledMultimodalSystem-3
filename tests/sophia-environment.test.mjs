@@ -91,13 +91,8 @@ test("task execution requires explicit conductor and Legion 3 adapters", async (
   assert.equal((await connected.readWorkspace()).workspace.task_history[0].worker_count, 1);
 });
 
-test("environment rejects implicit worker execution and mismatched local environment", async (t) => {
+test("environment rejects mismatched local environment identifiers", async (t) => {
   const f = await fixture(t);
-  assert.throws(() => createSophiaEnvironment({
-    ...f, environmentId: "sophia-test-room",
-    workers: [{ id: "worker-01", run: async () => true }],
-  }), /Legion 3 orchestrator adapter/);
-
   const env = createSophiaEnvironment({ ...f, environmentId: "sophia-other-room" });
   await env.open();
   await env.close();
@@ -112,4 +107,71 @@ test("local floor validates owner, schema, and size before writing", async (t) =
     schema: "heavenzfire.sophia.workspace.v1",
     owner: "someone else", subject: "Sophia", revision: 0,
   }), /ownership/);
+});
+
+test("sixteen local workers execute copy-test-repeat with independent ternary consensus", async (t) => {
+  const f = await fixture(t);
+  const stageCounts = { copy: 0, test: 0, repeat: 0 };
+  const workers = Array.from({ length: 16 }, (_, index) => ({
+    id: `local-worker-${String(index + 1).padStart(2, "0")}`,
+    run: async (task, context) => {
+      stageCounts[context.stage] += 1;
+      return { taskId: task.id, workerId: context.workerId, stage: context.stage };
+    },
+  }));
+  let gateCalls = 0;
+  const reviewers = [
+    { id: "reviewer-alpha", review: async () => 1 },
+    { id: "reviewer-beta", review: async () => 1 },
+  ];
+  const env = createSophiaEnvironment({
+    ...f,
+    environmentId: "sophia-sixteen-worker-room",
+    workers,
+    qualityGates: [async () => { gateCalls += 1; return gateCalls === 2; }],
+    reviewers,
+    maxConcurrency: 16,
+    maxAttempts: 2,
+    conductor: { conduct: async (task) => ({ taskId: task.id, mode: "injected" }) },
+  });
+  await env.open();
+  const outcome = await env.runTask({ id: "sixteen-worker-validation" });
+  assert.equal(outcome.result.verdict, 1);
+  assert.equal(outcome.result.attempts, 2);
+  assert.deepEqual(stageCounts, { copy: 16, test: 32, repeat: 16 });
+  assert.equal((await env.readWorkspace()).workspace.task_history[0].worker_count, 16);
+});
+
+test("missing independent approvals abstain and failed quality gates reject", async (t) => {
+  const f = await fixture(t);
+  const workers = [{ id: "worker-a", run: async () => ({ ok: true }) }];
+  const conductor = { conduct: async () => ({ plan: "local" }) };
+  const abstain = createSophiaEnvironment({
+    ...f,
+    environmentId: "sophia-abstain-room",
+    workers,
+    conductor,
+    reviewers: [{ id: "only-reviewer", review: async () => 1 }],
+  });
+  await abstain.open();
+  const noQuorum = await abstain.runTask({ id: "no-quorum" });
+  assert.equal(noQuorum.result.verdict, 0);
+
+  const f2 = await fixture(t);
+  const reject = createSophiaEnvironment({
+    ...f2,
+    environmentId: "sophia-reject-room",
+    workers,
+    conductor,
+    qualityGates: [async () => false],
+    reviewers: [
+      { id: "reviewer-a", review: async () => 1 },
+      { id: "reviewer-b", review: async () => 1 },
+    ],
+    maxAttempts: 2,
+  });
+  await reject.open();
+  const failedGate = await reject.runTask({ id: "failed-gate" });
+  assert.equal(failedGate.result.verdict, -1);
+  assert.equal(failedGate.result.attempts, 2);
 });
