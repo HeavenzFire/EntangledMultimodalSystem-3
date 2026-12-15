@@ -16,6 +16,7 @@ test("Sophia receives a distinct room and a read-only display projection", () =>
   assert.equal(displays.at(-1).room.name, room.name);
   assert.equal(displays.at(-1).capabilities.length, 0);
   assert.throws(() => { displays.at(-1).status = "owned"; }, TypeError);
+  assert.throws(() => { displays.at(-1).room.name = "mutated"; }, TypeError);
   assert.equal(env.leave(), true);
   assert.equal(room.stopped, 1);
   assert.equal(env.status, "dormant");
