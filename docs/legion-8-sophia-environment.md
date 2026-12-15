@@ -48,4 +48,4 @@ node --test tests/room-engine.test.cjs
 
 ## Verification status
 
-Source and tests are committed on a branch for review. Passing test evidence must come from an actual Node.js run or GitHub Actions result; authoring tests alone is not a pass.
+GitHub Actions run 49427553354 completed successfully on Node.js 22: three syntax checks passed and 16/16 Node tests passed (0 failures). See `evidence/legion-8-verification.md`. This validates the tested code paths only; host integration and deployment gates above remain open.
