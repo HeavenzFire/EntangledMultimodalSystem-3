@@ -46,7 +46,7 @@ test("failed quality gate rejects even if reviewers accept", async () => {
   const result = await orchestrator.run({ id: "blocked" });
   assert.equal(result.verdict, VOTES.REJECT);
   assert.equal(result.attempts, 2);
-  assert.equal(result.stage, "repeat");
+  assert.equal(result.stages[0], "repeat");
 });
 
 test("one accept and abstention cannot produce consensus", async () => {
