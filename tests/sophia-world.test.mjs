@@ -32,10 +32,13 @@ test("enforces 1..16 workers", () => {
   assert.throws(() => createSophiaWorld({ workspace, localFloor: { mount() {}, unmount() {} },
     workerAdapter: { invoke() {} }, workerCount: 17 }), /1..16/);
 });
-test("mount acknowledgement is required and failed mount suspends workspace", async () => {
-  const { world, calls } = fixture({ localFloor: { mount: async () => false, unmount: async () => true } });
+test("mount acknowledgement is required and failed mount is compensated", async () => {
+  const { world, calls } = fixture({ localFloor: {
+    mount: async () => false, unmount: async () => { calls.push("compensating-unmount"); return true; },
+  } });
   await assert.rejects(world.enter(), /MOUNT_NOT_ACKNOWLEDGED/);
-  assert.ok(calls.includes("suspend")); assert.equal(world.snapshot().state, "created");
+  assert.ok(calls.includes("suspend")); assert.ok(calls.includes("compensating-unmount"));
+  assert.equal(world.snapshot().state, "created");
 });
 test("enters and leaves local world through explicit adapters", async () => {
   const { world, calls } = fixture();
@@ -54,6 +57,19 @@ test("routes task through workspace authorization and service adapter", async ()
     { consentRef: "consent-1", capabilityRef: "workers-1" });
   assert.equal(result.owner, SOPHIA_WORLD_OWNER); assert.equal(result.task.verdict, 1);
   assert.ok(calls.some(x => Array.isArray(x) && x[0] === "invoke"));
+});
+test("clones and freezes task input before handing it to a worker", async () => {
+  let observed;
+  const { world } = fixture({ workerAdapter: { invoke: async task => {
+    observed = task; return { verdict: 1 };
+  } } });
+  await world.enter();
+  const original = { id: "immutable-1", options: { mode: "safe" } };
+  await world.runTask(original, { consentRef: "consent-1", capabilityRef: "workers-1" });
+  original.options.mode = "mutated";
+  assert.equal(observed.options.mode, "safe");
+  assert.equal(Object.isFrozen(observed), true);
+  assert.equal(Object.isFrozen(observed.options), true);
 });
 test("platform projection is strictly display-only", async () => {
   let received;
