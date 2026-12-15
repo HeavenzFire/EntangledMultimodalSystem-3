@@ -30,11 +30,13 @@ class ServiceWorkerPoolTests(unittest.TestCase):
         self.assertTrue(result.result["valid"])
 
     def test_cross_verification_uses_three_distinct_reviewers(self):
-        result = self.pool.cross_verify({"value": [1, 2, 3]})
+        result = self.pool.cross_verify({"value": [1, 2, 3], "nested": {"text": "λ\\n"}})
         self.assertEqual(result.decision, Gate.ALLOW)
         self.assertEqual(result.consensus, "unanimous")
         self.assertEqual(result.worker_ids, ("mini-14", "mini-15", "mini-16"))
         self.assertEqual(len(set(result.worker_ids)), 3)
+        self.assertEqual(result.algorithms, ("stdlib-json", "recursive-json", "streaming-json"))
+        self.assertEqual(len(set(result.algorithms)), 3)
         self.assertEqual(len(result.digest), 64)
 
     def test_copy_test_repeat_quality_gate(self):
