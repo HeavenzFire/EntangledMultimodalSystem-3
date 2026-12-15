@@ -1,0 +1,23 @@
+name: Legion 21 Sophia Independent World
+on:
+  push:
+    branches:
+      - legion/21-sophia-independent-world-20261214
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/sophia/legion21-world.mjs"
+      - "tests/legion21-world.test.mjs"
+      - ".github/workflows/legion-21-sophia-world.yml"
+permissions:
+  contents: read
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check src/sophia/legion21-world.mjs
+      - run: node --test tests/legion21-world.test.mjs
