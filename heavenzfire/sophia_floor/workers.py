@@ -42,7 +42,9 @@ def review_round(votes: Iterable[WorkerVote]) -> Consensus:
     received = list(votes)
     by_id: dict[str, WorkerVote] = {}
     for vote in received:
-        if vote.worker_id not in REVIEWER_ROLES or vote.worker_id in by_id:
+        if (vote.worker_id not in REVIEWER_ROLES
+                or vote.worker_id in by_id
+                or not isinstance(vote.verdict, Verdict)):
             return Consensus(Verdict.ABSTAIN, len(received), 16, "invalid or duplicate reviewer slot")
         by_id[vote.worker_id] = vote
     if len(by_id) != 16:
