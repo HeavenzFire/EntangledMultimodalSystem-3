@@ -13,7 +13,8 @@ Compose Sophia's existing Three.js room with a persistent workspace on Zachary's
 
 - `src/room/` — existing Sophia RoomEngine: scene graph, room bounds, camera, actors, fixed-step simulation and renderer lifecycle.
 - `src/sophia-environment/local-floor-store.mjs` — writes one JSON workspace file under an explicitly supplied local directory. Uses a 0600 temporary file and atomic rename; no network, telemetry, or implicit path selection.
-- `src/sophia-environment/index.mjs` — environment lifecycle, journal, artifact metadata, task history, worker roster validation, and read-only display projection.
+- `src/legion3/orchestrator.mjs` — sibling PR #343 bounded 16-worker coordinator, mirrored into this branch so the local environment can execute it without a cross-branch runtime dependency.
+- `src/sophia-environment/index.mjs` — environment lifecycle, journal, artifact metadata, task history, worker roster validation, direct Legion 3 composition, and read-only display projection.
 - `tests/sophia-environment.test.mjs` — focused local persistence and boundary tests.
 
 ## Separation and authority
@@ -27,7 +28,7 @@ Compose Sophia's existing Three.js room with a persistent workspace on Zachary's
 
 ## Copy / test / repeat and ternary consensus
 
-The 16-worker orchestration, bounded copy/test/repeat lifecycle, quality gates, and `-1 / 0 / +1` consensus remain owned by sibling Legion 3 (PR #343). Legion 5 composes that interface instead of forking a second coordinator. The environment records the returned verdict and attempt count; it does not reinterpret an ABSTAIN as ACCEPT.
+The 16-worker orchestration, bounded copy/test/repeat lifecycle, quality gates, and `-1 / 0 / +1` consensus use the same coordinator contract as sibling Legion 3 (PR #343). The source is mirrored at `src/legion3/orchestrator.mjs` for a self-contained local checkout; keep it aligned with the sibling PR. Sophia builds the coordinator directly from the supplied worker roster, gates, and reviewers. The environment records the returned verdict and attempt count; it does not reinterpret an ABSTAIN as ACCEPT.
 
 ## Sibling cross-references
 
@@ -47,7 +48,7 @@ Run:
 node --test tests/sophia-environment.test.mjs
 ```
 
-The test suite verifies the local store, workspace lifecycle, display projection redaction, roster bounds, adapter requirements, and persisted task history. A test authored in this branch is not a passing test until executed. Browser/WebGL rendering, GPT UI rendering, real conductor integration, target-device persistence, and end-to-end worker execution are not claimed by this module.
+The test suite verifies the local store, workspace lifecycle, display projection redaction, roster bounds, copy/test/repeat dispatch across 16 workers, independent reviewer quorum, ternary verdicts, adapter requirements, and persisted task history. A test authored in this branch is not a passing test until executed. Browser/WebGL rendering, GPT UI rendering, real conductor integration, target-device persistence, and end-to-end worker execution are not claimed by this module.
 
 ## Explicit non-goals
 
