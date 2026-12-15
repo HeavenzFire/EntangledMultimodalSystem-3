@@ -18,7 +18,7 @@ test("caps roster at sixteen and rejects duplicate identities", () => {
 test("runs a 16-worker batch with deterministic evidence and two-person consensus", async () => {
   const orchestrator = createLegion3Orchestrator({
     workers,
-    qualityGates: [(task, results) => task.id === "task-a" && results.length === 16],
+    qualityGates: [(task, results) => task.id === "task-a" && results.test.length === 16],
     reviewers: [
       { id: "reviewer-a", review: () => VOTES.ACCEPT },
       { id: "reviewer-b", review: () => VOTES.ACCEPT },
@@ -26,9 +26,12 @@ test("runs a 16-worker batch with deterministic evidence and two-person consensu
   });
   const result = await orchestrator.run({ id: "task-a" });
   assert.equal(result.owner, "Zachary Dakota Hulse");
-  assert.equal(result.workerResults.length, 16);
+  assert.equal(result.workerResults.copy.length, 16);
+  assert.equal(result.workerResults.test.length, 16);
+  assert.deepEqual(result.stages, ["copy", "test"]);
   assert.equal(result.verdict, VOTES.ACCEPT);
-  assert.ok(result.workerResults.every((entry) => entry.result.stage === "copy"));
+  assert.ok(result.workerResults.copy.every((entry) => entry.result.stage === "copy"));
+  assert.ok(result.workerResults.test.every((entry) => entry.result.stage === "test"));
 });
 
 test("failed quality gate rejects even if reviewers accept", async () => {
