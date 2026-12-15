@@ -33,9 +33,15 @@ test("unanimous evidence-backed reviews affirm", () => {
   assert.equal(evaluatePrivacyGate(validInput()).decision, "AFFIRM");
 });
 
-test("undeclared observed flow requires evidence and blocks affirmation", () => {
+test("undeclared observed flow is rejected", () => {
   const input = validInput();
   input.observedFlowIds.push("unknown-egress");
+  assert.equal(evaluatePrivacyGate(input).decision, "REJECT");
+});
+
+test("missing runtime evidence requires evidence", () => {
+  const input = validInput();
+  input.observedFlowIds = [];
   assert.equal(evaluatePrivacyGate(input).decision, "NEEDS_EVIDENCE");
 });
 
