@@ -147,3 +147,25 @@ test("rejects cyclic, accessor, and non-plain task values", async () => {
   Object.defineProperty(accessor, "value", { enumerable: true, get() { return 1; } });
   await assert.rejects(orchestrator.run(accessor), /accessor properties/);
 });
+
+
+test("preserves __proto__ as data without changing the task snapshot prototype", async () => {
+  const source = JSON.parse('{"id":"prototype-safe","__proto__":{"polluted":true}}');
+  let received;
+  const orchestrator = createLegion3Orchestrator({
+    workers: [{
+      id: "worker-a",
+      async run(task) { received = task; return true; }
+    }],
+    qualityGates: [() => true],
+    reviewers: [
+      { id: "reviewer-a", review: () => VOTES.ACCEPT },
+      { id: "reviewer-b", review: () => VOTES.ACCEPT }
+    ]
+  });
+  await orchestrator.run(source);
+  assert.equal(Object.getPrototypeOf(received), Object.prototype);
+  assert.equal(Object.hasOwn(received, "__proto__"), true);
+  assert.equal(received["__proto__"].polluted, true);
+  assert.equal(Object.isFrozen(received["__proto__"]), true);
+});
