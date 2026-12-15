@@ -15,7 +15,7 @@ Read-only review of PRs #343–#353, their head refs, changed-file inventories, 
 | #343 | Legion 3 bounded 16-worker coordinator, copy/test/repeat, ternary gates | Run 49439612379: Node syntax + six-test suite succeeded | Focused CI green; broader integration still required |
 | #344 | Legion 7 Sophia workspace and authorization boundary | Run 49427502248: succeeded | Focused CI green; local/browser composition unverified |
 | #345 | Legion 6 host-neutral Sophia environment | Run 49427460272: succeeded | Focused CI green; unrelated repository-wide Python checks remain red (details below) |
-| #346 | Legion 5 persistent local workspace | Run 49427851806: succeeded | Focused CI green; subsequent bootstrap/head changes need current-head revalidation |
+| #346 | Legion 5 persistent local workspace | Run 49427851806: succeeded on inspected head | Focused CI green; browser/WebGL, GPT UI, conductor and target-device persistence remain unverified |
 | #347 | Earlier Legion 8 workspace/worker prototype | Run 49427698631: succeeded; other repository-wide checks failed | **Superseded prototype — preserve, do not merge**; canonical follow-up is #351 |
 | #348 | Legion 12 Python service-worker pool | Run 49439571125: Python 3.10, 3.11 and 3.12 jobs all succeeded | Focused runtime matrix green; three same-digest workers are redundancy, not independent algorithms |
 | #349 | Legion 10 Sophia world portal | Runs 49427722767 and 49427722733: succeeded | Focused CI green; host adapters/runtime remain integration responsibilities |
