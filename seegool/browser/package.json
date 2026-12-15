@@ -1,0 +1,13 @@
+{
+  "name": "@seegool/browser-w10",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Seegool sovereign browser foundation — Zachary Dakota Hulse",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
