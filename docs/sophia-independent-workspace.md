@@ -44,7 +44,7 @@ Registration only installs a caller-supplied adapter. It does not acquire device
 
 These are sibling contracts/branches, not automatically linked or merged by this contribution. The host composition root must provide adapters and reconcile event/ledger formats explicitly. In particular, the transition ledger and `heavenzfire.event.v1` are not assumed wire-compatible.
 
-## Local verification
+## Verification
 
 Run with Node.js 22 or newer:
 
@@ -53,15 +53,14 @@ node --check src/sophia-workspace/workspace.mjs
 node --test tests/sophia-workspace.test.mjs
 ```
 
-Tests are authored in this patch; no local execution or CI pass is claimed here.
+**Observed GitHub Actions evidence:** workflow run [#49427425633](https://github.com/HeavenzFire/EntangledMultimodalSystem-3/actions/runs/49427425633) completed successfully. The Node 22 syntax check and all eight tests completed with success. This is CI evidence, not a claim of local-machine, browser, device, or production-host verification.
 
 ## Production gates still open
 
 1. Integrate the workspace with the local host composition root.
 2. Supply authenticated principal and durable audit/event-bus adapters.
 3. Bind the existing avatar, presence, voice, and bounded worker adapters with explicit consent/capability references.
-4. Add clean-checkout CI and observe its completed result.
-5. Verify browser rendering and real local runtime behavior.
-6. Complete independent adversarial review and obtain Zachary Dakota Hulse's approval before merge/deployment.
+4. Verify browser rendering and real local runtime behavior.
+5. Complete independent adversarial review and obtain Zachary Dakota Hulse's approval before merge/deployment.
 
 **No deletion, settings change, merge, deployment, device acquisition, or platform modification is performed by this module.**
