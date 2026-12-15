@@ -26,4 +26,4 @@ jobs:
       - name: Compile package and tests
         run: python -m compileall -q sophia_world tests/test_sophia_world.py
       - name: Run deterministic boundary and orchestration tests
-        run: python -m unittest -v tests.test_sophia_world
+        run: python -m unittest discover -s tests -p 'test_sophia_world.py' -v
