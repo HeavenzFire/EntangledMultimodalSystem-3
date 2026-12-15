@@ -1,0 +1,29 @@
+name: Legion 8 Sophia Environment
+on:
+  push:
+    branches:
+      - legion/8-sophia-workspace-16-agent-orchestrator-20261214
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/sophia/**"
+      - "src/room/**"
+      - "tests/sophia-environment.test.mjs"
+      - "tests/agent-orchestrator.test.mjs"
+      - "tests/room-engine.test.cjs"
+      - ".github/workflows/legion-8-sophia.yml"
+permissions:
+  contents: read
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: node --check src/sophia/environment.mjs
+      - run: node --check src/sophia/agent-worker.mjs
+      - run: node --check src/sophia/agent-orchestrator.mjs
+      - run: node --test tests/sophia-environment.test.mjs tests/agent-orchestrator.test.mjs tests/room-engine.test.cjs
