@@ -29,10 +29,17 @@
     349,
     350,
     351,
+    354,
     302,
     322,
     323
   ],
+  "publicBenefitPolicy": {
+    "pullRequest": 354,
+    "document": "docs/PUBLIC-BENEFIT-DISTRIBUTION.md",
+    "principle": "Free functional core for people without capital; transparent premium services fund maintenance and cross-subsidy; no advertising, data brokerage, surveillance monetization, or debt-based access.",
+    "status": "proposal; not a legal or production claim"
+  },
   "verification": {
     "zdhDeviceStatus": "offline",
     "repositoryHandoff": "authored",
