@@ -28,7 +28,7 @@ No vote may be reused for a different digest or proposal version.
 
 - Any valid REJECT → overall REJECT.
 - Exactly 15 distinct, valid AFFIRM votes for the same proposal/version/evidence digest → AFFIRM / merge eligible.
-- Any missing vote, NEEDS-EVIDENCE vote, invalid signature, duplicate identity, or digest mismatch → NEEDS-EVIDENCE.
+- Any missing vote, NEEDS-EVIDENCE vote, invalid signature, duplicate identity, or digest mismatch → NEEDS-EVIDENCE. The verifier must fail closed when a key is missing, revoked, or unavailable.
 - No majority override. No silent timeout-to-affirm. No merge on partial consensus.
 
 Merge eligibility is not merge authorization. A repository owner must still authorize the merge under repository policy.
