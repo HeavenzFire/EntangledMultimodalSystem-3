@@ -198,7 +198,14 @@ export function createSophiaWorld({
     attached = false;
     state = "suspended";
     generation += 1;
-    await publish();
+    try {
+      await publish();
+    } catch (error) {
+      // A stale active projection is unsafe: fail closed and block further work.
+      state = "degraded";
+      generation += 1;
+      throw new AggregateError([error], "WORLD_LEAVE_DISPLAY_PUBLICATION_FAILED");
+    }
     return snapshot();
   }
 
