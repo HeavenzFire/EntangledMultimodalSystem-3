@@ -1,0 +1,40 @@
+# Owner: Zachary Dakota Hulse
+name: Legion 2 — deterministic 16-worker quality gate
+
+on:
+  push:
+    branches:
+      - legion/2-agentic-service-workers-20261214
+  pull_request:
+    paths:
+      - "legions/legion-2/**"
+      - ".github/workflows/legion-2.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    name: Python ${{ matrix.python-version }} acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Compile implementation and tests
+        run: python -m compileall -q legions/legion-2
+      - name: Run deterministic acceptance suite
+        run: python -m unittest discover -s legions/legion-2 -p 'test_*.py' -v
+      - name: Verify attribution and sibling handoff
+        run: |
+          grep -q "Zachary Dakota Hulse" legions/legion-2/legion2_orchestrator.py
+          grep -q "Zachary Dakota Hulse" legions/legion-2/test_legion2_orchestrator.py
+          grep -q "Legion 1" legions/legion-2/README.md
