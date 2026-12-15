@@ -190,3 +190,27 @@ test("marks the world degraded when mount rollback cannot unmount the partial ro
   await assert.rejects(f.world.enter(), /WORLD_ENTRY_FAILED_AND_ROLLBACK_INCOMPLETE/);
   assert.equal(f.world.snapshot().state, "degraded");
 });
+
+
+test("marks the world degraded when leave cannot publish the suspended projection", async () => {
+  let publishes = 0;
+  const f = fixture({
+    display: {
+      async publish() {
+        publishes += 1;
+        return publishes === 1;
+      }
+    }
+  });
+  await f.world.enter();
+  await assert.rejects(
+    f.world.leave(),
+    /WORLD_LEAVE_DISPLAY_PUBLICATION_FAILED/
+  );
+  assert.equal(f.world.snapshot().state, "degraded");
+  assert.equal(f.world.snapshot().attached, false);
+  await assert.rejects(
+    f.world.runTask({ task: "blocked", workers: [{ id: "mini-1" }] }),
+    /WORLD_NOT_ACTIVE/
+  );
+});
