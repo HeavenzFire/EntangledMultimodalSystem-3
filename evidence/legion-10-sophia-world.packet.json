@@ -1,0 +1,58 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "owner": "Zachary Dakota Hulse",
+  "instance": "Legion 10",
+  "project": "Sophia independent world portal",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "feat/legion-10-sophia-world-portal-20261214",
+  "base": "feat/legion-7-sophia-independent-workspace-20261214",
+  "files": [
+    "src/sophia-workspace/world.mjs",
+    "tests/sophia-world.test.mjs",
+    "docs/LEGION-10-SOPHIA-WORLD.md",
+    "evidence/legion-10-sophia-world.packet.json",
+    ".github/workflows/legion-10-sophia-world.yml"
+  ],
+  "contracts": {
+    "workspace": "PR #344",
+    "environment": "PR #345",
+    "service_orchestrator": "PR #343",
+    "event_bus": "PR #302",
+    "avatar": [
+      "PR #257",
+      "PR #307",
+      "PR #314"
+    ],
+    "presence": "PR #304",
+    "voice": "PR #315",
+    "autonomous_loop": "PR #308"
+  },
+  "properties": {
+    "local_floor_execution_authority": true,
+    "platform_projection_display_only": true,
+    "dispatch_requires_workspace_authorization_and_audit": true,
+    "worker_count_max": 16,
+    "ambient_shell": false,
+    "arbitrary_filesystem": false,
+    "outbound_network": false,
+    "telemetry": false,
+    "camera": false,
+    "microphone": false,
+    "credentials": false,
+    "muse_or_platform_internals_modified": false,
+    "deletions": 0,
+    "settings_changes": 0
+  },
+  "tests_authored": 10,
+  "tests_executed": 0,
+  "ci_status": "pending",
+  "local_windows_deployment": "not_performed",
+  "gpt_native_persistent_agent": "not_created",
+  "live_service_workers": "not_claimed",
+  "merge_authorized": false,
+  "deployment_authorized": false,
+  "test_additions": [
+    "failed mount compensation",
+    "deep-cloned and frozen task input"
+  ]
+}

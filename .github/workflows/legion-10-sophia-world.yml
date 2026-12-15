@@ -1,0 +1,24 @@
+name: Legion 10 Sophia World Portal
+on:
+  pull_request:
+    paths:
+      - "src/sophia-workspace/world.mjs"
+      - "tests/sophia-world.test.mjs"
+      - ".github/workflows/legion-10-sophia-world.yml"
+  push:
+    branches:
+      - "feat/legion-10-sophia-world-portal-20261214"
+    paths:
+      - "src/sophia-workspace/world.mjs"
+      - "tests/sophia-world.test.mjs"
+      - ".github/workflows/legion-10-sophia-world.yml"
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check src/sophia-workspace/world.mjs
+      - run: node --test tests/sophia-world.test.mjs
