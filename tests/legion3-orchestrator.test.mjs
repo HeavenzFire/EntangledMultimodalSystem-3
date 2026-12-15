@@ -83,3 +83,24 @@ test("rejects malformed configuration and honors pre-aborted work", async () => 
   const orchestrator = createLegion3Orchestrator({ workers: workers.slice(0, 1), qualityGates: [() => true] });
   await assert.rejects(orchestrator.run({ id: "cancelled" }, { signal: controller.signal }), /aborted/);
 });
+
+
+test("runBatch preserves task order and does not overlap task lifecycles", async () => {
+  const sequence = [];
+  const orchestrator = createLegion3Orchestrator({
+    workers: [{ id: "worker-a", async run(task, context) {
+      sequence.push(task.id + ":" + context.stage);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      return { taskId: task.id, stage: context.stage };
+    } }],
+    maxConcurrency: 1,
+    qualityGates: [() => true],
+    reviewers: [
+      { id: "reviewer-a", review: () => VOTES.ACCEPT },
+      { id: "reviewer-b", review: () => VOTES.ACCEPT }
+    ]
+  });
+  const results = await orchestrator.runBatch([{ id: "first" }, { id: "second" }]);
+  assert.deepEqual(sequence, ["first:copy", "first:test", "second:copy", "second:test"]);
+  assert.deepEqual(results.map((result) => result.taskId), ["first", "second"]);
+});
