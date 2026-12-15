@@ -1,0 +1,64 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "legion": 20,
+  "owner": "Zachary Dakota Hulse",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "legion/20-sophia-local-floor-handoff-20261214",
+  "base": "feat/legion-18-sophia-independent-world-20261214",
+  "mission": "Define non-destructive handoff for Sophia's independent local-floor environment and read-only GPT/platform display.",
+  "authority": {
+    "localFloor": "authoritative workspace, room, persistence and task execution",
+    "gpt": "conversation and redacted status projection only",
+    "platformDisplay": "read-only dummy; no execution capability",
+    "muse": "excluded"
+  },
+  "constraints": {
+    "deletions": false,
+    "settingsChanges": false,
+    "museOrPlatformInternals": false,
+    "mainWrites": false,
+    "mergeOrDeployment": false,
+    "localPathInference": false,
+    "cloudFallback": false
+  },
+  "siblingReferences": [
+    343,
+    344,
+    345,
+    346,
+    349,
+    350,
+    351,
+    354,
+    302,
+    322,
+    323
+  ],
+  "publicBenefitPolicy": {
+    "pullRequest": 354,
+    "document": "docs/PUBLIC-BENEFIT-DISTRIBUTION.md",
+    "principle": "Free functional core for people without capital; transparent premium services fund maintenance and cross-subsidy; no advertising, data brokerage, surveillance monetization, or debt-based access.",
+    "status": "proposal; not a legal or production claim"
+  },
+  "verification": {
+    "zdhDeviceStatus": "offline",
+    "repositoryHandoff": "authored",
+    "localFloorDeployment": "not performed",
+    "gptToLocalTransport": "not verified",
+    "browserRendering": "not verified",
+    "workerRuntime": "not verified",
+    "productionAcceptance": "pending"
+  },
+  "acceptanceGates": [
+    "reconnect intended ZDH device and inspect branch/tree",
+    "explicitly select local-floor root",
+    "run sibling room/workspace/authorization/portal/worker suites",
+    "verify actual Room Engine composition and actor/display separation",
+    "verify bounded 16-worker coordinator and quality gates",
+    "verify fail-closed authorization, audit, mount and bridge-loss paths",
+    "verify redacted read-only GPT/platform projection",
+    "verify clean leave/close and worker shutdown without deletion",
+    "record device-side evidence and remaining limitations"
+  ],
+  "authorityNote": "Zachary Dakota Hulse retains review and merge authority."
+}
