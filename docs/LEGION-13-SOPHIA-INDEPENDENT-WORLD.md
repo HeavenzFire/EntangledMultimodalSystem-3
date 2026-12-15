@@ -37,6 +37,18 @@ Workers are injected functions. The package does not spawn 16 OS processes, inst
 5. Repeat only an inconclusive attempt, within the configured bound.
 6. Return the evidence digest and gate results; never self-promote an abstention to allow.
 
+## Sibling cross-reference (no silent merge)
+
+Legion 13 is additive and keeps its own branch. It cross-references, but does not overwrite or merge, the sibling implementations:
+
+- `legion/1-agentic-service-workers`: `src/entangled_multimodal_system/legion1.py` — bounded 16-worker pool, copied task inputs, retries, and ternary voting.
+- `legion/4-sophia-local-environment`: `heavenzfire/sophia_floor/environment.py` and `server.py` — durable local-floor layout and loopback room UI.
+- `legion/6-sophia-environment-20261214`: `src/sophia-environment/environment.mjs` — environment manifest, capability boundary, lifecycle, and display projection.
+- `legion/8-sophia-workspace-16-agent-orchestrator-20261214`: `src/sophia/agent-orchestrator.mjs`, `agent-worker.mjs`, `src/room/room-engine.js` — worker-thread orchestrator and room engine.
+- `legion/11-sophia-independent-world-20261214`: `src/entangled_multimodal_system/sophia_environment.py` and `ui/sophia-platform-display.html` — chat/world state boundary and display-only dummy.
+
+These sibling branches contain overlapping prototypes. Legion 13 deliberately does not claim they are merged, running together, or already deployed. The new Python module is a standalone, fail-closed compatibility harness until the sibling interfaces are reconciled in a reviewed integration branch.
+
 ## Verification status
 
 The tests in `tests/test_sophia_world.py` are authored in this branch. They have **not** been executed against Zachary's local floor because all registered Desktop Commander devices were offline during this work. No persistent workers are claimed as running. No platform settings, files, or existing branches were changed; this patch adds new files only.
