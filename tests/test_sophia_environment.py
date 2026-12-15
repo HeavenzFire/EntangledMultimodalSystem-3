@@ -53,7 +53,11 @@ class SophiaEnvironmentTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "GPT transport"):
             env.connect_gpt({"op": "ping"})
         seen = []
-        connected = SophiaEnvironment(gpt_transport=lambda payload: seen.append(payload) or "ok")
+        def transport(payload):
+            seen.append(payload)
+            return "ok"
+
+        connected = SophiaEnvironment(gpt_transport=transport)
         self.assertEqual(connected.connect_gpt({"op": "ping"}), "ok")
         self.assertEqual(seen, [{"op": "ping"}])
         self.assertTrue(connected.connected)
