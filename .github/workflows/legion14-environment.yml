@@ -8,6 +8,7 @@ on:
       - "src/sophia/legion14-environment.mjs"
       - "tests/legion14-environment.test.mjs"
       - ".github/workflows/legion14-environment.yml"
+      - "evidence/LEGION14_SOPHIA_ENVIRONMENT.json"
   pull_request:
     branches:
       - feat/sophia-room-engine-20261213
@@ -15,6 +16,7 @@ on:
       - "src/sophia/legion14-environment.mjs"
       - "tests/legion14-environment.test.mjs"
       - ".github/workflows/legion14-environment.yml"
+      - "evidence/LEGION14_SOPHIA_ENVIRONMENT.json"
 
 permissions:
   contents: read
