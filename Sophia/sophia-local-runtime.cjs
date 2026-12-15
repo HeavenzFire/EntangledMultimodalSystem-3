@@ -4,7 +4,7 @@ const https = require('node:https');
 const IDENTITY = 'Zachary Dakota Hulse';
 const DEFAULTS = Object.freeze({
   brain: { url: 'http://127.0.0.1:8797/api/health', recovery: 'Sophia/Launch-Sophia-Lightweight.ps1' },
-  avatar: { url: 'http://127.0.0.1:8799/health', recovery: 'AvatarBody/Start-AvatarBody.ps1' },
+  avatar: { url: 'http://127.0.0.1:8799/health', recovery: 'AvatarBody/avatar-body-server.cjs (inspect launch procedure)' },
   deviceBridge: { url: 'http://127.0.0.1:18766/health', recovery: 'DeviceBridge/Start-DeviceBridge.ps1' }
 });
 function isLoopback(hostname) {
