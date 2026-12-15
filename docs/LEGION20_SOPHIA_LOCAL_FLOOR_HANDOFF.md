@@ -48,6 +48,7 @@ The GPT/platform display is not a second controller. It cannot start workers, mu
 - PR #349 — independent room/world portal lifecycle.
 - PR #350 — environment composition boundary.
 - PR #351 — Room Engine and local-floor composition verification.
+- PR #354 — public-benefit distribution policy: free functional core for people without capital, funded by transparent premium services; no ads, data brokerage, surveillance monetization, or debt-based access.
 - PR #302 — canonical event bus contract; do not invent an alternate event envelope.
 - PR #322/#323 — evidence-bound consensus and adversarial verification.
 
