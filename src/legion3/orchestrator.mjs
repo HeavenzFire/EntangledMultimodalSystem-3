@@ -12,11 +12,48 @@ function requireFunction(value, label) {
   if (typeof value !== "function") throw new TypeError(`${label} must be a function`);
 }
 
+function cloneAndFreezeTaskValue(value, ancestors = new WeakSet()) {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new TypeError("task numbers must be finite");
+    return value;
+  }
+  if (typeof value !== "object") {
+    throw new TypeError("task must contain only JSON-compatible values");
+  }
+  if (ancestors.has(value)) throw new TypeError("task must not contain cycles");
+  ancestors.add(value);
+
+  let clone;
+  if (Array.isArray(value)) {
+    clone = value.map((entry) => cloneAndFreezeTaskValue(entry, ancestors));
+  } else {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw new TypeError("task must contain only plain objects and arrays");
+    }
+    if (Object.getOwnPropertySymbols(value).length > 0) {
+      throw new TypeError("task must not contain symbol keys");
+    }
+    clone = Object.create(prototype);
+    for (const key of Object.keys(value)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !Object.hasOwn(descriptor, "value")) {
+        throw new TypeError("task must not contain accessor properties");
+      }
+      clone[key] = cloneAndFreezeTaskValue(descriptor.value, ancestors);
+    }
+  }
+
+  ancestors.delete(value);
+  return Object.freeze(clone);
+}
+
 function freezeTask(task) {
   if (!task || typeof task !== "object" || Array.isArray(task)) {
     throw new TypeError("task must be a plain object");
   }
-  return Object.freeze({ ...task });
+  return cloneAndFreezeTaskValue(task);
 }
 
 /**
