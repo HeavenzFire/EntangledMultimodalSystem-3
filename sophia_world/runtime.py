@@ -121,9 +121,6 @@ class Orchestrator:
         if any(result.decision is Decision.DENY for result in results):
             return Decision.DENY
         allowed = [result for result in results if result.decision is Decision.ALLOW]
-        groups = {"independent", "verification"}
-        represented = {agent_group for agent_group in groups}
-        del represented  # groups are checked against the roster in run().
         if len(allowed) < quorum or any(not result.evidence for result in allowed):
             return Decision.ABSTAIN
         return Decision.ALLOW
@@ -159,7 +156,11 @@ class Orchestrator:
                     final_results.append(WorkerResult(agent.agent_id, Decision.ABSTAIN, reason=f"worker error: {type(exc).__name__}"))
 
             # Repeat only when review is inconclusive; never exceed the bound.
-            decision = self._consensus(final_results, self.quorum)
+            execution_failed = any(
+                result.reason == "worker not registered" or result.reason.startswith("worker error:")
+                for result in final_results
+            )
+            decision = Decision.ABSTAIN if execution_failed else self._consensus(final_results, self.quorum)
             groups = {agent.agent_id: agent.reviewer_group for agent in self.roster}
             allowed_groups = {groups[r.agent_id] for r in final_results if r.decision is Decision.ALLOW}
             if decision is Decision.ALLOW and not {"independent", "verification"}.issubset(allowed_groups):
@@ -172,12 +173,23 @@ class Orchestrator:
             "ROSTER_COVERAGE",
             "all 16 registered agents returned exactly one result" if len(final_results) == 16 else "missing or duplicate agent result",
         )
+        worker_gate = GateResult(
+            all(agent.agent_id in self.workers for agent in self.roster)
+            and not any(r.reason == "worker not registered" or r.reason.startswith("worker error:") for r in final_results),
+            "WORKER_EXECUTION",
+            "all registered workers completed without execution errors"
+            if all(agent.agent_id in self.workers for agent in self.roster)
+            and not any(r.reason == "worker not registered" or r.reason.startswith("worker error:") for r in final_results)
+            else "missing worker or worker execution error",
+        )
+        if not worker_gate.passed:
+            decision = Decision.ABSTAIN
         evidence_gate = GateResult(
             decision is Decision.ALLOW and all(r.evidence for r in final_results if r.decision is Decision.ALLOW),
             "EVIDENCE_AND_CONSENSUS",
             "quorum, independent groups, and evidence satisfied" if decision is Decision.ALLOW else "no verified allow consensus",
         )
-        gates = (capability_gate, identity_gate, evidence_gate)
+        gates = (capability_gate, identity_gate, worker_gate, evidence_gate)
         accepted = decision is Decision.ALLOW and all(g.passed for g in gates)
         return TaskResult(task.task_id, decision, accepted, _attempt, tuple(final_results), gates, self._digest(task.payload))
 
