@@ -1,0 +1,10 @@
+[project]
+name = "seegool-mail"
+version = "0.1.0"
+description = "Sovereign, local-first mail core by Zachary Dakota Hulse"
+requires-python = ">=3.11"
+authors = [{ name = "Zachary Dakota Hulse" }]
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
