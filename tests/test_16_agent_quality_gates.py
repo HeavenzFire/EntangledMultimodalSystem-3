@@ -108,6 +108,19 @@ class SixteenAgentQualityGateTests(unittest.TestCase):
                     db.execute("DELETE FROM audit_events")
             self.assertEqual(len(ledger.audit_events()), 1)
 
+    def test_merge_decision_and_evidence_are_written_to_audit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            ledger = DispatchLedger(Path(folder) / "ledger.sqlite3")
+            orchestrator = SixteenAgentOrchestrator(ledger)
+            results, reviews = passing_batch()
+            decision = orchestrator.authorize_merge(results, reviews)
+            self.assertTrue(decision.authorized)
+            events = ledger.audit_events()
+            self.assertEqual(events[-1]["event_type"], "quality_gate_decision")
+            self.assertEqual(events[-1]["event"]["decision"]["verdict"], "pass")
+            self.assertEqual(len(events[-1]["event"]["agent_results"]), 16)
+            self.assertEqual(len(events[-1]["event"]["cross_reviews"]), 16)
+
     def test_invalid_gate_name_is_rejected(self):
         with self.assertRaises(ValueError):
             SixteenAgentOrchestrator.evaluate([], [], "release")
