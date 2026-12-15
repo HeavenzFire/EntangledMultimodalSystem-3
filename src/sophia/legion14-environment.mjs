@@ -61,7 +61,8 @@ export function createSophiaEnvironment({
 
   async function publishProjection() {
     const projection = projectionOf(workspace);
-    await display.publish(projection);
+    const acknowledged = await display.publish(projection);
+    if (acknowledged !== true) throw new Error("DISPLAY_PROJECTION_NOT_ACKNOWLEDGED");
     return projection;
   }
 
@@ -89,11 +90,19 @@ export function createSophiaEnvironment({
         if (!roomHandle) throw new Error("room adapter did not return a room handle");
         return await publishProjection();
       } catch (error) {
+        const cleanupErrors = [];
+        if (roomHandle && typeof room.unmount === "function") {
+          try { await room.unmount(roomHandle); } catch (cleanupError) { cleanupErrors.push(cleanupError); }
+        }
+        if (typeof localFloor.closeWorkspace === "function") {
+          try {
+            const closed = await localFloor.closeWorkspace({ workspaceId });
+            if (closed !== true) cleanupErrors.push(new Error("LOCAL_WORKSPACE_CLOSE_NOT_ACKNOWLEDGED"));
+          } catch (cleanupError) { cleanupErrors.push(cleanupError); }
+        }
         workspace = null;
         roomHandle = null;
-        if (typeof localFloor.closeWorkspace === "function") {
-          await localFloor.closeWorkspace({ workspaceId });
-        }
+        if (cleanupErrors.length) throw new AggregateError([error, ...cleanupErrors], "Sophia open failed and rollback was incomplete");
         throw error;
       }
     },
@@ -146,6 +155,12 @@ export function createSophiaEnvironment({
         workers: [...workers].sort((a, b) => a.id.localeCompare(b.id)),
         maxWorkers: MAX_WORKERS
       });
+      if (result?.verdict === DENY) {
+        return Object.freeze({ verdict: DENY, dispatched: false, reason: "orchestrator-rejected", result });
+      }
+      if (result?.verdict !== ALLOW || result?.dispatched !== true) {
+        return Object.freeze({ verdict: ABSTAIN, dispatched: false, reason: "orchestrator-consensus-not-confirmed", result });
+      }
       return Object.freeze({ verdict: ALLOW, dispatched: true, result });
     },
 
@@ -156,17 +171,23 @@ export function createSophiaEnvironment({
 
     async close() {
       if (!workspace) return false;
-      if (typeof room.unmount === "function") await room.unmount(roomHandle);
-      if (typeof localFloor.closeWorkspace === "function") {
-        await localFloor.closeWorkspace({ workspaceId: workspace.workspaceId });
+      if (typeof room.unmount === "function" && await room.unmount(roomHandle) !== true) {
+        throw new Error("ROOM_UNMOUNT_NOT_ACKNOWLEDGED");
       }
-      workspace = null;
-      roomHandle = null;
-      await display.publish(Object.freeze({
+      if (typeof localFloor.closeWorkspace === "function" &&
+          await localFloor.closeWorkspace({ workspaceId: workspace.workspaceId }) !== true) {
+        throw new Error("LOCAL_WORKSPACE_CLOSE_NOT_ACKNOWLEDGED");
+      }
+      const closedProjection = Object.freeze({
         owner: SOPHIA_OWNER,
         status: "closed",
         projectionOnly: true
-      }));
+      });
+      if (await display.publish(closedProjection) !== true) {
+        throw new Error("CLOSED_DISPLAY_PROJECTION_NOT_ACKNOWLEDGED");
+      }
+      workspace = null;
+      roomHandle = null;
       return true;
     }
   });
