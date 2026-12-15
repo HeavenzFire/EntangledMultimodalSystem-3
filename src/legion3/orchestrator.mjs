@@ -84,25 +84,34 @@ export function createLegion3Orchestrator({
   async function execute(taskInput, { signal } = {}) {
     const task = freezeTask(taskInput);
     if (signal?.aborted) throw new Error("task aborted before dispatch");
-    let stage = "copy";
-    let last = [];
+    let last = Object.freeze({});
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       if (signal?.aborted) throw new Error("task aborted");
       const selected = roster.map((_, offset) => roster[(cursor + offset) % roster.length]);
       cursor = (cursor + 1) % roster.length;
-      last = await runBounded(selected, maxConcurrency, async (worker) => {
+      const copyStage = attempt === 1 ? "copy" : "repeat";
+      const copyResults = await runBounded(selected, maxConcurrency, async (worker) => {
         if (signal?.aborted) throw new Error("task aborted");
         const result = await worker.run(task, Object.freeze({
-          owner: LEGION3_OWNER, workerId: worker.id, stage, attempt, signal,
+          owner: LEGION3_OWNER, workerId: worker.id, stage: copyStage, attempt, signal,
         }));
         return Object.freeze({ workerId: worker.id, result });
       });
+      const testResults = await runBounded(selected, maxConcurrency, async (worker) => {
+        if (signal?.aborted) throw new Error("task aborted");
+        const result = await worker.run(task, Object.freeze({
+          owner: LEGION3_OWNER, workerId: worker.id, stage: "test", attempt, signal,
+          priorResult: copyResults.find((entry) => entry.workerId === worker.id)?.result,
+        }));
+        return Object.freeze({ workerId: worker.id, result });
+      });
+      last = Object.freeze({ copy: Object.freeze(copyResults), test: Object.freeze(testResults) });
 
       const gateResults = [];
       for (let i = 0; i < qualityGates.length; i += 1) {
         let passed = false;
         try {
-          passed = (await qualityGates[i](task, Object.freeze(last.slice()))) === true;
+          passed = (await qualityGates[i](task, last)) === true;
         } catch {
           passed = false;
         }
@@ -113,14 +122,13 @@ export function createLegion3Orchestrator({
         const ballots = await Promise.all(reviewers.map(async (reviewer) => {
           let vote = VOTES.ABSTAIN;
           try {
-            const candidate = await reviewer.review(task, Object.freeze(last.slice()), Object.freeze(gateResults.slice()));
+            const candidate = await reviewer.review(task, last, Object.freeze(gateResults.slice()));
             if (candidate === VOTES.ACCEPT || candidate === VOTES.REJECT) vote = candidate;
           } catch {
             vote = VOTES.ABSTAIN;
           }
           return Object.freeze({ reviewerId: reviewer.id, vote });
         }));
-        const accepts = ballots.filter((b) => b.vote === VOTES.ACCEPT).length;
         const rejects = ballots.filter((b) => b.vote === VOTES.REJECT).length;
         const distinctAcceptors = new Set(ballots.filter((b) => b.vote === VOTES.ACCEPT).map((b) => b.reviewerId)).size;
         const verdict = !gatesPass || rejects > 0
@@ -130,11 +138,11 @@ export function createLegion3Orchestrator({
             : VOTES.ABSTAIN;
         return Object.freeze({
           owner: LEGION3_OWNER, taskId: task.id ?? null, attempts: attempt,
-          stage, workerResults: Object.freeze(last), qualityGates: Object.freeze(gateResults),
+          stages: Object.freeze([copyStage, "test"]), workerResults: last,
+          qualityGates: Object.freeze(gateResults),
           ballots: Object.freeze(ballots), verdict,
         });
       }
-      stage = "repeat";
     }
     throw new Error("unreachable orchestration state");
   }
