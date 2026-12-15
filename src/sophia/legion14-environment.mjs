@@ -183,11 +183,14 @@ export function createSophiaEnvironment({
         status: "closed",
         projectionOnly: true
       });
+      // Local teardown is authoritative. Clear local state before publishing so
+      // a failed display acknowledgement cannot leave a closed workspace looking
+      // open to subsequent local calls.
+      workspace = null;
+      roomHandle = null;
       if (await display.publish(closedProjection) !== true) {
         throw new Error("CLOSED_DISPLAY_PROJECTION_NOT_ACKNOWLEDGED");
       }
-      workspace = null;
-      roomHandle = null;
       return true;
     }
   });
