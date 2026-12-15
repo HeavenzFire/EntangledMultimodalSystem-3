@@ -54,4 +54,4 @@ The tests exercise the injected contract with in-memory fakes. They do not verif
 
 ## Status
 
-Contract and tests are authored. Runtime test execution and local-floor integration must be recorded separately; do not interpret authored tests as passing tests.
+**GitHub Actions verification:** Node.js 22 syntax check passed and all 8 focused tests passed (0 failures) in [run 49439857624](https://github.com/HeavenzFire/EntangledMultimodalSystem-3/actions/runs/49439857624). This is contract-level CI evidence only. A real Windows local-floor adapter, room renderer, GPT display integration, actual worker execution, durable storage, and end-to-end operation remain unverified.
