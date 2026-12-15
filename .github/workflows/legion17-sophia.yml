@@ -1,0 +1,23 @@
+name: Legion 17 Sophia Composition
+on:
+  push:
+    branches:
+      - legion/17-sophia-independent-environment-20261214
+  pull_request:
+    branches:
+      - legion/17-sophia-independent-environment-20261214
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: node --check src/sophia/legion17-coordinator.mjs
+      - name: Run focused composition tests
+        run: node --test tests/legion17-coordinator.test.mjs
