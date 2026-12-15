@@ -1,0 +1,23 @@
+name: Legion 3 service-worker coordinator
+on:
+  push:
+    branches: ["legion/3-agentic-service-workers-20261214"]
+    paths:
+      - "src/legion3/**"
+      - "tests/legion3-orchestrator.test.mjs"
+      - ".github/workflows/legion3-service-workers.yml"
+  pull_request:
+    paths:
+      - "src/legion3/**"
+      - "tests/legion3-orchestrator.test.mjs"
+      - ".github/workflows/legion3-service-workers.yml"
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check src/legion3/orchestrator.mjs
+      - run: node --test tests/legion3-orchestrator.test.mjs
