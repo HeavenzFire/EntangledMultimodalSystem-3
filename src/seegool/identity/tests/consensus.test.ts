@@ -4,8 +4,8 @@
  * Run: node -r ts-node/register src/seegool/identity/tests/consensus.test.ts
  */
 
-import test from "node:test";
-import assert from "node:assert/strict";
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
 import { evaluateConsensus } from "../consensus/ternary";
 import { verifyMergeEligibility } from "../consensus/verification";
 import type { VerificationVote } from "../contracts/identity";
