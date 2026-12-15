@@ -26,12 +26,98 @@ def _canonical_json(value: Any) -> str:
                       allow_nan=False)
 
 
-def _execute(operation: str, payload: Any) -> Any:
+def _recursive_canonical_json(value: Any) -> str:
+    """Independent recursive serializer used by reviewer B."""
+    if value is None:
+        return "null"
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        return json.dumps(value, ensure_ascii=False, allow_nan=False)
+    if isinstance(value, list):
+        return "[" + ",".join(_recursive_canonical_json(item) for item in value) + "]"
+    if isinstance(value, dict):
+        if any(not isinstance(key, str) for key in value):
+            raise TypeError("canonical JSON object keys must be strings")
+        members = (
+            json.dumps(key, ensure_ascii=False) + ":" + _recursive_canonical_json(value[key])
+            for key in sorted(value)
+        )
+        return "{" + ",".join(members) + "}"
+    raise TypeError(f"unsupported canonical JSON value: {type(value).__name__}")
+
+
+def _streaming_digest(value: Any) -> str:
+    """Independent streaming SHA-256 implementation used by the release reviewer."""
+    digest = hashlib.sha256()
+
+    def emit(node: Any) -> None:
+        if node is None:
+            digest.update(b"null")
+        elif node is True:
+            digest.update(b"true")
+        elif node is False:
+            digest.update(b"false")
+        elif isinstance(node, str):
+            digest.update(json.dumps(node, ensure_ascii=False).encode("utf-8"))
+        elif isinstance(node, int):
+            digest.update(str(node).encode("ascii"))
+        elif isinstance(node, float):
+            digest.update(json.dumps(node, ensure_ascii=False, allow_nan=False).encode("ascii"))
+        elif isinstance(node, list):
+            digest.update(b"[")
+            for index, item in enumerate(node):
+                if index:
+                    digest.update(b",")
+                emit(item)
+            digest.update(b"]")
+        elif isinstance(node, dict):
+            if any(not isinstance(key, str) for key in node):
+                raise TypeError("canonical JSON object keys must be strings")
+            digest.update(b"{")
+            for index, key in enumerate(sorted(node)):
+                if index:
+                    digest.update(b",")
+                digest.update(json.dumps(key, ensure_ascii=False).encode("utf-8"))
+                digest.update(b":")
+                emit(node[key])
+            digest.update(b"}")
+        else:
+            raise TypeError(f"unsupported canonical JSON value: {type(node).__name__}")
+
+    emit(value)
+    return digest.hexdigest()
+
+
+_DIGEST_ALGORITHMS = {
+    "mini-14": "stdlib-json",
+    "mini-15": "recursive-json",
+    "mini-16": "streaming-json",
+}
+
+
+def _digest_payload(payload: Any, worker_id: str) -> str:
+    algorithm = _DIGEST_ALGORITHMS.get(worker_id, "stdlib-json")
+    if algorithm == "recursive-json":
+        encoded = _recursive_canonical_json(payload)
+        return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+    if algorithm == "streaming-json":
+        return _streaming_digest(payload)
+    return hashlib.sha256(_canonical_json(payload).encode("utf-8")).hexdigest()
+
+
+def _execute(operation: str, payload: Any, worker_id: str) -> Any:
     if operation == "copy":
         encoded = _canonical_json(payload)
         return json.loads(encoded)
     if operation == "digest":
-        return hashlib.sha256(_canonical_json(payload).encode("utf-8")).hexdigest()
+        return _digest_payload(payload, worker_id)
     if operation == "validate-json":
         encoded = _canonical_json(payload)
         return {"valid": True, "bytes": len(encoded.encode("utf-8"))}
@@ -44,6 +130,7 @@ class WorkerResult:
     worker_id: str
     role: str
     result: Any
+    algorithm: str | None = None
 
 
 @dataclass(frozen=True)
@@ -52,6 +139,7 @@ class CrossVerification:
     decision: Gate
     consensus: str
     worker_ids: tuple[str, ...]
+    algorithms: tuple[str, ...]
     digest: str | None
 
 
@@ -92,14 +180,15 @@ class _Worker:
                 if not item.future.set_running_or_notify_cancel():
                     continue
                 try:
-                    result = _execute(item.operation, item.payload)
+                    result = _execute(item.operation, item.payload, self.spec.worker_id)
                 except Exception as exc:
                     self.failed += 1
                     item.future.set_exception(exc)
                 else:
                     self.completed += 1
                     item.future.set_result(WorkerResult(
-                        item.task_id, self.spec.worker_id, self.spec.specialty, result
+                        item.task_id, self.spec.worker_id, self.spec.specialty, result,
+                        _DIGEST_ALGORITHMS.get(self.spec.worker_id) if item.operation == "digest" else None
                     ))
             finally:
                 self.jobs.task_done()
@@ -187,6 +276,7 @@ class ServiceWorkerPool:
             decision=Gate.ALLOW if unanimous else Gate.DENY,
             consensus="unanimous" if unanimous else "divergent",
             worker_ids=tuple(result.worker_id for result in results),
+            algorithms=tuple(result.algorithm or "unknown" for result in results),
             digest=digests[0] if unanimous else None,
         )
 
