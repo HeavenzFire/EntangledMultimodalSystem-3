@@ -38,7 +38,7 @@ class TestW15(unittest.TestCase):
 
     def test_consensus_requires_all_15(self):
         result = evaluate_consensus(votes_for()[:14], proposal_id="p1",
-                                    proposal_version="v1", evidence_digest="digest-1")
+                                    proposal_version="v1", evidence_digest="digest-1", signature_verifier=lambda vote: vote.signature == "test-signature")
         self.assertEqual(result.decision, Decision.NEEDS_EVIDENCE)
         self.assertEqual(len(result.missing_workers), 1)
 
@@ -52,7 +52,7 @@ class TestW15(unittest.TestCase):
         votes[-1] = WorkerVote("W15", "p1", "v1", "digest-1", Decision.REJECT,
                                "privacy-violation", (), "test-signature")
         self.assertEqual(evaluate_consensus(votes, proposal_id="p1",
-                         proposal_version="v1", evidence_digest="digest-1").decision,
+                         proposal_version="v1", evidence_digest="digest-1", signature_verifier=lambda vote: vote.signature == "test-signature").decision,
                          Decision.REJECT)
 
     def test_consensus_mismatched_digest_abstains(self):
