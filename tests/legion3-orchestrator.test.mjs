@@ -52,6 +52,7 @@ test("failed quality gate rejects even if reviewers accept", async () => {
 test("one accept and abstention cannot produce consensus", async () => {
   const orchestrator = createLegion3Orchestrator({
     workers: workers.slice(0, 1),
+    qualityGates: [() => true],
     reviewers: [
       { id: "a", review: () => VOTES.ACCEPT },
       { id: "b", review: () => VOTES.ABSTAIN },
@@ -63,6 +64,7 @@ test("one accept and abstention cannot produce consensus", async () => {
 test("explicit reject dominates accepts", async () => {
   const orchestrator = createLegion3Orchestrator({
     workers: workers.slice(0, 1),
+    qualityGates: [() => true],
     reviewers: [
       { id: "a", review: () => VOTES.ACCEPT },
       { id: "b", review: () => VOTES.ACCEPT },
@@ -74,8 +76,9 @@ test("explicit reject dominates accepts", async () => {
 
 test("rejects malformed configuration and honors pre-aborted work", async () => {
   assert.throws(() => createLegion3Orchestrator({ workers, maxConcurrency: 17 }), /maxConcurrency/);
+  assert.throws(() => createLegion3Orchestrator({ workers }), /at least one quality gate/);
   const controller = new AbortController();
   controller.abort();
-  const orchestrator = createLegion3Orchestrator({ workers: workers.slice(0, 1) });
+  const orchestrator = createLegion3Orchestrator({ workers: workers.slice(0, 1), qualityGates: [() => true] });
   await assert.rejects(orchestrator.run({ id: "cancelled" }, { signal: controller.signal }), /aborted/);
 });
