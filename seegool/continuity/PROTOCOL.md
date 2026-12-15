@@ -2,7 +2,7 @@
 
 ## Worker set
 
-The gate has 15 fixed worker slots: W01 through W15. Worker display names and public keys are registered separately; an unknown identity cannot vote.
+The gate has 15 fixed worker slots: W01 Sovereign Search; W02 Mail; W03 Drive/Files; W04 Docs; W05 Maps; W06 Video; W07 Calendar; W08 Identity; W09 Sophia AI; W10 Browser; W11 App Store; W12 Payments-Free Tier; W13 Privacy; W14 Local/Hybrid; W15 Continuity/Restoration. Worker display names and public keys are registered separately. An unknown identity cannot vote. Every vote must pass cryptographic verification against that worker's registered public key; a non-empty signature string alone is never sufficient.
 
 ## Evidence statement
 
