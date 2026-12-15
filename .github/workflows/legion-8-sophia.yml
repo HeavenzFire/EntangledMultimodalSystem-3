@@ -22,8 +22,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm install --prefix /tmp/sophia-deps --no-save --ignore-scripts --no-audit --no-fund three
       - run: node --check src/sophia/environment.mjs
       - run: node --check src/sophia/agent-worker.mjs
       - run: node --check src/sophia/agent-orchestrator.mjs
-      - run: node --test tests/sophia-environment.test.mjs tests/agent-orchestrator.test.mjs tests/room-engine.test.cjs
+      - run: NODE_PATH=/tmp/sophia-deps/node_modules node --test tests/sophia-environment.test.mjs tests/agent-orchestrator.test.mjs tests/room-engine.test.cjs
