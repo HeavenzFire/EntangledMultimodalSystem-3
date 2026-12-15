@@ -180,7 +180,11 @@ test("marks the world degraded when mount rollback cannot unmount the partial ro
   const f = fixture({
     room: {
       async mount() { throw new Error("room unavailable"); },
-      async unmount() { return false; }
+      async unmount() { return true; }
+    },
+    localFloor: {
+      async attachWorld() { return true; },
+      async detachWorld() { return false; }
     }
   });
   await assert.rejects(f.world.enter(), /WORLD_ENTRY_FAILED_AND_ROLLBACK_INCOMPLETE/);
