@@ -72,6 +72,16 @@ seegool/maps/
   fixtures/
 ```
 
+## Running the current core tests
+
+The repository root does not currently declare ESM mode. On Node.js versions supporting the default-module-type flag, run:
+
+```sh
+node --experimental-default-type=module --test seegool/maps/tests/core.test.js
+```
+
+The tests are committed but have not been executed in this session; CI execution and compatibility with the repository's pinned Node runtime remain verification items.
+
 ## Phase 1 exit criteria
 1. Stable coordinate, privacy, bridge, and consensus contracts.
 2. Deterministic boundary, consent, and consensus tests.
