@@ -1,0 +1,10 @@
+[project]
+name = "seegool-continuity"
+version = "0.1.0"
+description = "W15 continuity and restoration contracts for Seegool"
+authors = [{ name = "Zachary Dakota Hulse" }]
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
