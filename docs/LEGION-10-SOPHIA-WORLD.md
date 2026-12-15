@@ -47,7 +47,7 @@ Run with Node.js 22+:
 node --check src/sophia-workspace/world.mjs
 node --test tests/sophia-world.test.mjs
 
-Nine tests are authored for room identity, worker bounds, mount rollback, lifecycle, authorization pass-through, task dispatch, display-only projection, acknowledgement failure, and close behavior.
+Ten tests are authored for room identity, worker bounds, mount rollback, immutable task handoff, lifecycle, authorization pass-through, task dispatch, display-only projection, acknowledgement failure, and close behavior.
 
 ## Remaining production gates
 
