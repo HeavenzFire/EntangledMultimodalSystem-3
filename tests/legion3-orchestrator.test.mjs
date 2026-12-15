@@ -11,8 +11,8 @@ const workers = Array.from({ length: 16 }, (_, i) => ({
 }));
 
 test("caps roster at sixteen and rejects duplicate identities", () => {
-  assert.throws(() => createLegion3Orchestrator({ workers: [...workers, { id: "extra", run() {} }] }), /1..16/);
-  assert.throws(() => createLegion3Orchestrator({ workers: [{ id: "x", run() {} }, { id: "x", run() {} }] }), /duplicate/);
+  assert.throws(() => createLegion3Orchestrator({ workers: [...workers, { id: "extra", run() {} }], qualityGates: [() => true] }), /1..16/);
+  assert.throws(() => createLegion3Orchestrator({ workers: [{ id: "x", run() {} }, { id: "x", run() {} }], qualityGates: [() => true] }), /duplicate/);
 });
 
 test("runs a 16-worker batch with deterministic evidence and two-person consensus", async () => {
