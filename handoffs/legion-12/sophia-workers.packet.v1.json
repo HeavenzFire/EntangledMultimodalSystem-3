@@ -17,7 +17,7 @@
   "implemented": [
     "16 persistent role-labelled worker threads with distinct thread-ID startup check",
     "bounded per-worker queues and explicit routing",
-    "three-distinct-reviewer SHA-256 cross-verification",
+    "three distinct deterministic digest paths (stdlib JSON, recursive canonical JSON, streaming SHA-256) across three reviewer worker identities",
     "copy, JSON validation, repeated verification, ternary quality gate",
     "worker provenance, live status and orderly shutdown",
     "no shell, network, telemetry, Muse or platform capability"
@@ -25,7 +25,7 @@
   "limitations": [
     "Python worker threads are deterministic service workers, not autonomous language-model agents",
     "No local device installation or runtime validation was possible because Desktop Commander device was offline",
-    "GitHub Actions results pending"
+    "Reviewer worker IDs are not cryptographically authenticated and threads do not provide process or hardware isolation"
   ],
   "siblings": {
     "legion8": "src/sophia/environment.mjs and src/sophia/agent-orchestrator.mjs reviewed; untouched",
@@ -34,8 +34,8 @@
     "legion12Voice": "feat/legion-12-voice-pipeline and PR #315 are separate voice work; untouched"
   },
   "verification": {
-    "tests_authored": 8,
+    "tests_authored": 9,
     "local_execution": "not run; local device offline",
-    "ci": "pending"
+    "ci": "GitHub Actions run 49440523791 passed on Python 3.10, 3.11, and 3.12"
   }
 }
