@@ -213,6 +213,38 @@ class DispatchLedger:
                 db.rollback()
                 raise
 
+    def record_gate_decision(
+        self,
+        decision: GateDecision,
+        results: Sequence[AgentResult],
+        reviews: Sequence[CrossReview],
+    ) -> None:
+        """Persist the full decision and its evidence references in the audit log."""
+        def evidence_rows(items: Sequence[Evidence]) -> list:
+            return [asdict(item) for item in items]
+        payload = {
+            "decision": decision.to_dict(),
+            "agent_results": [{
+                "agent_id": item.agent_id,
+                "verdict": item.verdict.value,
+                "evidence": evidence_rows(item.evidence),
+            } for item in results],
+            "cross_reviews": [{
+                "subject_agent": item.subject_agent,
+                "reviewer_agent": item.reviewer_agent,
+                "verdict": item.verdict.value,
+                "evidence": evidence_rows(item.evidence),
+            } for item in reviews],
+        }
+        with self._lock, self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                self._audit(db, "quality_gate_decision", payload)
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+
     def audit_events(self) -> Tuple[dict, ...]:
         with self._connect() as db:
             rows = db.execute(
@@ -340,8 +372,14 @@ class SixteenAgentOrchestrator:
 
     def authorize_merge(self, results: Iterable[AgentResult],
                         reviews: Iterable[CrossReview]) -> GateDecision:
-        return self.evaluate(results, reviews, gate="merge")
+        result_rows, review_rows = tuple(results), tuple(reviews)
+        decision = self.evaluate(result_rows, review_rows, gate="merge")
+        self.ledger.record_gate_decision(decision, result_rows, review_rows)
+        return decision
 
     def authorize_deploy(self, results: Iterable[AgentResult],
                          reviews: Iterable[CrossReview]) -> GateDecision:
-        return self.evaluate(results, reviews, gate="deploy")
+        result_rows, review_rows = tuple(results), tuple(reviews)
+        decision = self.evaluate(result_rows, review_rows, gate="deploy")
+        self.ledger.record_gate_decision(decision, result_rows, review_rows)
+        return decision
