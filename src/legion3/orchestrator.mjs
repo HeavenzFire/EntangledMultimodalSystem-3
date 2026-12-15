@@ -41,7 +41,12 @@ function cloneAndFreezeTaskValue(value, ancestors = new WeakSet()) {
       if (!descriptor || !Object.hasOwn(descriptor, "value")) {
         throw new TypeError("task must not contain accessor properties");
       }
-      clone[key] = cloneAndFreezeTaskValue(descriptor.value, ancestors);
+      Object.defineProperty(clone, key, {
+        value: cloneAndFreezeTaskValue(descriptor.value, ancestors),
+        enumerable: true,
+        writable: false,
+        configurable: false
+      });
     }
   }
 
