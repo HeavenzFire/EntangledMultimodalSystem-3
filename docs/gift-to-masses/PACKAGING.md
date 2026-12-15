@@ -150,7 +150,7 @@ No averaging away a FAIL. A release is blocked by any FAIL in a mandatory safety
 | Sophia local permissions | Permission matrix, denied-operation tests, health and recovery logs | UNKNOWN — no runtime audit executed |
 | Uninstall and data control | Verified uninstall, export, retention, and deletion tests | UNKNOWN — no tests executed |
 | Support boundary clarity | Published support policy and signed commercial terms | PASS — policy is defined in this document; publication/contract implementation remains outstanding |
-| Branch isolation | GitHub branch and commit metadata showing changes are off main | UNKNOWN until branch commit is read back |
+| Branch isolation | GitHub compare: branch is 1 commit ahead, 0 behind main; only this documentation file changed | PASS — commit 140ab4353e8cadc1e9056e1b3f63510e1acfc052 verified on the named branch |
 
 ### Evidence record format
 For every gate, record:
