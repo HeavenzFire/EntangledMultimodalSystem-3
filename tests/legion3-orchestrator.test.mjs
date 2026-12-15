@@ -104,3 +104,46 @@ test("runBatch preserves task order and does not overlap task lifecycles", async
   assert.deepEqual(sequence, ["first:copy", "first:test", "second:copy", "second:test"]);
   assert.deepEqual(results.map((result) => result.taskId), ["first", "second"]);
 });
+
+
+test("deep-copies and freezes nested task data before worker dispatch", async () => {
+  const source = { id: "nested", payload: { items: [1, { value: "original" }] } };
+  let received;
+  const orchestrator = createLegion3Orchestrator({
+    workers: [{
+      id: "worker-a",
+      async run(task) { received = task; return { accepted: true }; }
+    }],
+    qualityGates: [() => true],
+    reviewers: [
+      { id: "reviewer-a", review: () => VOTES.ACCEPT },
+      { id: "reviewer-b", review: () => VOTES.ACCEPT }
+    ]
+  });
+
+  const result = await orchestrator.run(source);
+  source.payload.items[1].value = "mutated";
+  source.payload.items.push(3);
+
+  assert.equal(result.verdict, VOTES.ACCEPT);
+  assert.equal(received.payload.items[1].value, "original");
+  assert.equal(received.payload.items.length, 2);
+  assert.equal(Object.isFrozen(received), true);
+  assert.equal(Object.isFrozen(received.payload), true);
+  assert.equal(Object.isFrozen(received.payload.items), true);
+  assert.equal(Object.isFrozen(received.payload.items[1]), true);
+});
+
+test("rejects cyclic, accessor, and non-plain task values", async () => {
+  const orchestrator = createLegion3Orchestrator({
+    workers: [{ id: "worker-a", run: async () => true }],
+    qualityGates: [() => true]
+  });
+  const cyclic = {};
+  cyclic.self = cyclic;
+  await assert.rejects(orchestrator.run(cyclic), /cycles/);
+  await assert.rejects(orchestrator.run({ date: new Date() }), /plain objects and arrays/);
+  const accessor = {};
+  Object.defineProperty(accessor, "value", { enumerable: true, get() { return 1; } });
+  await assert.rejects(orchestrator.run(accessor), /accessor properties/);
+});
