@@ -305,13 +305,16 @@ class SixteenAgentOrchestrator:
             blockers.append("missing agent results: " + ", ".join(sorted(missing_agents)))
 
         valid_results = 0
-        fail_seen = False
+        # Preserve FAIL from every submitted record, including records later
+        # identified as duplicates or malformed.
+        fail_seen = any(item.verdict == Verdict.FAIL for item in result_list)
+        fail_seen = fail_seen or any(item.verdict == Verdict.FAIL for item in review_list)
         unknown_seen = bool(blockers)
         for agent_id in sorted(expected & set(by_agent)):
             result = by_agent[agent_id]
             if result.verdict == Verdict.FAIL:
                 fail_seen = True
-            if result.verdict == Verdict.UNKNOWN:
+            if not isinstance(result.verdict, Verdict) or result.verdict == Verdict.UNKNOWN:
                 unknown_seen = True
             if not result.evidence or not all(item.valid() for item in result.evidence):
                 unknown_seen = True
@@ -346,7 +349,7 @@ class SixteenAgentOrchestrator:
                 continue
             if review.verdict == Verdict.FAIL:
                 fail_seen = True
-            if review.verdict == Verdict.UNKNOWN:
+            if not isinstance(review.verdict, Verdict) or review.verdict == Verdict.UNKNOWN:
                 unknown_seen = True
             if not review.evidence or not all(item.valid() for item in review.evidence):
                 unknown_seen = True
