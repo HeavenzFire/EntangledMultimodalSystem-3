@@ -1,0 +1,28 @@
+name: Legion 8 Sophia Room Integration
+on:
+  push:
+    branches:
+      - legion/8-sophia-room-integration-20261214
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/sophia/legion14-environment.mjs"
+      - "src/room/**"
+      - "tests/legion8-room-composition.test.mjs"
+      - "tests/legion14-environment.test.mjs"
+      - "tests/room-engine.test.cjs"
+      - ".github/workflows/legion-8-room-integration.yml"
+permissions:
+  contents: read
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --prefix /tmp/sophia-deps --no-save --ignore-scripts --no-audit --no-fund three
+      - run: node --check src/sophia/legion14-environment.mjs
+      - run: node --check src/room/room-engine.js
+      - run: NODE_PATH=/tmp/sophia-deps/node_modules node --test tests/legion8-room-composition.test.mjs tests/legion14-environment.test.mjs tests/room-engine.test.cjs
