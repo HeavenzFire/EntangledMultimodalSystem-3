@@ -78,6 +78,8 @@ class _Worker:
         self.failed = 0
         self.thread.start()
         if not self.started.wait(timeout=5):
+            self.jobs.put(_STOP)
+            self.thread.join(timeout=5)
             raise RuntimeError(f"worker did not start: {spec.worker_id}")
 
     def _serve(self) -> None:
@@ -116,13 +118,16 @@ class ServiceWorkerPool:
         self.owner = owner
         self._lock = threading.RLock()
         self._closed = False
-        self._workers = {
-            spec.worker_id: _Worker(spec, queue_capacity) for spec in WORKER_SPECS
-        }
-        thread_ids = [worker.thread.ident for worker in self._workers.values()]
-        if len(set(thread_ids)) != 16:
+        self._workers: dict[str, _Worker] = {}
+        try:
+            for spec in WORKER_SPECS:
+                self._workers[spec.worker_id] = _Worker(spec, queue_capacity)
+            thread_ids = [worker.thread.ident for worker in self._workers.values()]
+            if len(set(thread_ids)) != 16:
+                raise RuntimeError("worker startup did not produce 16 distinct threads")
+        except Exception:
             self.close()
-            raise RuntimeError("worker startup did not produce 16 distinct threads")
+            raise
 
     @property
     def size(self) -> int:
@@ -146,6 +151,9 @@ class ServiceWorkerPool:
     def submit(self, operation: str, payload: Any, *, worker_id: str) -> Future:
         if operation not in _ALLOWED_OPERATIONS:
             raise ValueError("unsupported service operation")
+        # Snapshot JSON-safe input before queueing so callers cannot mutate a
+        # pending task after submission and invalid payloads fail synchronously.
+        safe_payload = json.loads(_canonical_json(payload))
         with self._lock:
             if self._closed:
                 raise RuntimeError("worker pool is closed")
@@ -153,7 +161,7 @@ class ServiceWorkerPool:
             if worker is None:
                 raise KeyError(f"unknown worker: {worker_id}")
             future: Future = Future()
-            task = _Task(uuid.uuid4().hex, operation, payload, future)
+            task = _Task(uuid.uuid4().hex, operation, safe_payload, future)
             try:
                 worker.jobs.put_nowait(task)
             except queue.Full as exc:
