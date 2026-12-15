@@ -1,0 +1,58 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "legion": 14,
+  "owner": "Zachary Dakota Hulse",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "legion/14-sophia-environment-composition-20261214",
+  "purpose": "Compose Sophia's independent GPT entry, local-floor workspace, room lifecycle, bounded orchestration, and display-only projection through injected adapters.",
+  "files": [
+    "src/sophia/legion14-environment.mjs",
+    "tests/legion14-environment.test.mjs",
+    "docs/LEGION14_SOPHIA_ENVIRONMENT.md",
+    "evidence/LEGION14_SOPHIA_ENVIRONMENT.json"
+  ],
+  "siblingReferences": [
+    "Sophia Room Engine: feat/sophia-room-engine-20261213",
+    "Legion 3: PR #343",
+    "Legion 5: PR #346",
+    "Legion 6: PR #345",
+    "Legion 7: PR #344",
+    "Legion 15: PR #322",
+    "Autonomous loop: PR #308"
+  ],
+  "invariants": {
+    "localStorageScope": "local-floor",
+    "workspaceIsolation": "separate",
+    "displayProjection": "read-only-redacted",
+    "maxWorkers": 16,
+    "dispatchRequires": "exact +1 ALLOW, matching consent/capability refs, and audit acknowledgement",
+    "failClosed": [
+      "DENY",
+      "ABSTAIN",
+      "malformed verdict",
+      "mismatched references",
+      "missing audit acknowledgement"
+    ],
+    "forbidden": [
+      "Muse/platform mutation",
+      "GPT settings changes",
+      "implicit cloud fallback",
+      "telemetry",
+      "implicit shell/filesystem/network",
+      "delete",
+      "merge",
+      "deployment"
+    ]
+  },
+  "verification": {
+    "authoredTests": 6,
+    "runtimeTests": "not run",
+    "localFloor": "unavailable; registered ZDH device offline at implementation time",
+    "roomRenderer": "not verified",
+    "gptDisplayIntegration": "not verified",
+    "workerExecution": "adapter contract only; not verified",
+    "durableLocalPersistence": "delegated to concrete local-floor adapter; not verified"
+  },
+  "mergeAuthorized": false,
+  "deploymentAuthorized": false
+}\n
