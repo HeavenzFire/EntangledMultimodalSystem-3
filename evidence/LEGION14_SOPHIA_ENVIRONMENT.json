@@ -45,7 +45,7 @@
     ]
   },
   "verification": {
-    "authoredTests": 8,
+    "authoredTests": 10,
     "runtimeTests": "passed in GitHub Actions",
     "workflow": "Legion 14 Sophia Environment Composition",
     "workflowRun": 49439857624,
@@ -58,7 +58,9 @@
     "roomRenderer": "not verified",
     "gptDisplayIntegration": "not verified",
     "workerExecution": "adapter contract only; not verified",
-    "durableLocalPersistence": "delegated to concrete local-floor adapter; not verified"
+    "durableLocalPersistence": "delegated to concrete local-floor adapter; not verified",
+    "ciWorkflow": ".github/workflows/legion14-sophia-environment.yml",
+    "ciStatus": "run queued at evidence refresh; final result pending"
   },
   "mergeAuthorized": false,
   "deploymentAuthorized": false
