@@ -25,11 +25,11 @@ export function ternaryConsensus(verdicts,{quorum=2}={}){
  return Object.freeze({decision,label:decision===1?"ALLOW":decision===-1?"DENY":"ABSTAIN",quorum,allows,denies,abstentions:items.length-allows-denies,verdicts:Object.freeze(items)});
 }
 export function createLegion18Orchestrator({workers,copyAttempt,applyPatch,runTests,collectVerdicts,qualityGate,promote,recordEvidence,maxAttempts=2,branch}={}){
+ if(typeof branch!=="string"||!branch.startsWith("feat/legion-18-"))throw new Error("BRANCH_SCOPE_REQUIRED");
  if(!workers||typeof workers!=="object")throw new TypeError("workers map required");
  for(const role of WORKER_ROLES)fn(workers[role],`workers.${role}`);
  for(const [name,adapter] of Object.entries({copyAttempt,applyPatch,runTests,collectVerdicts,qualityGate,promote,recordEvidence}))fn(adapter,name);
  if(!Number.isInteger(maxAttempts)||maxAttempts<1||maxAttempts>5)throw new RangeError("maxAttempts must be within 1..5");
- if(typeof branch!=="string"||!branch.startsWith("feat/legion-18-"))throw new Error("BRANCH_SCOPE_REQUIRED");
  let busy=false;
  async function run(task){
   if(busy)throw new Error("ORCHESTRATOR_BUSY");busy=true;
