@@ -201,7 +201,8 @@ export function createSophiaEnvironment({
     snapshot,
     subscribe,
     enter() {
-      if (state === "created") return transition("ready");
+      if (state === "created") transition("ready");
+      if (state === "ready") return transition("active");
       if (state === "paused") return transition("active");
       if (state === "ready") return transition("active");
       throw new Error(`Cannot enter Sophia environment from ${state}`);
