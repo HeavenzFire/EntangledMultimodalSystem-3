@@ -12,13 +12,13 @@ import type {
 
 export function evaluatePrivacyGate(input: PrivacyGateInput): PrivacyGateResult {
   const reasons: string[] = [];
-
   const declared = new Set(input.declaredFlowIds);
   const observed = new Set(input.observedFlowIds);
+  const undeclared = [...observed].filter((id) => !declared.has(id));
 
-  for (const id of observed) {
-    if (!declared.has(id)) reasons.push(`Undeclared observed data flow: ${id}`);
-  }
+  for (const id of undeclared) reasons.push(`Undeclared observed data flow: ${id}`);
+  if (undeclared.length > 0) return { decision: "REJECT", reasons };
+
   for (const id of declared) {
     if (!observed.has(id)) reasons.push(`Declared data flow lacks runtime evidence: ${id}`);
   }
@@ -52,12 +52,10 @@ export function evaluatePrivacyGate(input: PrivacyGateInput): PrivacyGateResult 
     }
   }
 
-  if (reasons.some((reason) => reason.includes("rejected:"))) {
+  if (reasons.some((reason) => reason.includes(" rejected:"))) {
     return { decision: "REJECT", reasons };
   }
-  if (reasons.length > 0) {
-    return { decision: "NEEDS_EVIDENCE", reasons };
-  }
+  if (reasons.length > 0) return { decision: "NEEDS_EVIDENCE", reasons };
   if (input.requiredReviewerIds.length === 0) {
     return {
       decision: "NEEDS_EVIDENCE",
