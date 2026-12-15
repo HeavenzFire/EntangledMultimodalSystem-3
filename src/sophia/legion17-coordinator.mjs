@@ -20,11 +20,6 @@ function canonical(value) {
   return "{" + keys.map(k => JSON.stringify(k) + ":" + canonical(value[k])).join(",") + "}";
 }
 
-function digest(value) {
-  // WebCrypto is injected so this module remains host-neutral and testable.
-  return value;
-}
-
 function freeze(value) {
   return Object.freeze(structuredClone(value));
 }
