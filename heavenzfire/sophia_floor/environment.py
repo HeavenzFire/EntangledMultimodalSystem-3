@@ -63,8 +63,8 @@ class SophiaFloor:
     def write_workspace_file(self, relative: str, content: str) -> Path:
         target = self._safe_path("workspace", relative)
         target.parent.mkdir(parents=True, exist_ok=True)
-        if target.is_symlink():
-            raise FloorBoundaryError("Symlink writes are not allowed")
+        if target.exists() or target.is_symlink():
+            raise FileExistsError(f"Refusing to overwrite existing workspace artifact: {relative}")
         target.write_text(content, encoding="utf-8")
         self._append_event("workspace.file_written", {
             "path": relative,
