@@ -5,6 +5,8 @@ an operator starts work through the local runtime.
 """
 from __future__ import annotations
 
+SOPHIA_OWNER = "Zachary Dakota Hulse"
+
 import argparse
 import copy
 import json
