@@ -43,6 +43,9 @@ export function createLegion3Orchestrator({
   if (!Array.isArray(qualityGates) || !Array.isArray(reviewers)) {
     throw new TypeError("qualityGates and reviewers must be arrays");
   }
+  if (qualityGates.length === 0) {
+    throw new RangeError("at least one quality gate is required");
+  }
 
   const ids = new Set();
   const roster = workers.map((worker) => {
@@ -117,7 +120,7 @@ export function createLegion3Orchestrator({
         }
         gateResults.push(Object.freeze({ gate: i, passed }));
       }
-      const gatesPass = gateResults.every((entry) => entry.passed);
+      const gatesPass = gateResults.length > 0 && gateResults.every((entry) => entry.passed);
       if (gatesPass || attempt === maxAttempts) {
         const ballots = await Promise.all(reviewers.map(async (reviewer) => {
           let vote = VOTES.ABSTAIN;
@@ -137,7 +140,7 @@ export function createLegion3Orchestrator({
             ? VOTES.ACCEPT
             : VOTES.ABSTAIN;
         return Object.freeze({
-          owner: LEGION3_OWNER, taskId: task.id ?? null, attempts: attempt,
+          owner: LEGION3_OWNER, taskId: task.id ?? null, attempts: attempt, stage: copyStage,
           stages: Object.freeze([copyStage, "test"]), workerResults: last,
           qualityGates: Object.freeze(gateResults),
           ballots: Object.freeze(ballots), verdict,
@@ -153,7 +156,10 @@ export function createLegion3Orchestrator({
     async run(task, options) { return execute(task, options); },
     async runBatch(tasks, options) {
       if (!Array.isArray(tasks)) throw new TypeError("tasks must be an array");
-      return runBounded(tasks, maxConcurrency, (task) => execute(task, options));
+      // Serialize tasks so the per-task worker ceiling is also the batch-wide ceiling.
+      const results = [];
+      for (const task of tasks) results.push(await execute(task, options));
+      return results;
     },
   });
 }
