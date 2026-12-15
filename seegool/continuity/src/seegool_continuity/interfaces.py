@@ -7,6 +7,19 @@ from typing import Protocol, Iterable, Mapping
 from .models import BackupManifest, WorkerVote
 
 
+class WorkerContinuityPort(Protocol):
+    """Explicit, least-privilege boundary implemented by each Seegool worker."""
+
+    worker_id: str
+
+    def describe_export(self) -> Mapping[str, str]: ...
+    def export_snapshot(self, *, user_authorized: bool, snapshot_id: str) -> Iterable[bytes]: ...
+    def validate_import(self, package: bytes, *, dry_run: bool) -> Mapping[str, str]: ...
+    def stage_import(self, package: bytes, *, idempotency_key: str) -> str: ...
+    def activate_import(self, staging_id: str, *, user_authorized: bool) -> None: ...
+    def verify_restored(self, snapshot_id: str) -> Mapping[str, str]: ...
+
+
 class ExportSource(Protocol):
     worker_id: str
     schema_version: str
