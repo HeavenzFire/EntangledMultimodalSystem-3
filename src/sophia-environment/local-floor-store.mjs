@@ -8,7 +8,6 @@ import { resolve, join } from "node:path";
 import { randomUUID } from "node:crypto";
 
 export const SOPHIA_WORKSPACE_SCHEMA = "heavenzfire.sophia.workspace.v1";
-const MAX_BYTES = 1_048_576;
 
 function validateSnapshot(snapshot) {
   if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
@@ -24,9 +23,7 @@ function validateSnapshot(snapshot) {
     throw new TypeError("workspace revision must be a non-negative integer");
   }
   const encoded = JSON.stringify(snapshot);
-  if (typeof encoded !== "string" || Buffer.byteLength(encoded, "utf8") > MAX_BYTES) {
-    throw new RangeError("workspace snapshot exceeds the 1 MiB local limit");
-  }
+  if (typeof encoded !== "string") throw new TypeError("workspace snapshot must be JSON-serializable");
   return encoded;
 }
 
@@ -48,9 +45,6 @@ export function createLocalFloorStore({ rootDir } = {}) {
       } catch (error) {
         if (error?.code === "ENOENT") return null;
         throw error;
-      }
-      if (Buffer.byteLength(raw, "utf8") > MAX_BYTES) {
-        throw new RangeError("stored workspace exceeds the 1 MiB local limit");
       }
       const snapshot = JSON.parse(raw);
       validateSnapshot(snapshot);
