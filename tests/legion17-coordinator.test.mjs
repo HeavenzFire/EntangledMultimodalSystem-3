@@ -1,15 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import {
   Legion17Coordinator, TERNARY, LEGION17_OWNER, canonicalPayload,
 } from "../src/sophia/legion17-coordinator.mjs";
 
-const hash = async value => {
-  // Stable 64-hex test digest; production host injects SHA-256.
-  let h = 2166136261;
-  for (const ch of value) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-  return h.toString(16).padStart(8, "0").repeat(8);
-};
+const hash = async value => createHash("sha256").update(value).digest("hex");
 
 function makeReviewers({ decision = TERNARY.ALLOW, failIds = [], mismatchIds = [] } = {}) {
   return Array.from({ length: 16 }, (_, index) => {
