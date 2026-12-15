@@ -110,6 +110,29 @@ test("enforces a maximum of 16 unique workers", async () => {
   assert.equal(calls.some(([name]) => name === "dispatch"), false);
 });
 
+test("rolls back the local workspace if room mounting fails", async () => {
+  let closed = 0;
+  let attempts = 0;
+  const { env } = fixture({
+    localFloor: {
+      async openWorkspace(input) {
+        return { workspaceId: input.workspaceId, roomId: "room", status: "open" };
+      },
+      async closeWorkspace() { closed += 1; }
+    },
+    room: {
+      async mount() {
+        attempts += 1;
+        if (attempts === 1) throw new Error("renderer unavailable");
+        return { id: "room-handle" };
+      }
+    }
+  });
+  await assert.rejects(env.open({ workspaceId: "sophia" }), /renderer unavailable/);
+  assert.equal(closed, 1);
+  assert.equal((await env.open({ workspaceId: "sophia" })).status, "open");
+});
+
 test("closes the room and publishes a display-only closed projection", async () => {
   const { env, published } = fixture();
   await env.open({ workspaceId: "sophia" });
