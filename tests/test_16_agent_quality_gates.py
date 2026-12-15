@@ -48,6 +48,20 @@ class SixteenAgentQualityGateTests(unittest.TestCase):
         self.assertEqual(decision.verdict, Verdict.FAIL)
         self.assertFalse(decision.authorized)
 
+    def test_fail_vote_is_not_hidden_by_duplicate_agent_records(self):
+        results, reviews = passing_batch()
+        results.append(AgentResult(results[0].agent_id, Verdict.FAIL, evidence("duplicate-fail")))
+        decision = SixteenAgentOrchestrator.evaluate(results, reviews)
+        self.assertEqual(decision.verdict, Verdict.FAIL)
+        self.assertFalse(decision.authorized)
+
+    def test_unrecognized_vote_is_unknown(self):
+        results, reviews = passing_batch()
+        results[0] = AgentResult(results[0].agent_id, "maybe", evidence("invalid-vote"))
+        decision = SixteenAgentOrchestrator.evaluate(results, reviews)
+        self.assertEqual(decision.verdict, Verdict.UNKNOWN)
+        self.assertFalse(decision.authorized)
+
     def test_missing_evidence_is_unknown_even_when_vote_says_pass(self):
         results, reviews = passing_batch()
         results[0] = AgentResult(results[0].agent_id, Verdict.PASS, ())
