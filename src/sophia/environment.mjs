@@ -10,8 +10,16 @@
 export const TERNARY = Object.freeze({ DENY: -1, ABSTAIN: 0, ALLOW: 1 });
 export const SOPHIA_OWNER = "Zachary Dakota Hulse";
 
+function deepFreeze(value) {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const child of Object.values(value)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 function freezeSnapshot(value) {
-  return Object.freeze(structuredClone(value));
+  return deepFreeze(structuredClone(value));
 }
 
 export class SophiaEnvironment {
