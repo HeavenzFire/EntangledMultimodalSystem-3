@@ -1,0 +1,29 @@
+name: Legion 5 Sophia Environment
+
+on:
+  push:
+    branches:
+      - feat/legion-5-sophia-independent-environment-20261214
+  pull_request:
+    branches:
+      - main
+      - feat/sophia-room-engine-20261213
+
+permissions:
+  contents: read
+
+jobs:
+  sophia-environment-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/sophia-environment/index.mjs
+          node --check src/sophia-environment/local-floor-store.mjs
+          node --check src/sophia-environment/local-bootstrap.mjs
+      - name: Focused tests
+        run: node --test tests/sophia-environment.test.mjs
