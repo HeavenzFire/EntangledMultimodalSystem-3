@@ -122,12 +122,22 @@ export function createSophiaWorld({
   }
 
   async function unwindPartialMount() {
+    const errors = [];
     if (roomHandle) {
-      try { await room.unmount(roomHandle); } finally { roomHandle = null; }
+      try {
+        const acknowledged = await room.unmount(roomHandle);
+        if (acknowledged !== true) throw new Error("ROOM_UNMOUNT_NOT_ACKNOWLEDGED");
+        roomHandle = null;
+      } catch (error) { errors.push(error); }
     }
     if (attached) {
-      try { await localFloor.detachWorld(world); } finally { attached = false; }
+      try {
+        const acknowledged = await localFloor.detachWorld(world);
+        if (acknowledged !== true) throw new Error("LOCAL_FLOOR_DETACH_NOT_ACKNOWLEDGED");
+        attached = false;
+      } catch (error) { errors.push(error); }
     }
+    return errors;
   }
 
   async function enter() {
@@ -152,9 +162,12 @@ export function createSophiaWorld({
       await publish();
       return snapshot();
     } catch (error) {
-      await unwindPartialMount();
-      state = "suspended";
+      const cleanupErrors = await unwindPartialMount();
+      state = cleanupErrors.length ? "degraded" : "suspended";
       generation += 1;
+      if (cleanupErrors.length) {
+        throw new AggregateError([error, ...cleanupErrors], "WORLD_ENTRY_FAILED_AND_ROLLBACK_INCOMPLETE");
+      }
       throw error;
     }
   }
@@ -163,10 +176,25 @@ export function createSophiaWorld({
     if (state !== "active") throw new Error("WORLD_NOT_ACTIVE");
     // Detach only the live presentation/runtime. Do not close or delete the
     // local workspace; the next enter reuses its stable workspace identifier.
-    await room.unmount(roomHandle);
+    const unmounted = await room.unmount(roomHandle);
+    if (unmounted !== true) {
+      state = "degraded";
+      generation += 1;
+      throw new Error("ROOM_UNMOUNT_NOT_ACKNOWLEDGED");
+    }
     roomHandle = null;
-    const detached = await localFloor.detachWorld(world);
-    if (detached !== true) throw new Error("LOCAL_FLOOR_DETACH_NOT_ACKNOWLEDGED");
+    let detached;
+    try { detached = await localFloor.detachWorld(world); }
+    catch (error) {
+      state = "degraded";
+      generation += 1;
+      throw new AggregateError([error], "WORLD_LEAVE_DETACH_FAILED");
+    }
+    if (detached !== true) {
+      state = "degraded";
+      generation += 1;
+      throw new Error("LOCAL_FLOOR_DETACH_NOT_ACKNOWLEDGED");
+    }
     attached = false;
     state = "suspended";
     generation += 1;
