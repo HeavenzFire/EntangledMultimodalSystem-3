@@ -36,6 +36,16 @@ node --test tests/room-engine.test.cjs
 - Local execution is bounded by the host bridge's authorization policy; "unshackled" means independent workspace ownership, not bypassing operating-system security or consent.
 - A visible platform dummy/display may remain mounted by the host; this module does not replace it.
 
+## Sibling cross-references
+
+- Room foundation: `feat/legion-5-sophia-independent-environment-20261214` (room engine and deterministic room tests).
+- Avatar controller: draft PR #257; separate controller work, not imported or merged by this branch.
+- State ledger: draft PR #254; event-history protocol remains a distinct subsystem.
+- Event contract/bus: draft PR #302; local environment events are not silently treated as canonical ledger envelopes.
+- Presence adapter: draft PR #304; media acquisition and consent remain host-owned.
+- Zero-telemetry security foundation: draft PR #267; this branch adds no network or media path.
+- Voice pipeline: draft PR #315; this branch does not acquire microphone/audio access.
+
 ## Verification status
 
 Source and tests are committed on a branch for review. Passing test evidence must come from an actual Node.js run or GitHub Actions result; authoring tests alone is not a pass.
