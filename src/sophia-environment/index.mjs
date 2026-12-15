@@ -166,14 +166,19 @@ export function createSophiaEnvironment({
           throw new Error("local workspace belongs to a different environmentId");
         }
         status = "open";
-        await persist();
-        return jsonClone(snapshot, "workspace");
+        if (stored) {
+          await displayProjection(makeDisplayProjection(snapshot, status));
+          return jsonClone(snapshot, "workspace");
+        }
+        return persist();
       });
     },
 
     async readWorkspace() {
-      requireOpen();
-      return jsonClone(snapshot, "workspace");
+      return serialize(async () => {
+        requireOpen();
+        return jsonClone(snapshot, "workspace");
+      });
     },
 
     async appendJournalEntry(entry) {
@@ -235,8 +240,8 @@ export function createSophiaEnvironment({
           return true;
         }
         requireOpen();
-        await persist();
         status = "closed";
+        await persist();
         return true;
       });
     },
