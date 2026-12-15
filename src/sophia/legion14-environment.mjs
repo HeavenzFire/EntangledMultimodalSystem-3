@@ -84,12 +84,18 @@ export function createSophiaEnvironment({
         throw new Error("local-floor adapter did not confirm the requested workspace");
       }
       workspace = opened;
-      roomHandle = await room.mount({ workspace, owner: SOPHIA_OWNER });
-      if (!roomHandle) {
+      try {
+        roomHandle = await room.mount({ workspace, owner: SOPHIA_OWNER });
+        if (!roomHandle) throw new Error("room adapter did not return a room handle");
+        return await publishProjection();
+      } catch (error) {
         workspace = null;
-        throw new Error("room adapter did not return a room handle");
+        roomHandle = null;
+        if (typeof localFloor.closeWorkspace === "function") {
+          await localFloor.closeWorkspace({ workspaceId });
+        }
+        throw error;
       }
-      return publishProjection();
     },
 
     async dispatch({ task, workers, consentRef, capabilityRef }) {
