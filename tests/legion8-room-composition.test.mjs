@@ -59,6 +59,8 @@ function buildComposition({ mountFails = false } = {}) {
       async dispatch(input) {
         calls.push(["dispatch", input]);
         return {
+          verdict: ALLOW,
+          dispatched: true,
           completed: true,
           workerCount: input.workers.length,
           maxWorkers: input.maxWorkers,
