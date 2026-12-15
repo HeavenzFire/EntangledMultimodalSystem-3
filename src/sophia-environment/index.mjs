@@ -7,6 +7,7 @@
  * sibling Legion 3 orchestrator. It grants no ambient capabilities.
  */
 import { SOPHIA_WORKSPACE_SCHEMA } from "./local-floor-store.mjs";
+import { createLegion3Orchestrator } from "../legion3/orchestrator.mjs";
 
 export const SOPHIA_ENVIRONMENT_OWNER = "Zachary Dakota Hulse";
 export const SOPHIA_ENVIRONMENT_SUBJECT = "Sophia";
@@ -104,6 +105,10 @@ export function createSophiaEnvironment({
   conductor,
   orchestrator,
   workers = [],
+  qualityGates = [],
+  reviewers = [],
+  maxConcurrency = SOPHIA_MAX_WORKERS,
+  maxAttempts = 2,
 } = {}) {
   if (typeof environmentId !== "string" || !/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(environmentId)) {
     throw new TypeError("environmentId must be a 3..64 character safe identifier");
@@ -122,9 +127,15 @@ export function createSophiaEnvironment({
     throw new TypeError("orchestrator must expose run(task)");
   }
   const roster = createSophiaWorkerRoster(workers);
-  if (roster.length && !orchestrator) {
-    throw new TypeError("worker definitions require the sibling Legion 3 orchestrator adapter");
-  }
+  const taskOrchestrator = orchestrator ?? (roster.length
+    ? createLegion3Orchestrator({
+        workers: roster,
+        qualityGates,
+        reviewers,
+        maxConcurrency,
+        maxAttempts,
+      })
+    : undefined);
 
   let snapshot = null;
   let status = "created";
@@ -215,10 +226,10 @@ export function createSophiaEnvironment({
       return serialize(async () => {
         requireOpen();
         if (!conductor) throw new Error("conductor adapter is not configured; no conductor is invoked implicitly");
-        if (!orchestrator) throw new Error("Legion 3 orchestrator adapter is not configured");
+        if (!taskOrchestrator) throw new Error("Legion 3 orchestrator requires at least one configured worker");
         const task = plainObject(jsonClone(taskInput, "task"), "task");
         const plan = await conductor.conduct(jsonClone(task, "task"));
-        const result = await orchestrator.run({ ...task, conductor_plan: jsonClone(plan, "conductor plan") }, options);
+        const result = await taskOrchestrator.run({ ...task, conductor_plan: jsonClone(plan, "conductor plan") }, options);
         const history = {
           id: typeof task.id === "string" ? task.id : `task-${snapshot.workspace.task_history.length + 1}`,
           completed_at: new Date().toISOString(),
