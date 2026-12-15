@@ -163,3 +163,26 @@ test("never exposes destructive close/delete operations", () => {
   assert.equal("delete" in f.world, false);
   assert.equal("destroy" in f.world, false);
 });
+
+
+test("marks the world degraded when detach acknowledgement is missing", async () => {
+  const f = fixture({ localFloor: {
+    async attachWorld() { return true; },
+    async detachWorld() { return false; }
+  } });
+  await f.world.enter();
+  await assert.rejects(f.world.leave(), /LOCAL_FLOOR_DETACH_NOT_ACKNOWLEDGED/);
+  assert.equal(f.world.snapshot().state, "degraded");
+  await assert.rejects(f.world.runTask({ task: "blocked", workers: [{ id: "mini-1" }] }), /WORLD_NOT_ACTIVE/);
+});
+
+test("marks the world degraded when mount rollback cannot unmount the partial room", async () => {
+  const f = fixture({
+    room: {
+      async mount() { throw new Error("room unavailable"); },
+      async unmount() { return false; }
+    }
+  });
+  await assert.rejects(f.world.enter(), /WORLD_ENTRY_FAILED_AND_ROLLBACK_INCOMPLETE/);
+  assert.equal(f.world.snapshot().state, "degraded");
+});
