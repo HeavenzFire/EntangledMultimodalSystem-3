@@ -22,14 +22,17 @@ class ConsensusState(str, Enum):
 class Vote:
     worker_id: str
     decision: Decision
+    change_digest: str
     evidence_digest: str
     rationale: str = ""
 
     def __post_init__(self) -> None:
         if not self.worker_id.strip():
             raise ValueError("worker_id is required")
-        if len(self.evidence_digest) != 64 or any(c not in "0123456789abcdef" for c in self.evidence_digest):
-            raise ValueError("evidence_digest must be a SHA-256 hex digest")
+        for field_name in ("change_digest", "evidence_digest"):
+            value = getattr(self, field_name)
+            if len(value) != 64 or any(c not in "0123456789abcdef" for c in value):
+                raise ValueError(f"{field_name} must be a SHA-256 hex digest")
 
 @dataclass(frozen=True)
 class ConsensusResult:
@@ -39,7 +42,7 @@ class ConsensusResult:
     reason: str
 
 def evaluate_consensus(required_workers: Iterable[str], votes: Iterable[Vote]) -> ConsensusResult:
-    """Require one unambiguous affirmative vote from every required worker."""
+    """Require one affirmative vote from every required worker for one change digest."""
     required = tuple(sorted(set(required_workers)))
     submitted = tuple(votes)
     ids = [v.worker_id for v in submitted]
@@ -58,4 +61,6 @@ def evaluate_consensus(required_workers: Iterable[str], votes: Iterable[Vote]) -
         return ConsensusResult(ConsensusState.NEEDS_EVIDENCE, submitted, (), "one or more workers require additional evidence")
     if not required:
         return ConsensusResult(ConsensusState.NEEDS_EVIDENCE, submitted, (), "empty reviewer set cannot authorize a change")
-    return ConsensusResult(ConsensusState.ACCEPT, submitted, (), "all required workers affirmed with evidence")
+    if len({v.change_digest for v in submitted}) != 1:
+        return ConsensusResult(ConsensusState.NEEDS_EVIDENCE, submitted, (), "votes refer to different change digests")
+    return ConsensusResult(ConsensusState.ACCEPT, submitted, (), "all required workers affirmed the same change digest with evidence")
