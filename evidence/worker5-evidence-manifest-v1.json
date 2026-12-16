@@ -1,0 +1,45 @@
+{
+  "manifest_version": "1.0.0",
+  "author": "Zachary Dakota Hulse",
+  "worker": "5/8",
+  "title": "HeavenzFire UnifiedField AI Capability Discovery and Authorized Execution",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "heavenzfire/unifiedfield-ai-discovery-authorized-execution-zachary-dakota-hulse",
+  "contract": "docs/UNIFIEDFIELD_AI_AUTHORIZATION_CONTRACT_V1.md",
+  "evidence_status": "implementation_candidate_pending_independent_consensus",
+  "consensus": {
+    "encoding": {
+      "reject": -1,
+      "abstain": 0,
+      "approve": 1
+    },
+    "required_independent_approvals": 2,
+    "self_approval_allowed": false,
+    "unresolved_reject_blocks_readiness": true,
+    "external_verdicts": []
+  },
+  "verification": {
+    "test_file": "tests/test_authorized_execution.py",
+    "test_command": "python -m unittest discover -s tests -p 'test_authorized_execution.py' -v",
+    "test_status": "local_patch_candidate_tests_passed_13; remote_branch_tests_not_run",
+    "coverage_claimed": false
+  },
+  "privacy": {
+    "telemetry": false,
+    "network_dependency": false,
+    "remote_discovery": false,
+    "local_first": true
+  },
+  "resilience": {
+    "offline_local_registry": true,
+    "ethernet_specific_integration": "not_implemented; requires independent worker contract",
+    "remote_identity_failure_policy": "fail_closed"
+  },
+  "known_blockers": [
+    "External layer verdicts not yet received",
+    "Production identity and signed provenance adapters not integrated",
+    "Durable multi-process grant and idempotency stores not integrated",
+    "Cooperative timeout and compensation adapters require integration tests",
+    "Ethernet resilience integration requires independent worker contract"
+  ]
+}
