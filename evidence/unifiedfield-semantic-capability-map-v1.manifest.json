@@ -93,9 +93,24 @@
     "limitation": "The connected GitHub repository interface supports file and Git operations but did not provide a command runner for executing Jest in the repository."
   },
   "ledger_interoperability": {
-    "format": "heavenzfire.event.v1",
+    "format": "heavenzfire.evidence.v1",
     "write_performed": false,
-    "notes": "Manifest is compatible with the append-only evidence convention; no ledger mutation is claimed."
+    "record_envelope": [
+      "schema",
+      "sequence",
+      "event_id",
+      "event_type",
+      "actor",
+      "author",
+      "timestamp_unix",
+      "previous_hash",
+      "payload",
+      "record_hash"
+    ],
+    "hash": "SHA-256",
+    "signature": "optional Ed25519",
+    "legacy_heavenzfire_event_v1_compatibility": "unverified",
+    "notes": "Manifest is a read-only evidence reference; this worker did not write to or mutate the append-only ledger."
   },
   "authorship": "Zachary Dakota Hulse",
   "evidence_contract": {
