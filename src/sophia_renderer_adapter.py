@@ -98,7 +98,7 @@ def validate_pose_command(
     for name, value in (("issued_at_ms", issued), ("expires_at_ms", expires), ("now_ms", now_ms)):
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise AdapterContractError(name + " must be a non-negative integer")
-    if expires <= issued or expires - issued > MAX_TTL_MS or now_ms < issued or now_ms > expires:
+    if expires <= issued or expires - issued > MAX_TTL_MS or now_ms < issued or now_ms >= expires:
         raise AdapterContractError("pose command is expired, not yet valid, or exceeds maximum TTL")
     request_id = envelope["request_id"]
     if not isinstance(request_id, str) or not request_id.strip() or len(request_id) > 128:
