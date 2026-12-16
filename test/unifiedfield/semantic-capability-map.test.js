@@ -30,6 +30,7 @@ describe('HeavenzFire UnifiedField Semantic Capability Map', () => {
     expect(stableStringify(first)).toBe(stableStringify(second));
     expect(searchLocalIndex(first, 'metadata').map(item => item.id))
       .toEqual(searchLocalIndex(second, 'metadata').map(item => item.id));
+    expect(searchLocalIndex(first, 'ethernet link')[0].inputs.length).toBeGreaterThan(0);
   });
 
   test('resolves aliases to canonical IDs without granting authority', () => {
