@@ -1,0 +1,75 @@
+# HeavenzFire UnifiedField Semantic Capability Map — Interface Contract v1.0.0
+
+**Author and project owner:** Zachary Dakota Hulse  
+**Contract ID:** `heavenzfire.unifiedfield.semantic-capability-map`  
+**Version:** `1.0.0`  
+**Implementation:** `src/unifiedfield/semantic-capability-map.js`  
+**Canonical data:** `unifiedfield/semantic-capability-map/v1/capabilities.json`
+
+## 1. Security boundary
+
+This map is descriptive metadata. It MUST NOT make authorization decisions, mint credentials, grant scopes, dispatch tools, invoke WebMCP, execute code, or mutate network state. A consumer MUST obtain authorization from the designated authorization-security layer and MUST independently verify execution results. Capability metadata is not a grant, token, policy decision, or proof of permission.
+
+All descriptors declare `delegation: forbidden`. Scope names and scope ceilings describe declared intent only; they are not enforced permissions.
+
+## 2. Canonical descriptor
+
+Each capability has a globally unique, stable `uf.*` canonical ID; semantic version; human-readable name and meaning; semantic type; typed inputs and outputs; declared side effects; risk class (`low | moderate | high | critical)); prerequisite and dependency IDs; descriptive authorization scope requirements and ceiling; aliases; and graph-root metadata (`entrypoint` / `standalone`).
+
+Canonical IDs are immutable identifiers. Meaning changes require a version increment and review; breaking changes require a major version. Additive optional fields or capabilities require a minor version. Editorial corrections that do not alter semantics require a patch version. Removed IDs MUST remain represented by an explicit deprecated/tombstone record in a future migration contract; IDs MUST NOT be silently reused.
+
+## 3. Semantic and alias rules
+
+Semantic types are declared from the contract vocabulary: `string`, `boolean`, `integer`, `number`, `object`, `array`, `bytes`, `uri`, `timestamp`, `capability-id`, `scope-id`, `evidence-ref`, `network-interface`, and `decision-record`.
+
+Aliases are discovery conveniences only. Normalize with Unicode NFKC, trim, lowercase using en-US, and collapse whitespace/underscore/hyphen runs. Alias collisions across canonical IDs are validation errors; ambiguous aliases MUST return an ambiguous result, never select a winner. Consumers MUST persist canonical IDs, not aliases.
+
+## 4. Graph model and validation
+
+Edges are directed from a capability to each prerequisite/dependency. Validation rejects:
+- duplicate or malformed canonical IDs;
+- invalid versions, missing semantic fields, or invalid risk classes;
+- missing prerequisite/dependency references;
+- dependency cycles;
+- unreferenced non-entrypoint/non-standalone capabilities;
+- duplicate normalized names or aliases;
+- alias/canonical-ID collisions; and
+- privilege-escalation paths where a dependency's declared required scopes exceed its parent's declared scope ceiling.
+
+These checks are structural diagnostics, not authorization enforcement. Graph traversal and index ordering are deterministic.
+
+## 5. Local indexing and search
+
+The implementation uses only Node.js built-ins. It performs no network requests, telemetry, analytics, remote model calls, or background synchronization. Index records are sorted by canonical ID. Search normalizes query text and sorts equal-score results by canonical ID. Empty queries return no results. Search is descriptive and returns metadata only.
+
+## 6. Integration interface contract
+
+| Worker layer | Required semantic integration |
+|---|---|
+| Authorization security | Consume canonical IDs and descriptive scope metadata; independently decide authorization. Never treat map membership as permission. |
+| `llms.txt` discovery | Publish stable canonical IDs, contract version, and local documentation references. Discovery is not a grant. |
+| Owned WebMCP registry | Bind tool declarations to canonical capability IDs and typed schemas. Registry metadata must not imply invocation permission. |
+| AI discovery / authorized execution | Discovery may resolve IDs and schemas; execution must separately request authorization and obey the authorization worker's decision. |
+| Verification | Verify schema conformance, provenance, execution result, and independent verdict evidence. |
+| Privacy | Preserve local-first operation, no telemetry, no extraction, and no network requirement for map lookup. |
+| Ethernet resilience | Treat the map and its index as available offline; network status inspection must not change interface state. |
+
+## 7. Ternary consensus and readiness
+
+Verdicts are `-1 reject`, `0 abstain/insufficient evidence`, and `+1 approve`. Each verdict must identify a distinct connected layer, reviewer identity, contract version, evidence reference, and rationale. The map worker MUST NOT self-approve. Readiness requires at least two independent +1 verdicts from connected layers and zero unresolved -1 verdicts. Missing reviews and abstentions leave status pending. No approval is inferred from a successful local test.
+
+## 8. Evidence and ledger interoperability
+
+The evidence manifest records artifact hashes, validation/test evidence, and review status. It is compatible with the append-only `heavenzfire.event.v1` evidence-ledger convention but does not write to or mutate that ledger. Evidence entries must be append-only; corrections reference prior evidence rather than silently overwriting it.
+
+## 9. Tests
+
+Run from repository root:
+
+```bash
+npx jest test/unifiedfield/semantic-capability-map.test.js --runInBand
+```
+
+Tests cover schema validation, deterministic local indexing/search, alias resolution, cycle detection, orphan references/capabilities, ambiguous aliases, privilege-escalation paths, malformed IDs, and input immutability.
+
+**Authorship:** Zachary Dakota Hulse
