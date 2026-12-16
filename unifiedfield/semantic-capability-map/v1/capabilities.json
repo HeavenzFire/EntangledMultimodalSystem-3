@@ -51,10 +51,10 @@
       "dependencies": [],
       "authorization": {
         "required_scopes": [
-          "capability.map.read"
+          "capability-map:read"
         ],
         "scope_ceiling": [
-          "capability.map.read"
+          "capability-map:read"
         ],
         "delegation": "forbidden"
       },
@@ -98,10 +98,10 @@
       ],
       "authorization": {
         "required_scopes": [
-          "capability.map.read"
+          "capability-map:read"
         ],
         "scope_ceiling": [
-          "capability.map.read"
+          "capability-map:read"
         ],
         "delegation": "forbidden"
       },
@@ -140,12 +140,12 @@
       ],
       "authorization": {
         "required_scopes": [
-          "capability.map.read",
-          "authorization.metadata.read"
+          "capability-map:read",
+          "authorization:read-metadata"
         ],
         "scope_ceiling": [
-          "capability.map.read",
-          "authorization.metadata.read"
+          "capability-map:read",
+          "authorization:read-metadata"
         ],
         "delegation": "forbidden"
       },
@@ -184,12 +184,12 @@
       ],
       "authorization": {
         "required_scopes": [
-          "capability.map.read",
-          "discovery.metadata.read"
+          "capability-map:read",
+          "discovery:read-metadata"
         ],
         "scope_ceiling": [
-          "capability.map.read",
-          "discovery.metadata.read"
+          "capability-map:read",
+          "discovery:read-metadata"
         ],
         "delegation": "forbidden"
       },
@@ -228,12 +228,12 @@
       ],
       "authorization": {
         "required_scopes": [
-          "capability.map.read",
-          "registry.metadata.read"
+          "capability-map:read",
+          "registry:read-metadata"
         ],
         "scope_ceiling": [
-          "capability.map.read",
-          "registry.metadata.read"
+          "capability-map:read",
+          "registry:read-metadata"
         ],
         "delegation": "forbidden"
       },
@@ -274,14 +274,14 @@
       ],
       "authorization": {
         "required_scopes": [
-          "capability.map.read",
-          "discovery.metadata.read",
-          "registry.metadata.read"
+          "capability-map:read",
+          "discovery:read-metadata",
+          "registry:read-metadata"
         ],
         "scope_ceiling": [
-          "capability.map.read",
-          "discovery.metadata.read",
-          "registry.metadata.read"
+          "capability-map:read",
+          "discovery:read-metadata",
+          "registry:read-metadata"
         ],
         "delegation": "forbidden"
       },
@@ -320,12 +320,12 @@
       ],
       "authorization": {
         "required_scopes": [
-          "capability.map.read",
-          "evidence.metadata.read"
+          "capability-map:read",
+          "evidence:read-metadata"
         ],
         "scope_ceiling": [
-          "capability.map.read",
-          "evidence.metadata.read"
+          "capability-map:read",
+          "evidence:read-metadata"
         ],
         "delegation": "forbidden"
       },
@@ -364,12 +364,12 @@
       ],
       "authorization": {
         "required_scopes": [
-          "capability.map.read",
-          "privacy.metadata.read"
+          "capability-map:read",
+          "privacy:read-metadata"
         ],
         "scope_ceiling": [
-          "capability.map.read",
-          "privacy.metadata.read"
+          "capability-map:read",
+          "privacy:read-metadata"
         ],
         "delegation": "forbidden"
       },
@@ -408,12 +408,12 @@
       ],
       "authorization": {
         "required_scopes": [
-          "capability.map.read",
-          "network.metadata.read"
+          "capability-map:read",
+          "network:read-metadata"
         ],
         "scope_ceiling": [
-          "capability.map.read",
-          "network.metadata.read"
+          "capability-map:read",
+          "network:read-metadata"
         ],
         "delegation": "forbidden"
       },
@@ -422,9 +422,345 @@
       ],
       "entrypoint": true,
       "standalone": false
+    },
+    {
+      "id": "uf.resilience.ethernet.link.inspect",
+      "version": "1.0.0",
+      "name": "Inspect Ethernet link health",
+      "description": "Evaluate link-up state, flap count, negotiated speed/duplex, and physical-path health using P01 LinkGuard. Read-only; unknown evidence abstains.",
+      "semantic_type": "decision-record",
+      "inputs": [
+        {
+          "name": "link_up",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "flap_count",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "speed_mbps",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "duplex",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "physical_path_ok",
+          "type": "boolean",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "guard_result",
+          "type": "decision-record",
+          "required": true
+        }
+      ],
+      "side_effects": [],
+      "risk_class": "low",
+      "prerequisites": [
+        "uf.map.search"
+      ],
+      "dependencies": [
+        "uf.map.search"
+      ],
+      "authorization": {
+        "required_scopes": [
+          "capability-map:read",
+          "ethernet:link:read"
+        ],
+        "scope_ceiling": [
+          "capability-map:read",
+          "ethernet:link:read"
+        ],
+        "delegation": "forbidden"
+      },
+      "aliases": [
+        "ethernet.link.inspect",
+        "P01-LinkGuard"
+      ],
+      "entrypoint": true,
+      "standalone": false
+    },
+    {
+      "id": "uf.resilience.ethernet.route.inspect",
+      "version": "1.0.0",
+      "name": "Inspect Ethernet route health",
+      "description": "Evaluate route presence, reachability, route path, failover state, and pinned gateway using P02 RouteGuard. Read-only; unknown evidence abstains.",
+      "semantic_type": "decision-record",
+      "inputs": [
+        {
+          "name": "route_present",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "reachable",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "route_path",
+          "type": "array",
+          "required": true
+        },
+        {
+          "name": "failover_active",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "expected_gateway",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "guard_result",
+          "type": "decision-record",
+          "required": true
+        }
+      ],
+      "side_effects": [],
+      "risk_class": "moderate",
+      "prerequisites": [
+        "uf.map.search"
+      ],
+      "dependencies": [
+        "uf.map.search"
+      ],
+      "authorization": {
+        "required_scopes": [
+          "capability-map:read",
+          "ethernet:route:read"
+        ],
+        "scope_ceiling": [
+          "capability-map:read",
+          "ethernet:route:read"
+        ],
+        "delegation": "forbidden"
+      },
+      "aliases": [
+        "ethernet.route.inspect",
+        "P02-RouteGuard"
+      ],
+      "entrypoint": true,
+      "standalone": false
+    },
+    {
+      "id": "uf.resilience.ethernet.dns.resolve-cached",
+      "version": "1.0.0",
+      "name": "Resolve DNS from trusted local cache",
+      "description": "Evaluate trusted resolver identity, cached answers, offline mode, TTL, and rebinding scope using P03 DNSGuard. No network lookup is implied by this descriptor.",
+      "semantic_type": "decision-record",
+      "inputs": [
+        {
+          "name": "hostname",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "resolver_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "trusted_resolvers",
+          "type": "array",
+          "required": true
+        },
+        {
+          "name": "answers",
+          "type": "array",
+          "required": true
+        },
+        {
+          "name": "offline",
+          "type": "boolean",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "guard_result",
+          "type": "decision-record",
+          "required": true
+        }
+      ],
+      "side_effects": [],
+      "risk_class": "moderate",
+      "prerequisites": [
+        "uf.map.search"
+      ],
+      "dependencies": [
+        "uf.map.search"
+      ],
+      "authorization": {
+        "required_scopes": [
+          "capability-map:read",
+          "ethernet:dns:read"
+        ],
+        "scope_ceiling": [
+          "capability-map:read",
+          "ethernet:dns:read"
+        ],
+        "delegation": "forbidden"
+      },
+      "aliases": [
+        "ethernet.dns.resolve_cached",
+        "P03-DNSGuard"
+      ],
+      "entrypoint": true,
+      "standalone": false
+    },
+    {
+      "id": "uf.resilience.ethernet.continuity.checkpoint",
+      "version": "1.0.0",
+      "name": "Checkpoint offline continuity state",
+      "description": "Describe P04 local queue enqueue/checkpoint/resume operations. Enqueue and checkpoint write local state; resume requires an unchanged authorization fingerprint and never widens permission.",
+      "semantic_type": "decision-record",
+      "inputs": [
+        {
+          "name": "operation",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "record_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "payload",
+          "type": "bytes",
+          "required": false
+        },
+        {
+          "name": "authorization_context",
+          "type": "object",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "continuity_result",
+          "type": "decision-record",
+          "required": true
+        }
+      ],
+      "side_effects": [
+        "local_state_write"
+      ],
+      "risk_class": "high",
+      "prerequisites": [
+        "uf.map.search"
+      ],
+      "dependencies": [
+        "uf.map.search"
+      ],
+      "authorization": {
+        "required_scopes": [
+          "capability-map:read",
+          "ethernet:continuity:write"
+        ],
+        "scope_ceiling": [
+          "capability-map:read",
+          "ethernet:continuity:write"
+        ],
+        "delegation": "forbidden"
+      },
+      "aliases": [
+        "ethernet.continuity.checkpoint",
+        "P04-ContinuityGuard"
+      ],
+      "entrypoint": true,
+      "standalone": false
+    },
+    {
+      "id": "uf.resilience.ethernet.mesh.reconcile",
+      "version": "1.0.0",
+      "name": "Reconcile trusted Ethernet mesh peers",
+      "description": "Describe P05 peer admission and deterministic partition reconciliation against pre-existing local trust roots. Reconciliation may write local mesh state; no automatic enrollment.",
+      "semantic_type": "decision-record",
+      "inputs": [
+        {
+          "name": "operation",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "peer_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "message",
+          "type": "bytes",
+          "required": false
+        },
+        {
+          "name": "signature",
+          "type": "bytes",
+          "required": false
+        },
+        {
+          "name": "events",
+          "type": "array",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "mesh_result",
+          "type": "decision-record",
+          "required": true
+        }
+      ],
+      "side_effects": [
+        "local_state_write"
+      ],
+      "risk_class": "high",
+      "prerequisites": [
+        "uf.map.search"
+      ],
+      "dependencies": [
+        "uf.map.search"
+      ],
+      "authorization": {
+        "required_scopes": [
+          "capability-map:read",
+          "ethernet:mesh:write"
+        ],
+        "scope_ceiling": [
+          "capability-map:read",
+          "ethernet:mesh:write"
+        ],
+        "delegation": "forbidden"
+      },
+      "aliases": [
+        "ethernet.mesh.reconcile",
+        "P05-MeshGuard"
+      ],
+      "entrypoint": true,
+      "standalone": false
     }
   ],
   "discovery_advertisement": false,
   "discovery_note": "This is a descriptive metadata catalogue, not an llms.txt or execution allowlist. Do not advertise executable capabilities without current authorization evidence and independent verification.",
-  "schema_ref": "unifiedfield/semantic-capability-map/v1/schema.json"
+  "schema_ref": "unifiedfield/semantic-capability-map/v1/schema.json",
+  "equivalence_policy": {
+    "normalization": "Unicode NFKC; trim; lowercase en-US; collapse whitespace, underscore, and hyphen runs.",
+    "aliases_are_authority": false,
+    "unknown_external_identifiers": "not_found; never infer or coerce",
+    "canonical_storage": "canonical uf.* IDs only",
+    "rule": "Only aliases explicitly declared on a descriptor resolve to that canonical ID; collisions are validation errors."
+  }
 }
