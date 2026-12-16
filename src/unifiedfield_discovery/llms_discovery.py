@@ -48,10 +48,13 @@ def _strict_json(data: bytes, limit: int) -> dict[str, Any]:
 def _safe_link(target: str) -> bool:
     if any(ord(ch) < 32 for ch in target) or "\\" in target:
         return False
-    parsed = urlsplit(target)
-    if parsed.scheme:
-        return parsed.scheme.lower() == "https" and bool(parsed.netloc) and not parsed.username and not parsed.password
-    return not parsed.netloc and not target.startswith(("//", "/", ".."))
+    try:
+        parsed = urlsplit(target)
+        if parsed.scheme:
+            return parsed.scheme.lower() == "https" and bool(parsed.netloc) and not parsed.username and not parsed.password
+        return not parsed.netloc and not target.startswith(("//", "/", ".."))
+    except ValueError:
+        return False
 
 
 def parse_llms_text(text: str, max_bytes: int = MAX_DOCUMENT_BYTES) -> dict[str, Any]:
@@ -92,18 +95,23 @@ def validate_manifest(manifest: dict[str, Any]) -> None:
     if not isinstance(layers, list):
         raise DiscoveryError("layer_verification must be a list")
     for layer in layers:
-        if not isinstance(layer, dict) or layer.get("verdict") not in (-1, 0, 1):
-            raise DiscoveryError("layer verdict must be -1, 0, or +1")
+        verdict = layer.get("verdict") if isinstance(layer, dict) else None
+        if isinstance(verdict, bool) or verdict not in (-1, 0, 1):
+            raise DiscoveryError("layer verdict must be integer -1, 0, or +1")
 
 
 def evaluate_consensus(verdicts: Iterable[dict[str, Any]], self_id: str) -> dict[str, Any]:
-    """Require two independent +1s with evidence; any independent -1 blocks."""
+    """Require two independent +1s with evidence; deduplicate worker IDs; any -1 blocks."""
     independent = [v for v in verdicts if v.get("worker_id") != self_id]
-    rejects = [v for v in independent if v.get("verdict") == -1]
-    approvals = [v for v in independent if v.get("verdict") == 1 and v.get("evidence_ref")]
+    rejects = [v for v in independent if not isinstance(v.get("verdict"), bool) and v.get("verdict") == -1]
+    approval_ids = {
+        v.get("worker_id") for v in independent
+        if not isinstance(v.get("verdict"), bool)
+        and v.get("verdict") == 1 and v.get("evidence_ref") and v.get("worker_id")
+    }
     return {
-        "ready": len(approvals) >= 2 and not rejects,
-        "independent_approvals": len(approvals),
+        "ready": len(approval_ids) >= 2 and not rejects,
+        "independent_approvals": len(approval_ids),
         "unresolved_rejections": len(rejects),
         "abstentions": sum(v.get("verdict") == 0 for v in independent),
     }
@@ -151,6 +159,8 @@ def verify_cache(cache_path: Path, max_age_seconds: int | None = None, now: int 
         metadata = _strict_json(meta_path.read_bytes(), 16_384)
     except OSError as exc:
         return {"valid": False, "reason": "cache_missing", "error": str(exc)}
+    except DiscoveryError:
+        return {"valid": False, "reason": "metadata_invalid"}
     actual = hashlib.sha256(payload).hexdigest()
     if metadata.get("author") != AUTHOR or metadata.get("schema") != "heavenzfire.unifiedfield.cache.v1":
         return {"valid": False, "reason": "metadata_invalid"}
@@ -159,6 +169,35 @@ def verify_cache(cache_path: Path, max_age_seconds: int | None = None, now: int 
     age = (int(time.time()) if now is None else now) - int(metadata.get("cached_at_epoch", 0))
     stale = max_age_seconds is not None and age > max_age_seconds
     return {"valid": not stale, "reason": "stale" if stale else "ok", "sha256": actual, "age_seconds": age}
+
+
+def canonical_manifest_payload(manifest: dict[str, Any]) -> bytes:
+    """Canonical signing bytes; detached signature metadata is excluded entirely."""
+    unsigned = {key: value for key, value in manifest.items() if key != "signature"}
+    return json.dumps(unsigned, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def sign_manifest_file(manifest_path: Path, private_key_path: Path, signature_path: Path, key_id: str) -> dict[str, Any]:
+    """Sign a manifest with an operator-owned Ed25519 PEM key; key never enters repo."""
+    manifest = _strict_json(manifest_path.read_bytes(), 131_072)
+    validate_manifest(manifest)
+    try:
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        key = serialization.load_pem_private_key(private_key_path.read_bytes(), password=None)
+        if not isinstance(key, Ed25519PrivateKey):
+            raise DiscoveryError("signing key must be Ed25519")
+        signature = key.sign(canonical_manifest_payload(manifest))
+    except ImportError as exc:
+        raise DiscoveryError("cryptography package required for Ed25519 signing") from exc
+    _atomic_write(signature_path, signature)
+    manifest["signature"] = {
+        "algorithm": "Ed25519", "status": "signed",
+        "signature_file": signature_path.name, "public_key_id": key_id,
+        "key_provisioning": "trusted public key supplied out-of-band",
+    }
+    _atomic_write(manifest_path, (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    return manifest["signature"]
 
 
 def verify_ed25519_signature(payload: bytes, signature: bytes, public_key_pem: bytes) -> bool:
@@ -173,3 +212,11 @@ def verify_ed25519_signature(payload: bytes, signature: bytes, public_key_pem: b
         return True
     except Exception:
         return False
+
+
+def verify_manifest_signature(manifest: dict[str, Any], signature: bytes, public_key_pem: bytes) -> bool:
+    """Verify signed manifest against a caller-provisioned trusted public key."""
+    metadata = manifest.get("signature", {})
+    if metadata.get("algorithm") != "Ed25519" or metadata.get("status") != "signed":
+        return False
+    return verify_ed25519_signature(canonical_manifest_payload(manifest), signature, public_key_pem)

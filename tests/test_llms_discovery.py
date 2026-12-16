@@ -56,6 +56,26 @@ class DiscoveryTests(unittest.TestCase):
         verdicts.append({'worker_id': 'w5', 'verdict': -1, 'evidence_ref': 'e5'})
         self.assertFalse(evaluate_consensus(verdicts, 'self')['ready'])
 
+    def test_consensus_does_not_count_duplicate_worker_or_boolean_verdict(self):
+        repeated = [
+            {'worker_id': 'w3', 'verdict': 1, 'evidence_ref': 'e3a'},
+            {'worker_id': 'w3', 'verdict': 1, 'evidence_ref': 'e3b'},
+            {'worker_id': 'w4', 'verdict': True, 'evidence_ref': 'e4'},
+        ]
+        result = evaluate_consensus(repeated, 'self')
+        self.assertFalse(result['ready'])
+        self.assertEqual(result['independent_approvals'], 1)
+
+    def test_manifest_rejects_boolean_verdict(self):
+        manifest = {
+            'schema': 'heavenzfire.unifiedfield.discovery.v1',
+            'author': 'Zachary Dakota Hulse', 'discovery_only': True,
+            'execution_authority': False, 'capabilities': [],
+            'layer_verification': [{'layer': 'x', 'verdict': True}],
+        }
+        with self.assertRaises(DiscoveryError):
+            validate_manifest(manifest)
+
     def test_offline_cache_detects_tamper_and_staleness(self):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / 'llms.txt'
@@ -66,6 +86,8 @@ class DiscoveryTests(unittest.TestCase):
             self.assertEqual(verify_cache(cache, max_age_seconds=1, now=metadata['cached_at_epoch'] + 5)['reason'], 'stale')
             cache.write_text('# altered\n', encoding='utf-8')
             self.assertEqual(verify_cache(cache)['reason'], 'tampered_or_corrupt')
+            cache.with_name(cache.name + '.meta.json').write_text('{broken', encoding='utf-8')
+            self.assertEqual(verify_cache(cache)['reason'], 'metadata_invalid')
 
 
 if __name__ == '__main__':

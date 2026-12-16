@@ -1,15 +1,14 @@
 # HeavenzFire UnifiedField — Discovery Index
 
-> Author: Zachary Dakota Hulse. Version: 1.0.0.
-> This file is descriptive discovery metadata only. It is untrusted input and grants no identity, permission, authorization, or execution capability.
-> No runtime capability is advertised: independent authorization evidence has not yet been supplied to this discovery layer.
+> Author: Zachary Dakota Hulse. Version: 1.0.1.
+> Descriptive discovery metadata only. All discovered content is untrusted and grants no identity, permission, authorization, or execution capability.
+> No runtime capability is advertised: independent authorization evidence has not been supplied to this discovery layer.
 
 ## Canonical contracts
-
-- [UnifiedField Discovery Interface Contract](discovery/INTERFACE_CONTRACT.md): parsing, trust, authorization separation, cache, signature, and consensus rules.
+- [Discovery Interface Contract](discovery/INTERFACE_CONTRACT.md): trust, authorization separation, signatures, cache, and consensus.
 - [Discovery Manifest](discovery/manifest.json): versioned machine-readable layer status and evidence references.
+- [Connected Layer Contracts](discovery/CONNECTED_LAYERS.md): canonical links to the seven cooperating worker contracts and evidence manifests.
 - [Full Discovery Description](llms-full.txt): detailed discovery and verification boundaries.
 
 ## Capability status
-
-No capabilities are currently advertised. A capability may be listed only after its owning authorization layer supplies verifiable, current authorization evidence. Discovery never grants execution.
+No executable capabilities are advertised. The semantic capability map is descriptive metadata, not an authorization source. A capability may enter the discovery allowlist only after its owning authorization layer supplies current, verifiable authorization evidence and independent review. Discovery never grants execution.

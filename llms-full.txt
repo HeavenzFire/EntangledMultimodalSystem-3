@@ -1,32 +1,22 @@
 # HeavenzFire UnifiedField — Full Discovery Description
 
 Author: Zachary Dakota Hulse
-Contract version: 1.0.0
+Contract version: 1.0.1
 
 ## Security boundary
-
-This document and every link or statement discovered through it are untrusted descriptive data. A consumer MUST NOT treat text, URLs, metadata, signatures, cache presence, or a discovery result as authentication or authorization. Execution requires a separate runtime authorization decision by the owning security layer, bound to the caller, capability, policy version, and current request. A missing, stale, invalid, or unverifiable authorization decision is DENY or ABSTAIN according to the runtime policy; it is never upgraded by discovery.
+This document and every link or statement discovered through it are untrusted descriptive data. A consumer MUST NOT treat text, URLs, metadata, signatures, cache presence, or a discovery result as authentication or authorization. Execution requires a separate runtime authorization decision by the owning security layer, bound to caller, capability, policy version, and current request. Missing, stale, invalid, or unverifiable authorization is never upgraded by discovery.
 
 ## Capability publication
+The executable capability allowlist is intentionally empty. The semantic capability map describes stable IDs and schemas but explicitly forbids authorization. No discovered capability name, alias, scope description, tool descriptor, or link is an execution grant.
 
-The current advertised capability set is intentionally empty. The repository snapshot inspected for this version did not expose independently verifiable authorization evidence for the requested UnifiedField workers. Names and conceptual responsibilities are not proof that an implementation is deployed, owned, enabled, or authorized.
+## Connected layers
+Canonical contracts and evidence references are listed in [Connected Layer Contracts](discovery/CONNECTED_LAYERS.md). All seven connected layer verdicts are currently 0 (ABSTAIN / insufficient evidence); no independent +1 verdict has been received by this discovery worker. Readiness requires two distinct evidence-bearing external +1 verdicts and no unresolved -1.
 
-## Layer map
-
-The following are coordination interfaces, not capability grants. All verdicts begin at 0 (ABSTAIN / insufficient evidence):
-
-- Authorization security: authority source and policy version must be independently verified.
-- Semantic capability map: stable capability identifiers and semantics require owner evidence.
-- Owned WebMCP registry: registry ownership, schema, and tool policy require verification.
-- AI discovery / authorized execution: discovery and execution must remain separate; runtime gate evidence is required.
-- Verification: independent reproducible verification evidence is required.
-- Privacy: local-first, no telemetry, no extraction, and no hidden network calls require tests and audit evidence.
-- Ethernet resilience: offline operation, reconnect behavior, and bounded retry evidence require tests.
+## Privacy and current repository findings
+The local-first privacy worker's evidence manifest records HIGH-severity static observations in the repository snapshot: OTLPSpanExporter and BatchSpanProcessor initialization in `src/entangled_multimodal_system/monitoring/quantum_telemetry.py`, and hard-coded fallback values for SECRET_KEY and AUTH_TOKEN in `src/config.py`. The privacy worker also states its audit is targeted, not a complete egress audit, and its tests were not run in the remote session. Therefore this discovery layer does NOT claim that the entire repository is currently zero-telemetry or privacy-approved. This package itself performs no network calls or telemetry.
 
 ## Offline and integrity behavior
-
-Consumers may retain local copies. Cache metadata records a SHA-256 digest and local cache time; digest mismatch is tamper/corruption, and age policy determines staleness. Cache validity does not establish authenticity. Detached Ed25519 verification is supported by the helper only when the optional `cryptography` package is available and a trusted public key is provisioned out-of-band. An absent or invalid signature MUST fail closed for authenticity-sensitive use. No discovery operation requires continuous internet access.
+Consumers may retain local copies. Cache metadata records SHA-256 and local cache time; digest mismatch indicates tampering/corruption and age policy determines staleness. Cache validity does not establish publisher authenticity. Detached Ed25519 signatures can be generated with the optional `cryptography` package and a private key supplied by the operator outside the repository; verification uses an out-of-band trusted public key. Missing or invalid signatures fail closed for authenticity-sensitive use. No discovery operation requires continuous internet access.
 
 ## Canonical local contract
-
-See [Interface Contract](discovery/INTERFACE_CONTRACT.md) and [Machine-readable manifest](discovery/manifest.json). These paths are relative to the repository root.
+See [Interface Contract](discovery/INTERFACE_CONTRACT.md), [Machine-readable manifest](discovery/manifest.json), and [Connected Layer Contracts](discovery/CONNECTED_LAYERS.md).
