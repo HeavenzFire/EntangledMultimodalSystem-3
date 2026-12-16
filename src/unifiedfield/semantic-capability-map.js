@@ -59,6 +59,16 @@ function validateCapabilityMap(document) {
     if (!capability.name || !capability.description || !capability.semantic_type) {
       errors.push({ code: 'INCOMPLETE_SEMANTICS', id, message: 'Name, description, and semantic_type are required.' });
     }
+    if (!(document.semantic_types || []).includes(capability.semantic_type)) {
+      errors.push({ code: 'UNKNOWN_SEMANTIC_TYPE', id, semantic_type: capability.semantic_type, message: 'semantic_type must belong to the contract vocabulary.' });
+    }
+    for (const field of ['inputs', 'outputs']) {
+      for (const item of capability[field] || []) {
+        if (!item || typeof item.name !== 'string' || !item.name || !(document.semantic_types || []).includes(item.type)) {
+          errors.push({ code: 'INVALID_IO_SEMANTIC_TYPE', id, field, message: 'Each input/output requires a name and a declared semantic type.' });
+        }
+      }
+    }
     if (!RISK_CLASSES.has(capability.risk_class)) {
       errors.push({ code: 'INVALID_RISK_CLASS', id, message: 'risk_class must be low, moderate, high, or critical.' });
     }
@@ -85,6 +95,14 @@ function validateCapabilityMap(document) {
       const prior = aliasOwners.get(key);
       if (prior && prior !== id) errors.push({ code: 'AMBIGUOUS_ALIAS', id, conflicts_with: prior, alias, message: 'Alias resolves to multiple canonical IDs.' });
       else aliasOwners.set(key, id);
+    }
+  }
+
+  for (const [alias, owner] of aliasOwners) {
+    const namedOwner = meaningOwners.get(alias);
+    if (namedOwner && namedOwner !== owner) {
+      errors.push({ code: 'AMBIGUOUS_MEANING', id: owner, conflicts_with: namedOwner, alias,
+        message: 'An alias collides with another capability name.' });
     }
   }
 
@@ -131,9 +149,9 @@ function validateCapabilityMap(document) {
     }
   }
 
-  const canonicalIds = new Set(byId.keys());
+  const canonicalIds = new Set([...byId.keys()].map(normalize));
   for (const [alias, owner] of aliasOwners) {
-    if (canonicalIds.has(alias) && alias !== owner) {
+    if (canonicalIds.has(alias) && alias !== normalize(owner)) {
       errors.push({ code: 'ALIAS_CANONICAL_COLLISION', alias, id: owner, message: 'Alias collides with another canonical ID.' });
     }
   }
