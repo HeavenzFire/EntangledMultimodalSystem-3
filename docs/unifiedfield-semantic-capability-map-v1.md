@@ -43,7 +43,7 @@ These checks are structural diagnostics, not authorization enforcement. Graph tr
 
 ## 5. Local indexing and search
 
-The implementation uses only Node.js built-ins. It performs no network requests, telemetry, analytics, remote model calls, or background synchronization. Index records are sorted by canonical ID. Search normalizes query text and sorts equal-score results by canonical ID. Empty queries return no results. Search is descriptive and returns metadata only.
+The implementation uses only Node.js built-ins. It performs no network requests, telemetry, analytics, remote model calls, or background synchronization. Index records are sorted by locale-independent canonical ID code-point order and retain typed inputs/outputs, side effects, dependencies, and descriptive scope metadata. Search uses locale-independent Unicode lowercase normalization and sorts equal-score results by canonical ID. Empty queries return no results. Search is descriptive and returns metadata only.
 
 ## 6. Integration interface contract
 
