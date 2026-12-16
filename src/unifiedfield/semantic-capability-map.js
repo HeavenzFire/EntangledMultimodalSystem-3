@@ -47,6 +47,18 @@ function validateCapabilityMap(document) {
     errors.push({ code: 'INVALID_VERSION', message: 'contract_version must be semantic version x.y.z.' });
   }
   if (!Array.isArray(document && document.semantic_types)) errors.push({ code: 'INVALID_SEMANTIC_TYPES', message: 'semantic_types must be a declared array.' });
+  if (document && document.discovery_advertisement !== false) {
+    errors.push({ code: 'DISCOVERY_ADVERTISEMENT_ENABLED', message: 'The catalogue must never become an executable discovery allowlist.' });
+  }
+  if (document && document.authorization_binding?.map_decision_authority !== false) {
+    errors.push({ code: 'MAP_AUTHORITY_ENABLED', message: 'The semantic map must never make authorization decisions.' });
+  }
+  if (document && document.equivalence_policy?.aliases_are_authority !== false) {
+    errors.push({ code: 'ALIAS_AUTHORITY_ENABLED', message: 'Aliases must remain descriptive and non-authoritative.' });
+  }
+  if (document && document.authorization_binding?.unknown_mapping !== 'deny') {
+    errors.push({ code: 'UNKNOWN_MAPPING_NOT_DENY', message: 'Unknown capability mappings must fail closed.' });
+  }
   if (!capabilities.length) errors.push({ code: 'EMPTY_MAP', message: 'At least one capability is required.' });
 
   for (const capability of capabilities) {
