@@ -57,6 +57,15 @@ describe('HeavenzFire UnifiedField Semantic Capability Map', () => {
     expect(codes).toContain('ORPHAN_CAPABILITY');
   });
 
+  test('rejects ambiguous names and undeclared semantic types', () => {
+    const broken = structuredClone(fixture);
+    broken.capabilities.find(item => item.id === 'uf.privacy.policy.describe').name = 'Build deterministic local capability index';
+    broken.capabilities.find(item => item.id === 'uf.map.search').semantic_type = 'unregistered-type';
+    const codes = validateCapabilityMap(broken).errors.map(error => error.code);
+    expect(codes).toContain('AMBIGUOUS_MEANING');
+    expect(codes).toContain('UNKNOWN_SEMANTIC_TYPE');
+  });
+
   test('rejects ambiguous aliases and privilege escalation paths', () => {
     const broken = structuredClone(fixture);
     broken.capabilities.find(item => item.id === 'uf.privacy.policy.describe').aliases.push('capability lookup');
