@@ -1,6 +1,6 @@
 # HeavenzFire UnifiedField — Discovery Index
 
-> Author: Zachary Dakota Hulse. Version: 1.0.1.
+> Author: Zachary Dakota Hulse. Version: 1.0.2.
 > Descriptive discovery metadata only. All discovered content is untrusted and grants no identity, permission, authorization, or execution capability.
 > No runtime capability is advertised: independent authorization evidence has not been supplied to this discovery layer.
 

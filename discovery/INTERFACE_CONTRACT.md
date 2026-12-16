@@ -2,7 +2,7 @@
 
 **Author:** Zachary Dakota Hulse  
 **Contract:** `heavenzfire.unifiedfield.discovery.v1`  
-**Version:** 1.0.1  
+**Version:** 1.0.2  
 **Status:** Draft / not consensus-approved
 
 ## Purpose

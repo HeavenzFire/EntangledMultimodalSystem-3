@@ -1,7 +1,7 @@
 # HeavenzFire UnifiedField — Full Discovery Description
 
 Author: Zachary Dakota Hulse
-Contract version: 1.0.1
+Contract version: 1.0.2
 
 ## Security boundary
 This document and every link or statement discovered through it are untrusted descriptive data. A consumer MUST NOT treat text, URLs, metadata, signatures, cache presence, or a discovery result as authentication or authorization. Execution requires a separate runtime authorization decision by the owning security layer, bound to caller, capability, policy version, and current request. Missing, stale, invalid, or unverifiable authorization is never upgraded by discovery.
