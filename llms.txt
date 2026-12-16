@@ -1,0 +1,24 @@
+# HeavenzFire UnifiedField — Owned WebMCP Tool Registry
+# Author: Zachary Dakota Hulse
+# Contract: docs/OWNED_WEBMCP_REGISTRY_V1.md (v1.0.0)
+
+This file is descriptive discovery metadata only. Listing a tool does not confer trust,
+authorization, permission, or execution rights.
+
+## Registry
+- Component: HeavenzFire UnifiedField Owned WebMCP Tool Registry
+- Interface: unifiedfield/webmcp_registry/registry.py
+- Contract: docs/OWNED_WEBMCP_REGISTRY_V1.md
+- Evidence: docs/evidence/OWNED_WEBMCP_REGISTRY_V1.json
+
+## Trust requirements
+Every tool requires a locally trusted signer, valid signed immutable manifest, owner/provenance
+verification, semantic capability binding, pinned schema version and digest, explicit permission
+scopes, sandbox declaration, local dependency integrity, and two independent +1 approvals with
+no -1 verdict. Discovery is never authorization. Revoked or quarantined tools are denied.
+
+## Offline and privacy
+The registry makes no network requests, emits no telemetry, and has no continuous-internet
+dependency. Missing verification material fails closed.
+
+Authorship: Zachary Dakota Hulse.
