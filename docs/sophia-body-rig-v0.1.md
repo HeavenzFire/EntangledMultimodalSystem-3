@@ -86,3 +86,12 @@ does not prove that Muse exposes armature/bone controls, that a Chrome extension
 can access the avatar renderer, or that Meta permits external pose injection.
 Those require platform documentation, authorized integration access, a real
 avatar skeleton/bone map, and an end-to-end test in the target runtime.
+## Renderer adapter implementation step — 2026-12-16
+
+`src/sophia_renderer_adapter.py` now implements a fail-closed local command validator and `RendererAdapter` / `RendererCapabilities` protocol. It requires trusted actual-origin metadata from the host, exact approved-origin match, active consent and established session ID, increasing sequence, bounded command TTL, known canonical joint IDs, unique targets, finite values within canonical joint limits, and explicit renderer units/handedness/axis convention.
+
+The adapter also validates host bone-map completeness and uniqueness. It does not instantiate a 3D engine, perform interpolation, or claim the host has a renderer hook. A real adapter must implement `capabilities()` and `apply_pose()` and must report accepted/rendered/completed as distinct states.
+
+Dependency-free tests: `tests/test_sophia_renderer_adapter.py`; workflow: `.github/workflows/sophia-renderer-adapter-tests.yml`. The repository-wide CI failures observed on this PR are separately blocked by existing dependency setup (PyAudio wheel build, unavailable `unittest-mock`, missing NumPy in Windows test job, and lint parse errors); the new isolated standard-library workflow is intended to report this adapter contract independently.
+
+**Integration boundary:** the renderer contract now matches the handshake PR's established session ID and exact-origin model, but no live extension-to-renderer transport, Muse/Meta armature access, actual host bone map, or rendered animation is implemented.
