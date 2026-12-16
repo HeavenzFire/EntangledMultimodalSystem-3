@@ -31,6 +31,7 @@ function validateCapabilityMap(document) {
   const errors = [];
   const warnings = [];
   const capabilities = Array.isArray(document && document.capabilities) ? document.capabilities : [];
+  const semanticTypes = new Set(Array.isArray(document && document.semantic_types) ? document.semantic_types : []);
   const byId = new Map();
   const meaningOwners = new Map();
   const aliasOwners = new Map();
@@ -41,6 +42,7 @@ function validateCapabilityMap(document) {
   if (!document || !/^\d+\.\d+\.\d+$/.test(document.contract_version || '')) {
     errors.push({ code: 'INVALID_VERSION', message: 'contract_version must be semantic version x.y.z.' });
   }
+  if (!Array.isArray(document && document.semantic_types)) errors.push({ code: 'INVALID_SEMANTIC_TYPES', message: 'semantic_types must be a declared array.' });
   if (!capabilities.length) errors.push({ code: 'EMPTY_MAP', message: 'At least one capability is required.' });
 
   for (const capability of capabilities) {
@@ -59,12 +61,12 @@ function validateCapabilityMap(document) {
     if (!capability.name || !capability.description || !capability.semantic_type) {
       errors.push({ code: 'INCOMPLETE_SEMANTICS', id, message: 'Name, description, and semantic_type are required.' });
     }
-    if (!(document.semantic_types || []).includes(capability.semantic_type)) {
+    if (!semanticTypes.has(capability.semantic_type)) {
       errors.push({ code: 'UNKNOWN_SEMANTIC_TYPE', id, semantic_type: capability.semantic_type, message: 'semantic_type must belong to the contract vocabulary.' });
     }
     for (const field of ['inputs', 'outputs']) {
-      for (const item of capability[field] || []) {
-        if (!item || typeof item.name !== 'string' || !item.name || !(document.semantic_types || []).includes(item.type)) {
+      for (const item of (Array.isArray(capability[field]) ? capability[field] : [])) {
+        if (!item || typeof item.name !== 'string' || !item.name || !semanticTypes.has(item.type)) {
           errors.push({ code: 'INVALID_IO_SEMANTIC_TYPE', id, field, message: 'Each input/output requires a name and a declared semantic type.' });
         }
       }
@@ -89,7 +91,10 @@ function validateCapabilityMap(document) {
       if (prior && prior !== id) errors.push({ code: 'AMBIGUOUS_MEANING', id, conflicts_with: prior, message: 'Two capabilities share the same normalized name.' });
       else meaningOwners.set(meaning, id);
     }
-    for (const alias of capability.aliases || []) {
+    if (capability.aliases !== undefined && !Array.isArray(capability.aliases)) {
+      errors.push({ code: 'INVALID_ALIASES', id, message: 'aliases must be an array when supplied.' });
+    }
+    for (const alias of (Array.isArray(capability.aliases) ? capability.aliases : [])) {
       const key = normalize(alias);
       if (!key) continue;
       const prior = aliasOwners.get(key);
@@ -109,14 +114,20 @@ function validateCapabilityMap(document) {
   const edges = new Map();
   const inbound = new Map([...byId.keys()].map(id => [id, 0]));
   for (const [id, capability] of byId) {
-    const refs = [...(capability.prerequisites || []), ...(capability.dependencies || [])];
+    const prerequisites = Array.isArray(capability.prerequisites) ? capability.prerequisites : [];
+    const dependencies = Array.isArray(capability.dependencies) ? capability.dependencies : [];
+    const refs = [...prerequisites, ...dependencies];
     edges.set(id, [...new Set(refs)]);
     for (const ref of refs) {
       if (!byId.has(ref)) errors.push({ code: 'ORPHAN_REFERENCE', id, reference: ref, message: 'Prerequisite/dependency points to a missing capability.' });
       else inbound.set(ref, inbound.get(ref) + 1);
     }
     const ceiling = new Set(capability.authorization?.scope_ceiling || []);
-    for (const dependencyId of capability.dependencies || []) {
+    for (const scope of capability.authorization?.required_scopes || []) {
+      if (!ceiling.has(scope)) errors.push({ code: 'SCOPE_CEILING_EXCLUDES_REQUIRED', id, scope,
+        message: 'A capability required scope must be included in its declared scope ceiling.' });
+    }
+    for (const dependencyId of dependencies) {
       const dependency = byId.get(dependencyId);
       if (!dependency) continue;
       for (const scope of dependency.authorization?.required_scopes || []) {
