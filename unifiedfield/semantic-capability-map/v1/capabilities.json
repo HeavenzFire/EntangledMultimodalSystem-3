@@ -1,0 +1,428 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "contract": "heavenzfire.unifiedfield.semantic-capability-map",
+  "contract_version": "1.0.0",
+  "authorship": "Zachary Dakota Hulse",
+  "purpose": "Descriptive capability metadata only. This map does not authorize, dispatch, or execute capabilities.",
+  "semantic_types": [
+    "string",
+    "boolean",
+    "integer",
+    "number",
+    "object",
+    "array",
+    "bytes",
+    "uri",
+    "timestamp",
+    "capability-id",
+    "scope-id",
+    "evidence-ref",
+    "network-interface",
+    "decision-record"
+  ],
+  "risk_classes": [
+    "low",
+    "moderate",
+    "high",
+    "critical"
+  ],
+  "capabilities": [
+    {
+      "id": "uf.map.index",
+      "version": "1.0.0",
+      "name": "Build deterministic local capability index",
+      "description": "Build a stable in-memory index over validated capability descriptors.",
+      "semantic_type": "object",
+      "inputs": [
+        {
+          "name": "capabilities",
+          "type": "array",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "index",
+          "type": "object"
+        }
+      ],
+      "side_effects": [],
+      "risk_class": "low",
+      "prerequisites": [],
+      "dependencies": [],
+      "authorization": {
+        "required_scopes": [
+          "capability.map.read"
+        ],
+        "scope_ceiling": [
+          "capability.map.read"
+        ],
+        "delegation": "forbidden"
+      },
+      "aliases": [
+        "capability index"
+      ],
+      "entrypoint": true,
+      "standalone": false
+    },
+    {
+      "id": "uf.map.search",
+      "version": "1.0.0",
+      "name": "Search capability descriptions",
+      "description": "Perform deterministic local search over canonical IDs, names, descriptions, aliases, and semantic types.",
+      "semantic_type": "array",
+      "inputs": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "matches",
+          "type": "array"
+        }
+      ],
+      "side_effects": [],
+      "risk_class": "low",
+      "prerequisites": [
+        "uf.map.index"
+      ],
+      "dependencies": [
+        "uf.map.index"
+      ],
+      "authorization": {
+        "required_scopes": [
+          "capability.map.read"
+        ],
+        "scope_ceiling": [
+          "capability.map.read"
+        ],
+        "delegation": "forbidden"
+      },
+      "aliases": [
+        "capability lookup"
+      ],
+      "entrypoint": true,
+      "standalone": false
+    },
+    {
+      "id": "uf.authorization.describe",
+      "version": "1.0.0",
+      "name": "Describe authorization capability metadata",
+      "description": "Expose authorization-related capability contracts and scope labels for inspection; does not make authorization decisions.",
+      "semantic_type": "object",
+      "inputs": [
+        {
+          "name": "capability_id",
+          "type": "capability-id",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "descriptor",
+          "type": "object"
+        }
+      ],
+      "side_effects": [],
+      "risk_class": "high",
+      "prerequisites": [
+        "uf.map.search"
+      ],
+      "dependencies": [
+        "uf.map.search"
+      ],
+      "authorization": {
+        "required_scopes": [
+          "capability.map.read",
+          "authorization.metadata.read"
+        ],
+        "scope_ceiling": [
+          "capability.map.read",
+          "authorization.metadata.read"
+        ],
+        "delegation": "forbidden"
+      },
+      "aliases": [
+        "authorization metadata"
+      ],
+      "entrypoint": true,
+      "standalone": false
+    },
+    {
+      "id": "uf.discovery.llms.describe",
+      "version": "1.0.0",
+      "name": "Describe llms.txt discovery metadata",
+      "description": "Describe locally available discovery documents and their declared capability references.",
+      "semantic_type": "object",
+      "inputs": [
+        {
+          "name": "document_ref",
+          "type": "uri",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "discovery_metadata",
+          "type": "object"
+        }
+      ],
+      "side_effects": [],
+      "risk_class": "low",
+      "prerequisites": [
+        "uf.map.search"
+      ],
+      "dependencies": [
+        "uf.map.search"
+      ],
+      "authorization": {
+        "required_scopes": [
+          "capability.map.read",
+          "discovery.metadata.read"
+        ],
+        "scope_ceiling": [
+          "capability.map.read",
+          "discovery.metadata.read"
+        ],
+        "delegation": "forbidden"
+      },
+      "aliases": [
+        "llms discovery metadata"
+      ],
+      "entrypoint": true,
+      "standalone": false
+    },
+    {
+      "id": "uf.registry.webmcp.describe",
+      "version": "1.0.0",
+      "name": "Describe owned WebMCP registry metadata",
+      "description": "Describe owned WebMCP tool declarations, schemas, and declared capability links without invoking tools.",
+      "semantic_type": "object",
+      "inputs": [
+        {
+          "name": "registry_ref",
+          "type": "uri",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "registry_metadata",
+          "type": "object"
+        }
+      ],
+      "side_effects": [],
+      "risk_class": "moderate",
+      "prerequisites": [
+        "uf.map.search"
+      ],
+      "dependencies": [
+        "uf.map.search"
+      ],
+      "authorization": {
+        "required_scopes": [
+          "capability.map.read",
+          "registry.metadata.read"
+        ],
+        "scope_ceiling": [
+          "capability.map.read",
+          "registry.metadata.read"
+        ],
+        "delegation": "forbidden"
+      },
+      "aliases": [
+        "webmcp registry metadata"
+      ],
+      "entrypoint": true,
+      "standalone": false
+    },
+    {
+      "id": "uf.ai.discovery.describe",
+      "version": "1.0.0",
+      "name": "Describe AI capability discovery metadata",
+      "description": "Resolve descriptive links between AI discovery records and canonical capability identifiers; does not authorize execution.",
+      "semantic_type": "object",
+      "inputs": [
+        {
+          "name": "discovery_record",
+          "type": "object",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "capability_refs",
+          "type": "array"
+        }
+      ],
+      "side_effects": [],
+      "risk_class": "moderate",
+      "prerequisites": [
+        "uf.discovery.llms.describe",
+        "uf.registry.webmcp.describe"
+      ],
+      "dependencies": [
+        "uf.discovery.llms.describe",
+        "uf.registry.webmcp.describe"
+      ],
+      "authorization": {
+        "required_scopes": [
+          "capability.map.read",
+          "discovery.metadata.read",
+          "registry.metadata.read"
+        ],
+        "scope_ceiling": [
+          "capability.map.read",
+          "discovery.metadata.read",
+          "registry.metadata.read"
+        ],
+        "delegation": "forbidden"
+      },
+      "aliases": [
+        "AI capability discovery"
+      ],
+      "entrypoint": true,
+      "standalone": false
+    },
+    {
+      "id": "uf.verification.evidence.describe",
+      "version": "1.0.0",
+      "name": "Describe verification evidence metadata",
+      "description": "Describe evidence references, provenance requirements, and independent-verdict metadata.",
+      "semantic_type": "object",
+      "inputs": [
+        {
+          "name": "evidence_ref",
+          "type": "evidence-ref",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "evidence_metadata",
+          "type": "object"
+        }
+      ],
+      "side_effects": [],
+      "risk_class": "moderate",
+      "prerequisites": [
+        "uf.map.search"
+      ],
+      "dependencies": [
+        "uf.map.search"
+      ],
+      "authorization": {
+        "required_scopes": [
+          "capability.map.read",
+          "evidence.metadata.read"
+        ],
+        "scope_ceiling": [
+          "capability.map.read",
+          "evidence.metadata.read"
+        ],
+        "delegation": "forbidden"
+      },
+      "aliases": [
+        "verification evidence metadata"
+      ],
+      "entrypoint": true,
+      "standalone": false
+    },
+    {
+      "id": "uf.privacy.policy.describe",
+      "version": "1.0.0",
+      "name": "Describe privacy policy metadata",
+      "description": "Describe declared data handling, local-first, retention, and telemetry properties without collecting data.",
+      "semantic_type": "object",
+      "inputs": [
+        {
+          "name": "policy_ref",
+          "type": "uri",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "privacy_metadata",
+          "type": "object"
+        }
+      ],
+      "side_effects": [],
+      "risk_class": "low",
+      "prerequisites": [
+        "uf.map.search"
+      ],
+      "dependencies": [
+        "uf.map.search"
+      ],
+      "authorization": {
+        "required_scopes": [
+          "capability.map.read",
+          "privacy.metadata.read"
+        ],
+        "scope_ceiling": [
+          "capability.map.read",
+          "privacy.metadata.read"
+        ],
+        "delegation": "forbidden"
+      },
+      "aliases": [
+        "privacy policy metadata"
+      ],
+      "entrypoint": true,
+      "standalone": false
+    },
+    {
+      "id": "uf.resilience.ethernet.describe",
+      "version": "1.0.0",
+      "name": "Describe Ethernet resilience metadata",
+      "description": "Describe declared Ethernet link status, failover, and offline-operation capability metadata without changing network state.",
+      "semantic_type": "object",
+      "inputs": [
+        {
+          "name": "interface_ref",
+          "type": "network-interface",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "resilience_metadata",
+          "type": "object"
+        }
+      ],
+      "side_effects": [],
+      "risk_class": "moderate",
+      "prerequisites": [
+        "uf.map.search"
+      ],
+      "dependencies": [
+        "uf.map.search"
+      ],
+      "authorization": {
+        "required_scopes": [
+          "capability.map.read",
+          "network.metadata.read"
+        ],
+        "scope_ceiling": [
+          "capability.map.read",
+          "network.metadata.read"
+        ],
+        "delegation": "forbidden"
+      },
+      "aliases": [
+        "ethernet resilience metadata"
+      ],
+      "entrypoint": true,
+      "standalone": false
+    }
+  ]
+}
