@@ -15,19 +15,23 @@
   "artifacts": [
     {
       "path": "unifiedfield/semantic-capability-map/v1/capabilities.json",
-      "role": "canonical versioned capability data"
+      "role": "canonical versioned capability data",
+      "git_blob_sha": "7dc3e7f09abcfc72e2749b6b3822c96a6800a948"
     },
     {
       "path": "src/unifiedfield/semantic-capability-map.js",
-      "role": "dependency-free validator, deterministic local index/search, alias resolver"
+      "role": "dependency-free validator, deterministic local index/search, alias resolver",
+      "git_blob_sha": "9bd9e493d866ee64806ddcfe198f18bdaf0e1626"
     },
     {
       "path": "test/unifiedfield/semantic-capability-map.test.js",
-      "role": "automated structural and security-boundary tests"
+      "role": "automated structural and security-boundary tests",
+      "git_blob_sha": "7836e61e2bcbf6e98ee98659fa2636467e94f928"
     },
     {
       "path": "docs/unifiedfield-semantic-capability-map-v1.md",
-      "role": "versioned interface and integration contract"
+      "role": "versioned interface and integration contract",
+      "git_blob_sha": "3d3a970690143acdaab2f75e6801c1e2fb1dc978"
     }
   ],
   "integration_workers": {
@@ -90,7 +94,8 @@
     "status": "AUTHORED_NOT_EXECUTED",
     "command": "npx jest test/unifiedfield/semantic-capability-map.test.js --runInBand",
     "results": null,
-    "limitation": "The connected GitHub repository interface supports file and Git operations but did not provide a command runner for executing Jest in the repository."
+    "limitation": "The connected GitHub repository interface supports file and Git operations but did not provide a command runner for executing Jest in the repository.",
+    "authored_test_count": 9
   },
   "ledger_interoperability": {
     "format": "heavenzfire.evidence.v1",
