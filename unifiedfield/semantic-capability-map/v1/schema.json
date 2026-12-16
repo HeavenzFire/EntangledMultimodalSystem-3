@@ -13,7 +13,8 @@
     "risk_classes",
     "capabilities",
     "discovery_advertisement",
-    "discovery_note"
+    "discovery_note",
+    "equivalence_policy"
   ],
   "properties": {
     "contract": {
@@ -82,6 +83,34 @@
         "$ref": "#/$defs/capability"
       },
       "minItems": 1
+    },
+    "equivalence_policy": {
+      "type": "object",
+      "required": [
+        "normalization",
+        "aliases_are_authority",
+        "unknown_external_identifiers",
+        "canonical_storage",
+        "rule"
+      ],
+      "properties": {
+        "normalization": {
+          "type": "string"
+        },
+        "aliases_are_authority": {
+          "const": false
+        },
+        "unknown_external_identifiers": {
+          "const": "not_found; never infer or coerce"
+        },
+        "canonical_storage": {
+          "const": "canonical uf.* IDs only"
+        },
+        "rule": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "$defs": {
