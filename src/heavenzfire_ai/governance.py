@@ -176,7 +176,9 @@ def authorize_and_execute(request: ExecutionRequest, identity: Identity, registr
     grants: GrantStore, grant_token: Optional[str], consensus: TernaryConsensus,
     execute: Callable[[Mapping[str,Any]],Any], compensate: Optional[Callable[[Mapping[str,Any]],Any]]=None,
     approval: Optional[Callable[[Capability,ExecutionRequest],Optional[str]]]=None,
-    own_layer_id: str="worker-5-ai-execution") -> ExecutionResult:
+    own_layer_id: str="worker-5-ai-execution",
+    authorization_gate: Optional[Callable[[ExecutionRequest,Identity,str],Any]]=None,
+    authorization_token: Optional[str]=None) -> ExecutionResult:
     """Plan first. Execution requires every gate; adapters must enforce cooperative deadlines."""
     if request.timeout_seconds<=0 or request.timeout_seconds>300: raise AuthorizationError("timeout out of bounds")
     c=registry.get(request.capability_id)
@@ -197,10 +199,15 @@ def authorize_and_execute(request: ExecutionRequest, identity: Identity, registr
         if not approval_ref: raise AuthorizationError("human approval absent")
     if request.dry_run: return ExecutionResult("planned",plan)
     if not grant_token: raise AuthorizationError("execution grant required")
+    if authorization_gate is None or not authorization_token:
+        raise AuthorizationError("authorization-security PEP gate and HMAC token required")
     idem=identity.subject+":"+c.capability_id+":"+request.idempotency_key
     cached=_IDEMPOTENCY.begin(idem)
     if cached is not None: return cached
     try:
+        decision=authorization_gate(request,identity,authorization_token)
+        verdict=getattr(decision,"verdict",decision)
+        if verdict!=1: raise AuthorizationError("authorization-security PEP did not approve")
         grant=grants.consume(grant_token,identity.subject,c.capability_id,request.scopes)
         if c.risk=="consequential" and grant.approval_ref!=approval_ref:
             raise AuthorizationError("grant not bound to current approval")
