@@ -454,6 +454,16 @@
           "name": "physical_path_ok",
           "type": "boolean",
           "required": true
+        },
+        {
+          "name": "max_flaps",
+          "type": "integer",
+          "required": false
+        },
+        {
+          "name": "minimum_speed_mbps",
+          "type": "integer",
+          "required": false
         }
       ],
       "outputs": [
@@ -586,6 +596,21 @@
           "name": "offline",
           "type": "boolean",
           "required": true
+        },
+        {
+          "name": "cache",
+          "type": "object",
+          "required": false
+        },
+        {
+          "name": "previous_addresses",
+          "type": "array",
+          "required": false
+        },
+        {
+          "name": "now",
+          "type": "number",
+          "required": false
         }
       ],
       "outputs": [
@@ -762,5 +787,14 @@
     "unknown_external_identifiers": "not_found; never infer or coerce",
     "canonical_storage": "canonical uf.* IDs only",
     "rule": "Only aliases explicitly declared on a descriptor resolve to that canonical ID; collisions are validation errors."
+  },
+  "scope_convention": "Colon-delimited namespace:verb or namespace:resource:verb; scope labels are descriptive only.",
+  "authorization_binding": {
+    "capability_claim": "canonical_id",
+    "resource_claim": "caller_supplied_canonical_resource_id",
+    "scope_claims": "descriptor.authorization.required_scopes",
+    "decision_authority": "authorization-security Policy Enforcement Point",
+    "unknown_mapping": "deny",
+    "map_decision_authority": false
   }
 }
