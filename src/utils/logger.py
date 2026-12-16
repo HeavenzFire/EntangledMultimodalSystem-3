@@ -1,40 +1,44 @@
+# Copyright (c) 2026 Zachary Dakota Hulse. All rights reserved.
+"""Local logging with a mandatory secret-redaction boundary."""
 import logging
 import sys
 from logging.handlers import RotatingFileHandler
 from src.config import Config
+from src.heavenzfire_privacy import redact
+
+class PrivacyRedactionFilter(logging.Filter):
+    """Redact structured secrets and suppress exception payloads before sinks."""
+    def filter(self, record):
+        try:
+            record.msg = redact(record.getMessage())
+        except Exception:
+            record.msg = "[REDACTED: log message could not be safely rendered]"
+        record.args = ()
+        record.exc_info = None
+        record.exc_text = None
+        return True
 
 def setup_logger(name):
-    """Setup and return a logger with the specified name."""
+    """Set up a local-only logger with redaction on every output handler."""
     logger = logging.getLogger(name)
-    
-    # Set the log level
-    logger.setLevel(getattr(logging, Config.LOG_LEVEL))
-    
-    # Create formatters
-    file_formatter = logging.Formatter(
-        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    logger.setLevel(getattr(logging, Config.LOG_LEVEL, logging.INFO))
+    if getattr(logger, "_heavenzfire_privacy_configured", False):
+        return logger
+
+    formatter = logging.Formatter(
+        "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     )
-    console_formatter = logging.Formatter(
-        '%(asctime)s - %(levelname)s - %(message)s'
-    )
-    
-    # File handler
     file_handler = RotatingFileHandler(
-        Config.LOG_FILE,
-        maxBytes=10485760,  # 10MB
-        backupCount=5
+        Config.LOG_FILE, maxBytes=10485760, backupCount=5
     )
-    file_handler.setFormatter(file_formatter)
-    
-    # Console handler
     console_handler = logging.StreamHandler(sys.stdout)
-    console_handler.setFormatter(console_formatter)
-    
-    # Add handlers
+    file_handler.setFormatter(formatter)
+    console_handler.setFormatter(formatter)
+    file_handler.addFilter(PrivacyRedactionFilter())
+    console_handler.addFilter(PrivacyRedactionFilter())
     logger.addHandler(file_handler)
     logger.addHandler(console_handler)
-    
+    logger._heavenzfire_privacy_configured = True
     return logger
 
-# Create a default logger instance
-logger = setup_logger('entangled_system') 
+logger = setup_logger("entangled_system")
