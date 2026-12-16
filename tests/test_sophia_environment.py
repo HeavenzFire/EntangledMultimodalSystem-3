@@ -68,6 +68,12 @@ class SophiaRoomTests(unittest.TestCase):
         self.assertEqual(packet["body_protocol"], "heavenzfire.avatar.rig.v1")
         self.assertIn("room.navigation", packet["capabilities"])
 
+    def test_side_by_side_presence_is_separate_and_consent_gated(self):
+        packet = SophiaRoom().handshake()
+        self.assertEqual(packet["participants"]["sophia"]["role"], "avatar")
+        self.assertTrue(packet["participants"]["zach"]["consent_required"])
+        self.assertFalse(packet["media_surfaces"][0]["remote_transport"])
+
 
 if __name__ == "__main__":
     unittest.main()
