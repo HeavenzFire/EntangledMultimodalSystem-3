@@ -78,6 +78,17 @@ describe('HeavenzFire UnifiedField Semantic Capability Map', () => {
     expect(codes).toContain('PRIVILEGE_ESCALATION_PATH');
   });
 
+  test('rejects discovery, authorization, and alias authority escalation', () => {
+    const broken = structuredClone(fixture);
+    broken.discovery_advertisement = true;
+    broken.authorization_binding.map_decision_authority = true;
+    broken.equivalence_policy.aliases_are_authority = true;
+    const codes = validateCapabilityMap(broken).errors.map(error => error.code);
+    expect(codes).toContain('DISCOVERY_ADVERTISEMENT_ENABLED');
+    expect(codes).toContain('MAP_AUTHORITY_ENABLED');
+    expect(codes).toContain('ALIAS_AUTHORITY_ENABLED');
+  });
+
   test('rejects invalid capability versions', () => {
     const broken = structuredClone(fixture);
     broken.capabilities[0].version = 'v1';
