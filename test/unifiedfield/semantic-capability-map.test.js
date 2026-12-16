@@ -76,10 +76,12 @@ describe('HeavenzFire UnifiedField Semantic Capability Map', () => {
   });
 
   test('rejects invalid IDs and duplicate canonical IDs', () => {
-    const broken = structuredClone(fixture);
-    broken.capabilities.push({ ...structuredClone(broken.capabilities[0]), id: 'not-canonical' });
-    const report = validateCapabilityMap(broken);
-    expect(report.errors.some(error => error.code === 'INVALID_ID')).toBe(true);
+    const invalid = structuredClone(fixture);
+    invalid.capabilities.push({ ...structuredClone(invalid.capabilities[0]), id: 'not-canonical' });
+    expect(validateCapabilityMap(invalid).errors.some(error => error.code === 'INVALID_ID')).toBe(true);
+    const duplicate = structuredClone(fixture);
+    duplicate.capabilities.push(structuredClone(duplicate.capabilities[0]));
+    expect(validateCapabilityMap(duplicate).errors.some(error => error.code === 'DUPLICATE_ID')).toBe(true);
   });
 
   test('does not mutate source descriptors during indexing', () => {
