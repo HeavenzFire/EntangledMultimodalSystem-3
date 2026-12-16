@@ -257,7 +257,8 @@
       "aliases explicitly non-authoritative",
       "unknown mappings fail closed",
       "source contains no network APIs",
-      "locale-independent canonical ordering declared"
+      "locale-independent canonical ordering declared",
+      "implementation capability-version regex accepts x.y.z and rejects malformed versions"
     ],
     "errors": []
   },
