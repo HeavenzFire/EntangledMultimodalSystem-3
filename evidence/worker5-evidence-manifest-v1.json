@@ -21,8 +21,9 @@
   "verification": {
     "test_file": "tests/test_authorized_execution.py",
     "test_command": "python -m unittest discover -s tests -p 'test_authorized_execution.py' -v",
-    "test_status": "local_patch_candidate_tests_passed_13; remote_branch_tests_not_run",
-    "coverage_claimed": false
+    "test_status": "authored; 13 baseline tests passed in local patch candidate; 14 remote test cases authored after PEP adapter change; remote test execution not available",
+    "coverage_claimed": false,
+    "test_count": 14
   },
   "privacy": {
     "telemetry": false,
@@ -40,6 +41,55 @@
     "Production identity and signed provenance adapters not integrated",
     "Durable multi-process grant and idempotency stores not integrated",
     "Cooperative timeout and compensation adapters require integration tests",
-    "Ethernet resilience integration requires independent worker contract"
-  ]
+    "Ethernet resilience integration requires independent worker contract",
+    "Authorization-security HMAC/PEP adapter is a required integration and is not bundled on this isolated branch",
+    "Signed WebMCP manifest verification, trusted signer store, dependency pinning, and sandbox enforcement are not yet integrated",
+    "Canonical uf.* semantic ID mapping is not yet integrated; lexical intent scores remain advisory",
+    "llms.txt strict parser and manifest validation must be integrated from discovery worker",
+    "Evidence is not yet emitted into heavenzfire.evidence.v1 hash-chained JSONL ledger"
+  ],
+  "cross_worker_contracts": {
+    "authorization_security": {
+      "branch": "heavenzfire/unifiedfield-authorization-security-zachary-dakota-hulse",
+      "contract": "docs/unifiedfield/AUTHORIZATION_CONTRACT_v1.0.0.md",
+      "verdict": 0,
+      "required_adapter": "HMAC grant, principal/device/tool/resource binding, nonce replay protection, revocation"
+    },
+    "llms_txt_discovery": {
+      "branch": "heavenzfire/unifiedfield-llms-txt-discovery-zachary-dakota-hulse",
+      "contract": "discovery/INTERFACE_CONTRACT.md",
+      "verdict": 0,
+      "required_adapter": "bounded strict parser, safe-link validation, manifest validation; discovery_only=true"
+    },
+    "semantic_capability_map": {
+      "branch": "heavenzfire/unifiedfield-semantic-capability-map-zachary-dakota-hulse",
+      "contract": "docs/unifiedfield-semantic-capability-map-v1.md",
+      "verdict": 0,
+      "required_adapter": "canonical immutable uf.* IDs; descriptive scope metadata only"
+    },
+    "owned_webmcp_registry": {
+      "branch": "heavenzfire/unifiedfield-owned-webmcp-registry-zachary-dakota-hulse",
+      "contract": "docs/OWNED_WEBMCP_REGISTRY_V1.md",
+      "verdict": 0,
+      "required_adapter": "signed Ed25519 manifest, trusted local signer, schema/dependency pins, sandbox envelope, registry quorum"
+    },
+    "verification": {
+      "branch": "heavenzfire/unifiedfield-verification-append-only-evidence-zachary-dakota-hulse",
+      "contract": "docs/UNIFIEDFIELD_EVIDENCE_CONTRACT_v1.md",
+      "verdict": 0,
+      "required_adapter": "heavenzfire.evidence.v1 append-only hash-chain evidence"
+    },
+    "privacy": {
+      "branch": "heavenzfire/unifiedfield-local-first-privacy-zero-telemetry-zachary-dakota-hulse",
+      "contract": "docs/privacy/LOCAL_FIRST_PRIVACY_CONTRACT_v1.md",
+      "verdict": 0,
+      "required_adapter": "egress deny-by-default and consent-bound data handling"
+    },
+    "ethernet_resilience": {
+      "branch": "heavenzfire/unifiedfield-ethernet-resilience-p01-p05-zachary-dakota-hulse",
+      "contract": "docs/unifiedfield-ethernet-resilience-v1.md",
+      "verdict": 0,
+      "required_adapter": "offline continuity without authorization downgrade"
+    }
+  }
 }
