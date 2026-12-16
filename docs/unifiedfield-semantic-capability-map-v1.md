@@ -4,7 +4,8 @@
 **Contract ID:** `heavenzfire.unifiedfield.semantic-capability-map`  
 **Version:** `1.0.0`  
 **Implementation:** `src/unifiedfield/semantic-capability-map.js`  
-**Canonical data:** `unifiedfield/semantic-capability-map/v1/capabilities.json`
+**Canonical data:** `unifiedfield/semantic-capability-map/v1/capabilities.json`  
+**JSON Schema:** `unifiedfield/semantic-capability-map/v1/schema.json`
 
 ## 1. Security boundary
 
@@ -14,7 +15,7 @@ All descriptors declare `delegation: forbidden`. Scope names and scope ceilings 
 
 ## 2. Canonical descriptor
 
-Each capability has a globally unique, stable `uf.*` canonical ID; semantic version; human-readable name and meaning; semantic type; typed inputs and outputs; declared side effects; risk class (`low | moderate | high | critical` prerequisite and dependency IDs; descriptive authorization scope requirements and ceiling; aliases; and graph-root metadata (`entrypoint` / `standalone`).
+Each capability has a globally unique, stable `uf.*` canonical ID; semantic version validated against the versioned JSON Schema; human-readable name and meaning; semantic type; typed inputs and outputs; declared side effects; risk class (`low | moderate | high | critical` prerequisite and dependency IDs; descriptive authorization scope requirements and ceiling; aliases; and graph-root metadata (`entrypoint` / `standalone`).
 
 Canonical IDs are immutable identifiers. Meaning changes require a version increment and review; breaking changes require a major version. Additive optional fields or capabilities require a minor version. Editorial corrections that do not alter semantics require a patch version. Removed IDs MUST remain represented by an explicit deprecated/tombstone record in a future migration contract; IDs MUST NOT be silently reused.
 
