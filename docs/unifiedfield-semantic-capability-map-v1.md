@@ -73,6 +73,6 @@ Run from repository root:
 npx jest test/unifiedfield/semantic-capability-map.test.js --runInBand
 ```
 
-Tests cover schema metadata, deterministic local indexing/search, explicit Ethernet alias resolution, unknown-ID rejection, cycle detection, orphan references/capabilities, ambiguous meanings/aliases, privilege-escalation paths, malformed IDs/versions, and input immutability.
+Tests cover schema metadata, non-authoritative discovery/authorization invariants, deterministic local indexing/search, explicit Ethernet alias resolution, unknown-ID rejection, cycle detection, orphan references/capabilities, ambiguous meanings/aliases, privilege-escalation paths, malformed IDs/versions, and input immutability.
 
 **Authorship:** Zachary Dakota Hulse
