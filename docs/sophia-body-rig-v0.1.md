@@ -46,8 +46,8 @@ Envelope (JSON):
   "session": "ephemeral-session-id",
   "sequence": 1,
   "request_id": "opaque-random-id",
-  "issued_at": "2026-12-16T00:00:00Z",
-  "expires_in_ms": 1500,
+  "issued_at_ms": 1797379200000,
+  "expires_at_ms": 1797379201500,
   "pose": {
     "name": "arm_raise",
     "targets": [
