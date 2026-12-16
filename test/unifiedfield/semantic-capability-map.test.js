@@ -20,6 +20,8 @@ describe('HeavenzFire UnifiedField Semantic Capability Map', () => {
     expect(report.valid).toBe(true);
     expect(report.errors).toEqual([]);
     expect(report.capability_count).toBe(14);
+    expect(fixture.authorization_binding.map_decision_authority).toBe(false);
+    expect(fixture.discovery_advertisement).toBe(false);
   });
 
   test('builds deterministic local index and search ordering', () => {
