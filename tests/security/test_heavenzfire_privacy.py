@@ -34,6 +34,12 @@ class PrivacyPolicyTests(unittest.TestCase):
         with self.assertRaises(PrivacyDenied):
             policy.authorize_egress("https://other.example/backup", purpose="backup")
 
+    def test_credential_query_parameters_are_rejected(self):
+        policy = PrivacyPolicy(offline=False, egress_rules=(EgressRule("sync.example"),))
+        with self.assertRaises(PrivacyDenied):
+            policy.authorize_egress("https://sync.example/export?api_key=secret",
+                purpose="backup")
+
     def test_consent_does_not_transfer_between_purposes(self):
         now = datetime.now(timezone.utc)
         grant = ConsentGrant("c1", "user", "backup", "sync.example", ("documents",),
