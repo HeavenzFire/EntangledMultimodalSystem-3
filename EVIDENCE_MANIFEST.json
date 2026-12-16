@@ -1,0 +1,37 @@
+{
+  "author": "Zachary Dakota Hulse",
+  "worker": "06/08 UnifiedField Verification and Append-Only Evidence",
+  "manifest_version": "1.0.0",
+  "contract": "docs/UNIFIEDFIELD_EVIDENCE_CONTRACT_v1.md",
+  "implementation": "evidence.py",
+  "tests": "tests/test_evidence.py",
+  "schema": "heavenzfire.evidence.v1",
+  "hash": "SHA-256",
+  "signature": "Ed25519",
+  "storage": "local UTF-8 JSONL; append-only",
+  "network_access": false,
+  "telemetry": false,
+  "consensus": {
+    "verdicts": [
+      -1,
+      0,
+      1
+    ],
+    "independent_approvals_required": 2,
+    "unresolved_rejects_allowed": 0,
+    "self_approval": false
+  },
+  "layers": [
+    "authorization-security",
+    "llms-txt-discovery",
+    "semantic-capability-map",
+    "owned-webmcp-registry",
+    "ai-discovery-authorized-execution",
+    "privacy",
+    "ethernet-resilience"
+  ],
+  "readiness": "NOT_READY_PENDING_INDEPENDENT_LAYER_ATTESTATIONS",
+  "retention": "export/archive; no in-place truncation",
+  "corrections": "append-only references",
+  "redaction": "logical overlay; original bytes immutable"
+}
