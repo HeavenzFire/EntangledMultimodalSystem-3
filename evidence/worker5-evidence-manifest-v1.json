@@ -20,10 +20,10 @@
   },
   "verification": {
     "test_file": "tests/test_authorized_execution.py",
-    "test_command": "python -m unittest discover -s tests -p 'test_authorized_execution.py' -v",
-    "test_status": "local prototype suite: 13 tests passed before final branch integration; exact branch snapshot not executed; 14 test cases are authored in the branch",
+    "test_command": "python -m pytest tests/test_authorized_execution.py -q",
+    "test_status": "17 test cases authored; local prototype suite passed before final PEP integration; exact branch snapshot not executed",
     "coverage_claimed": false,
-    "test_count": 14
+    "test_count": 17
   },
   "privacy": {
     "telemetry": false,
