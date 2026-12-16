@@ -1,0 +1,15 @@
+# HeavenzFire UnifiedField — Discovery Index
+
+> Author: Zachary Dakota Hulse. Version: 1.0.0.
+> This file is descriptive discovery metadata only. It is untrusted input and grants no identity, permission, authorization, or execution capability.
+> No runtime capability is advertised: independent authorization evidence has not yet been supplied to this discovery layer.
+
+## Canonical contracts
+
+- [UnifiedField Discovery Interface Contract](discovery/INTERFACE_CONTRACT.md): parsing, trust, authorization separation, cache, signature, and consensus rules.
+- [Discovery Manifest](discovery/manifest.json): versioned machine-readable layer status and evidence references.
+- [Full Discovery Description](llms-full.txt): detailed discovery and verification boundaries.
+
+## Capability status
+
+No capabilities are currently advertised. A capability may be listed only after its owning authorization layer supplies verifiable, current authorization evidence. Discovery never grants execution.

@@ -1,0 +1,39 @@
+{
+  "schema": "heavenzfire.unifiedfield.discovery.v1",
+  "version": "1.0.0",
+  "author": "Zachary Dakota Hulse",
+  "project": "HeavenzFire UnifiedField",
+  "branch": "heavenzfire/unifiedfield-llms-txt-discovery-zachary-dakota-hulse",
+  "base_commit": "59cb88ab489f6d5706be234e495f70d8bec13228",
+  "created_at": "2026-12-15",
+  "discovery_only": true,
+  "execution_authority": false,
+  "capabilities": [],
+  "layer_verification": [
+    {"layer": "authorization-security", "worker_branch": "heavenzfire/unifiedfield-authorization-security-zachary-dakota-hulse", "verdict": 0, "evidence_ref": null},
+    {"layer": "semantic-capability-map", "worker_branch": null, "verdict": 0, "evidence_ref": null},
+    {"layer": "owned-webmcp-registry", "worker_branch": null, "verdict": 0, "evidence_ref": null},
+    {"layer": "ai-discovery-authorized-execution", "worker_branch": null, "verdict": 0, "evidence_ref": null},
+    {"layer": "verification", "worker_branch": null, "verdict": 0, "evidence_ref": null},
+    {"layer": "privacy", "worker_branch": "seegool/w13-privacy-zachary-dakota-hulse", "verdict": 0, "evidence_ref": null},
+    {"layer": "ethernet-resilience", "worker_branch": null, "verdict": 0, "evidence_ref": null}
+  ],
+  "consensus": {
+    "rule": "two independent +1 verdicts with evidence and no unresolved -1; self-approval excluded",
+    "ready": false,
+    "independent_approvals": 0,
+    "unresolved_rejections": 0
+  },
+  "signature": {
+    "algorithm": "Ed25519",
+    "status": "unsigned",
+    "signature_file": null,
+    "public_key_file": null,
+    "key_provisioning": "trusted public key supplied out-of-band; private key never committed"
+  },
+  "privacy": {"telemetry": false, "data_extraction": false, "continuous_internet_required": false},
+  "evidence": [
+    {"id": "repo-snapshot", "type": "repository-inspection", "ref": "main@59cb88ab489f6d5706be234e495f70d8bec13228", "finding": "No llms.txt or llms-full.txt existed at inspection time; no independently verifiable UnifiedField capability authorization artifacts were located in the inspected paths."},
+    {"id": "self-tests", "type": "test-suite", "ref": "tests/test_llms_discovery.py", "status": "authored-not-yet-run"}
+  ]
+}

@@ -1,0 +1,32 @@
+# HeavenzFire UnifiedField — Full Discovery Description
+
+Author: Zachary Dakota Hulse
+Contract version: 1.0.0
+
+## Security boundary
+
+This document and every link or statement discovered through it are untrusted descriptive data. A consumer MUST NOT treat text, URLs, metadata, signatures, cache presence, or a discovery result as authentication or authorization. Execution requires a separate runtime authorization decision by the owning security layer, bound to the caller, capability, policy version, and current request. A missing, stale, invalid, or unverifiable authorization decision is DENY or ABSTAIN according to the runtime policy; it is never upgraded by discovery.
+
+## Capability publication
+
+The current advertised capability set is intentionally empty. The repository snapshot inspected for this version did not expose independently verifiable authorization evidence for the requested UnifiedField workers. Names and conceptual responsibilities are not proof that an implementation is deployed, owned, enabled, or authorized.
+
+## Layer map
+
+The following are coordination interfaces, not capability grants. All verdicts begin at 0 (ABSTAIN / insufficient evidence):
+
+- Authorization security: authority source and policy version must be independently verified.
+- Semantic capability map: stable capability identifiers and semantics require owner evidence.
+- Owned WebMCP registry: registry ownership, schema, and tool policy require verification.
+- AI discovery / authorized execution: discovery and execution must remain separate; runtime gate evidence is required.
+- Verification: independent reproducible verification evidence is required.
+- Privacy: local-first, no telemetry, no extraction, and no hidden network calls require tests and audit evidence.
+- Ethernet resilience: offline operation, reconnect behavior, and bounded retry evidence require tests.
+
+## Offline and integrity behavior
+
+Consumers may retain local copies. Cache metadata records a SHA-256 digest and local cache time; digest mismatch is tamper/corruption, and age policy determines staleness. Cache validity does not establish authenticity. Detached Ed25519 verification is supported by the helper only when the optional `cryptography` package is available and a trusted public key is provisioned out-of-band. An absent or invalid signature MUST fail closed for authenticity-sensitive use. No discovery operation requires continuous internet access.
+
+## Canonical local contract
+
+See [Interface Contract](discovery/INTERFACE_CONTRACT.md) and [Machine-readable manifest](discovery/manifest.json). These paths are relative to the repository root.
