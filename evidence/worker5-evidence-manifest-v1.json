@@ -21,7 +21,7 @@
   "verification": {
     "test_file": "tests/test_authorized_execution.py",
     "test_command": "python -m unittest discover -s tests -p 'test_authorized_execution.py' -v",
-    "test_status": "authored; 13 baseline tests passed in local patch candidate; 14 remote test cases authored after PEP adapter change; remote test execution not available",
+    "test_status": "local prototype suite: 13 tests passed before final branch integration; exact branch snapshot not executed; 14 test cases are authored in the branch",
     "coverage_claimed": false,
     "test_count": 14
   },
