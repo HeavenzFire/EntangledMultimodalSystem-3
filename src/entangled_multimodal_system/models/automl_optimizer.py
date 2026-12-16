@@ -2,7 +2,6 @@
 """Local-first hybrid AutoML; remote execution is not initialized implicitly."""
 from typing import Dict, Any, List, Optional
 import logging
-import numpy as np
 import torch
 from torch_quantum.auto import QuantumAutoML
 from qiskit_aer import AerSimulator
