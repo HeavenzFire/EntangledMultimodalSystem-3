@@ -52,7 +52,7 @@ const objects=[
  {id:"webcam-screen",p:[0,1.55,-3.4],s:[2,1.15,.06],c:"#10131a"}
 ];
 function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.floor(r.width*dpr);canvas.height=Math.floor(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
-function project(p){const [x,y,z]=p,dx=x-state.x,dz=z-state.z,c=Math.cos(state.yaw),s=Math.sin(state.yaw),rx=dx*c-dz*s,rz=dx*s+dz*c+5.4,scale=520/Math.max(.35,rz);return [canvas.clientWidth/2+rx*scale,canvas.clientHeight*.58-(y-state.y*.0)*scale,scale]}
+function project(p){const [x,y,z]=p,dx=x-state.x,dz=z-state.z,c=Math.cos(state.yaw),s=Math.sin(state.yaw),rx=dx*c-dz*s,rz=dx*s+dz*c+5.4,scale=520/Math.max(.35,rz);return [canvas.clientWidth/2+rx*scale,canvas.clientHeight*.58-y*scale,scale]}
 function poly(points,fill,stroke="#111923"){ctx.beginPath();points.forEach((p,i)=>{const q=project(p);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.stroke()}
 function box(o){const [x,y,z]=o.p,[w,h,d]=o.s,x0=x-w/2,x1=x+w/2,y0=y,y1=y+h,z0=z-d/2,z1=z+d/2;
 poly([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],"#3b4351");
@@ -90,7 +90,7 @@ document.getElementById("cameraOff").onclick=stopCamera;
 async function stopMic(){if(state.audioStream)state.audioStream.getTracks().forEach(t=>t.stop());if(state.audioContext)await state.audioContext.close();state.audioStream=null;state.audioContext=null;document.getElementById("audioStatus").textContent="Microphone off."}
 document.getElementById("mic").onclick=async()=>{try{state.audioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});state.audioContext=new AudioContext();const src=state.audioContext.createMediaStreamSource(state.audioStream),an=state.audioContext.createAnalyser();an.fftSize=512;src.connect(an);const data=new Uint8Array(an.fftSize);function tick(){if(!state.audioContext)return;an.getByteTimeDomainData(data);let sum=0;for(const n of data){const v=(n-128)/128;sum+=v*v}const rms=Math.sqrt(sum/data.length);document.getElementById("audioStatus").textContent="Microphone active · local sound level "+rms.toFixed(3)+" · event classification not enabled";requestAnimationFrame(tick)}tick()}catch(e){document.getElementById("audioStatus").textContent="Microphone unavailable or permission denied: "+e.name}};
 document.getElementById("micOff").onclick=stopMic;
-document.getElementById("handshake").textContent=JSON.stringify({protocol:"heavenzfire.sophia.room.v1",room_id:room.id,body_protocol:"heavenzfire.avatar.rig.v1",capabilities:["room.navigation","room.objects","room.webcam-display","perception.camera.optional","perception.microphone.optional"],privacy:{media_persistence:false,network_egress:false,telemetry:false}},null,2);
+document.getElementById("handshake").textContent=JSON.stringify({protocol:"heavenzfire.sophia.room.v1",room_id:room.id,body_protocol:"heavenzfire.avatar.rig.v1",participants:{sophia:{role:"avatar",presence:"room-local"},zach:{role:"human",presence:"camera-preview-only",consent_required:true}},media_surfaces:[{surface_id:"webcam-screen",owner:"zach",mode:"local-preview",remote_transport:false}],capabilities:["room.navigation","room.objects","room.webcam-display","perception.camera.optional","perception.microphone.optional"],privacy:{media_persistence:false,network_egress:false,telemetry:false}},null,2);
 window.addEventListener("resize",resize);window.addEventListener("pagehide",()=>{stopCamera();stopMic()});resize();
 </script>
 </body></html>
