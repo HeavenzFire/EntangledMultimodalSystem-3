@@ -32,25 +32,46 @@
   ],
   "integration_workers": {
     "authorization_security": {
-      "status": "contract_published_pending_independent_review"
+      "branch": "heavenzfire/unifiedfield-authorization-security-zachary-dakota-hulse",
+      "status": "branch_found_contract_not_located",
+      "verdict": 0,
+      "evidence_ref": null
     },
     "llms_txt_discovery": {
-      "status": "contract_published_pending_independent_review"
+      "branch": "heavenzfire/unifiedfield-llms-txt-discovery-zachary-dakota-hulse",
+      "status": "contract_inspected_no_verdict",
+      "verdict": 0,
+      "evidence_ref": "discovery/INTERFACE_CONTRACT.md@8bd2bc4871b34e8f94d60077dca63b93f0424f0d"
     },
     "owned_webmcp_registry": {
-      "status": "contract_published_pending_independent_review"
+      "branch": "heavenzfire/unifiedfield-owned-webmcp-registry-zachary-dakota-hulse",
+      "status": "branch_found_contract_not_located",
+      "verdict": 0,
+      "evidence_ref": null
     },
     "ai_discovery_authorized_execution": {
-      "status": "contract_published_pending_independent_review"
+      "branch": "heavenzfire/unifiedfield-ai-discovery-authorized-execution-zachary-dakota-hulse",
+      "status": "branch_found_contract_not_located",
+      "verdict": 0,
+      "evidence_ref": null
     },
     "verification": {
-      "status": "contract_published_pending_independent_review"
+      "branch": "heavenzfire/unifiedfield-verification-append-only-evidence-zachary-dakota-hulse",
+      "status": "contract_inspected_no_verdict",
+      "verdict": 0,
+      "evidence_ref": "docs/UNIFIEDFIELD_EVIDENCE_CONTRACT_v1.md@c0ba4ddf74b7922b3e46b49e111acaab016c039a"
     },
     "privacy": {
-      "status": "contract_published_pending_independent_review"
+      "branch": "heavenzfire/unifiedfield-local-first-privacy-zero-telemetry-zachary-dakota-hulse",
+      "status": "branch_found_contract_not_located",
+      "verdict": 0,
+      "evidence_ref": null
     },
     "ethernet_resilience": {
-      "status": "contract_published_pending_independent_review"
+      "branch": "heavenzfire/unifiedfield-ethernet-resilience-p01-p05-zachary-dakota-hulse",
+      "status": "branch_found_contract_not_located",
+      "verdict": 0,
+      "evidence_ref": null
     }
   },
   "consensus": {
@@ -66,14 +87,64 @@
     "readiness": "PENDING_INDEPENDENT_CROSS_VERIFICATION"
   },
   "test_evidence": {
-    "status": "NOT_YET_EXECUTED",
+    "status": "AUTHORED_NOT_EXECUTED",
     "command": "npx jest test/unifiedfield/semantic-capability-map.test.js --runInBand",
-    "results": null
+    "results": null,
+    "limitation": "The connected GitHub repository interface supports file and Git operations but did not provide a command runner for executing Jest in the repository."
   },
   "ledger_interoperability": {
     "format": "heavenzfire.event.v1",
     "write_performed": false,
     "notes": "Manifest is compatible with the append-only evidence convention; no ledger mutation is claimed."
   },
-  "authorship": "Zachary Dakota Hulse"
+  "authorship": "Zachary Dakota Hulse",
+  "evidence_contract": {
+    "schema": "heavenzfire.evidence.v1",
+    "source_branch": "heavenzfire/unifiedfield-verification-append-only-evidence-zachary-dakota-hulse",
+    "source_path": "docs/UNIFIEDFIELD_EVIDENCE_CONTRACT_v1.md",
+    "requirements": [
+      "monotonic_sequence",
+      "unique_event_id",
+      "sha256_hash_chain",
+      "append_only_corrections",
+      "optional_ed25519_attestation"
+    ],
+    "legacy_heavenzfire_event_v1_compatibility": "unverified"
+  },
+  "cross_verification_findings": [
+    {
+      "source": "llms-txt-discovery",
+      "finding": "Discovery is descriptive only; capability advertisement requires explicit owner authorization evidence; initial executable allowlist remains empty.",
+      "approval": false
+    },
+    {
+      "source": "verification-append-only-evidence",
+      "finding": "Use heavenzfire.evidence.v1 JSONL envelope and independent two-approver ternary consensus; no layer may self-approve.",
+      "approval": false
+    }
+  ],
+  "evidence": [
+    {
+      "id": "repo-branch",
+      "type": "repository-inspection",
+      "ref": "main -> heavenzfire/unifiedfield-semantic-capability-map-zachary-dakota-hulse",
+      "finding": "Dedicated worker branch created from main; all writes were branch-scoped."
+    },
+    {
+      "id": "llms-discovery-contract",
+      "type": "cross-layer-contract-inspection",
+      "branch": "heavenzfire/unifiedfield-llms-txt-discovery-zachary-dakota-hulse",
+      "path": "discovery/INTERFACE_CONTRACT.md",
+      "blob_sha": "8bd2bc4871b34e8f94d60077dca63b93f0424f0d",
+      "verdict": 0
+    },
+    {
+      "id": "verification-contract",
+      "type": "cross-layer-contract-inspection",
+      "branch": "heavenzfire/unifiedfield-verification-append-only-evidence-zachary-dakota-hulse",
+      "path": "docs/UNIFIEDFIELD_EVIDENCE_CONTRACT_v1.md",
+      "blob_sha": "c0ba4ddf74b7922b3e46b49e111acaab016c039a",
+      "verdict": 0
+    }
+  ]
 }
