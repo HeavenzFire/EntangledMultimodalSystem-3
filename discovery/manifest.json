@@ -18,24 +18,12 @@
     {"layer":"privacy","worker_branch":"heavenzfire/unifiedfield-local-first-privacy-zero-telemetry-zachary-dakota-hulse","contract_ref":"https://github.com/HeavenzFire/EntangledMultimodalSystem-3/blob/heavenzfire/unifiedfield-local-first-privacy-zero-telemetry-zachary-dakota-hulse/docs/privacy/LOCAL_FIRST_PRIVACY_CONTRACT_v1.md","evidence_ref":"https://github.com/HeavenzFire/EntangledMultimodalSystem-3/blob/heavenzfire/unifiedfield-local-first-privacy-zero-telemetry-zachary-dakota-hulse/docs/privacy/EVIDENCE_MANIFEST_v1.json","verdict":0},
     {"layer":"ethernet-resilience","worker_branch":"heavenzfire/unifiedfield-ethernet-resilience-p01-p05-zachary-dakota-hulse","contract_ref":"https://github.com/HeavenzFire/EntangledMultimodalSystem-3/blob/heavenzfire/unifiedfield-ethernet-resilience-p01-p05-zachary-dakota-hulse/docs/unifiedfield-ethernet-resilience-v1.md","evidence_ref":"https://github.com/HeavenzFire/EntangledMultimodalSystem-3/blob/heavenzfire/unifiedfield-ethernet-resilience-p01-p05-zachary-dakota-hulse/evidence/unifiedfield-ethernet-resilience-v1.json","verdict":0}
   ],
-  "consensus": {
-    "rule": "two distinct independent +1 verdicts with evidence and no unresolved -1; self-approval excluded",
-    "ready": false,
-    "independent_approvals": 0,
-    "unresolved_rejections": 0,
-    "status": "NOT_READY"
-  },
-  "signature": {
-    "algorithm": "Ed25519",
-    "status": "unsigned",
-    "signature_file": null,
-    "public_key_id": null,
-    "key_provisioning": "private key supplied by operator outside repository; trusted public key provisioned out-of-band"
-  },
-  "privacy": {"telemetry": false, "data_extraction": false, "continuous_internet_required": false},
+  "consensus": {"rule":"two distinct independent +1 verdicts with evidence and no unresolved -1; self-approval excluded","ready":false,"independent_approvals":0,"unresolved_rejections":0,"status":"NOT_READY"},
+  "signature": {"algorithm":"Ed25519","status":"unsigned","signature_file":null,"public_key_id":null,"key_provisioning":"private key supplied by operator outside repository; trusted public key provisioned out-of-band"},
+  "privacy": {"telemetry":false,"data_extraction":false,"continuous_internet_required":false},
   "evidence": [
     {"id":"repo-snapshot","type":"repository-inspection","ref":"main@59cb88ab489f6d5706be234e495f70d8bec13228","finding":"No llms.txt or llms-full.txt existed at inspection time."},
     {"id":"cross-layer-contracts","type":"interface-contracts","ref":"discovery/CONNECTED_LAYERS.md","finding":"All seven connected worker contracts and evidence manifests were inspected; all remain at verdict 0 / pending independent review."},
-    {"id":"local-tests","type":"test-suite","ref":"tests/test_llms_discovery.py","status":"9_passed_local_working_copy; GitHub Actions not run"}
+    {"id":"local-tests","type":"test-suite","ref":"tests/test_llms_discovery.py","status":"10_passed_local_working_copy; GitHub Actions not run"}
   ]
 }

@@ -4,8 +4,9 @@ import unittest
 from pathlib import Path
 
 from unifiedfield_discovery import (
-    DiscoveryError, evaluate_consensus, parse_llms_text, validate_manifest,
-    verify_cache, write_offline_cache,
+    DiscoveryError, canonical_manifest_payload, evaluate_consensus,
+    parse_llms_text, validate_manifest, verify_cache, verify_manifest_signature,
+    write_offline_cache,
 )
 
 
@@ -75,6 +76,28 @@ class DiscoveryTests(unittest.TestCase):
         }
         with self.assertRaises(DiscoveryError):
             validate_manifest(manifest)
+
+    def test_manifest_signature_is_detached_and_verifiable(self):
+        try:
+            from cryptography.hazmat.primitives import serialization
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        except ImportError:
+            self.skipTest('cryptography is optional')
+        key = Ed25519PrivateKey.generate()
+        public = key.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+        manifest = {
+            'schema': 'heavenzfire.unifiedfield.discovery.v1',
+            'author': 'Zachary Dakota Hulse', 'discovery_only': True,
+            'execution_authority': False, 'capabilities': [], 'layer_verification': [],
+            'signature': {'algorithm': 'Ed25519', 'status': 'signed'},
+        }
+        signature = key.sign(canonical_manifest_payload(manifest))
+        self.assertTrue(verify_manifest_signature(manifest, signature, public))
+        changed = {**manifest, 'version': 'tampered'}
+        self.assertFalse(verify_manifest_signature(changed, signature, public))
 
     def test_offline_cache_detects_tamper_and_staleness(self):
         with tempfile.TemporaryDirectory() as tmp:
