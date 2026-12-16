@@ -122,8 +122,9 @@ function validateCapabilityMap(document) {
       if (!byId.has(ref)) errors.push({ code: 'ORPHAN_REFERENCE', id, reference: ref, message: 'Prerequisite/dependency points to a missing capability.' });
       else inbound.set(ref, inbound.get(ref) + 1);
     }
-    const ceiling = new Set(capability.authorization?.scope_ceiling || []);
-    for (const scope of capability.authorization?.required_scopes || []) {
+    const ceiling = new Set(Array.isArray(capability.authorization?.scope_ceiling) ? capability.authorization.scope_ceiling : []);
+    const requiredScopes = Array.isArray(capability.authorization?.required_scopes) ? capability.authorization.required_scopes : [];
+    for (const scope of requiredScopes) {
       if (!ceiling.has(scope)) errors.push({ code: 'SCOPE_CEILING_EXCLUDES_REQUIRED', id, scope,
         message: 'A capability required scope must be included in its declared scope ceiling.' });
     }
