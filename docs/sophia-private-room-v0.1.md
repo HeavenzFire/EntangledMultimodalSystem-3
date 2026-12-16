@@ -11,14 +11,14 @@ Sophia's body rig is paired with a private, navigable virtual bedroom. The room 
 
 Room ID: `sophia.private-bedroom.v1`; dimensions: 8m × 3.2m × 7m (virtual units). Objects: bed, desk, bookshelf, lamp, window, and a wall-mounted webcam display. Sophia's avatar root has a room-local position and yaw. Movement is bounded by room dimensions.
 
-The offline prototype is `prototypes/sophia-room/index.html`. It uses a self-contained canvas renderer and no third-party runtime, CDN, external assets, analytics, or network requests. It is a lightweight 3D-style projection prototype, not a photorealistic full 3D engine or production avatar renderer.
+The offline prototype is `prototypes/sophia-room/index.html`. It uses a self-contained canvas renderer and no third-party runtime, CDN, external assets, analytics, or network requests. Run it from a local secure origin (for example, `python -m http.server 8765` in the prototype directory, then open `http://localhost:8765`) so browser camera/microphone permission APIs are available. It is a lightweight 3D-style projection prototype, not a photorealistic full 3D engine or production avatar renderer.
 
 ## Environment and body handshake
 
 Room protocol: `heavenzfire.sophia.room.v1`  
 Body protocol: `heavenzfire.avatar.rig.v1`
 
-The room handshake advertises room navigation, room objects, webcam display, and optional camera/microphone perception. The body handshake remains responsible for joint pose commands. The environment owns world transforms and movement; the body rig owns local joint rotations. An adapter must compose world transform × avatar root transform × joint-local transforms without allowing room movement to overwrite lip-sync or facial animation.
+The room handshake advertises room navigation, room objects, webcam display, and optional camera/microphone perception. It represents two separate participants: Sophia as the room-local avatar and Zach as a human whose presence is camera-preview-only and consent-gated. The media surface belongs to Zach and is explicitly local-preview-only with no remote transport in this prototype. The body handshake remains responsible for joint pose commands. The environment owns world transforms and movement; the body rig owns local joint rotations. An adapter must compose world transform × avatar root transform × joint-local transforms without allowing room movement to overwrite lip-sync or facial animation.
 
 ## Sensors and events
 
