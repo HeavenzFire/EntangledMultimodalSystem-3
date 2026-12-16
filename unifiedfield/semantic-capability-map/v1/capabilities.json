@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "contract": "heavenzfire.unifiedfield.semantic-capability-map",
   "contract_version": "1.0.0",
   "authorship": "Zachary Dakota Hulse",
@@ -426,5 +425,6 @@
     }
   ],
   "discovery_advertisement": false,
-  "discovery_note": "This is a descriptive metadata catalogue, not an llms.txt or execution allowlist. Do not advertise executable capabilities without current authorization evidence and independent verification."
+  "discovery_note": "This is a descriptive metadata catalogue, not an llms.txt or execution allowlist. Do not advertise executable capabilities without current authorization evidence and independent verification.",
+  "schema_ref": "unifiedfield/semantic-capability-map/v1/schema.json"
 }
