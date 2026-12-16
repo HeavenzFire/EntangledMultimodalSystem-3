@@ -148,7 +148,6 @@
   "tests": {
     "files": [
       "tests/security/test_heavenzfire_privacy.py",
-      "tests/security/test_quantum_monitor_privacy.py",
       "tests/security/test_quantum_monitor_privacy.py"
     ],
     "runner": "python -m unittest tests.security.test_heavenzfire_privacy tests.security.test_quantum_monitor_privacy",
