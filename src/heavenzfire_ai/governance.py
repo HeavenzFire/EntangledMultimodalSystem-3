@@ -124,7 +124,7 @@ class CapabilityRegistry:
 
 class LLMsTxtDiscovery:
     """Local llms.txt parser. All discovered links explicitly have permission=none."""
-    LINK=re.compile(r"^\\s*[-*]\\s*\\[([^\\]]+)\\]\\(([^)]+)\\)(?:\\s*[-:]\\s*(.*))?\\s*$")
+    LINK=re.compile(r"^\s*[-*]\s*\[([^\]]+)\]\(([^)]+)\)(?:\s*[-:]\s*(.*))?\s*$")
     @staticmethod
     def parse(text: str) -> List[Dict[str,str]]:
         found=[]
