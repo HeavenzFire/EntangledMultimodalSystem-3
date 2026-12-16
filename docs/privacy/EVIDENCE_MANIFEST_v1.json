@@ -1,0 +1,19 @@
+{
+  "manifest_version": "1.0.0",
+  "author": "Zachary Dakota Hulse",
+  "worker": "7/8",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "heavenzfire/unifiedfield-local-first-privacy-zero-telemetry-zachary-dakota-hulse",
+  "baseline_commit": "59cb88ab489f6d5706be234e495f70d8bec13228",
+  "implementation_commit": null,
+  "scope": ["local-first", "data-minimization", "offline-default", "explicit-export-consent", "zero-telemetry-default", "egress-allowlist", "redaction", "at-rest-encryption", "retention-deletion", "cross-layer-audit"],
+  "static_audit_observations": [
+    {"path": "src/entangled_multimodal_system/monitoring/quantum_telemetry.py", "observation": "OTLPSpanExporter and BatchSpanProcessor are initialized in QuantumMonitor.__init__; QiskitRuntimeService is also initialized.", "status": "CONFIRMED_CODE_OBSERVATION", "severity": "HIGH"},
+    {"path": "requirements.txt", "observation": "sentry-sdk is declared as a dependency.", "status": "CONFIRMED_DEPENDENCY_DECLARATION", "severity": "REVIEW"},
+    {"path": "src/config.py", "observation": "SECRET_KEY and AUTH_TOKEN have insecure hard-coded fallback values.", "status": "CONFIRMED_CODE_OBSERVATION", "severity": "HIGH"},
+    {"path": "src/utils/logger.py", "observation": "Application logs are written to a rotating file and stdout without a shared redaction boundary.", "status": "CONFIRMED_CODE_OBSERVATION", "severity": "REVIEW"}
+  ],
+  "tests": {"file": "tests/security/test_heavenzfire_privacy.py", "runner": "python -m unittest tests.security.test_heavenzfire_privacy", "execution_status": "NOT_RUN_IN_REMOTE_GITHUB_CONNECTOR", "expected_cases": 9},
+  "consensus": {"decision_values": {"-1": "REJECT", "0": "ABSTAIN_OR_INSUFFICIENT_EVIDENCE", "1": "APPROVE"}, "independent_reviews": [], "positive_reviews_required": 2, "unresolved_negative_reviews": 0, "status": "PENDING"},
+  "limitations": ["Targeted static search is not a complete repository-wide egress audit.", "Legacy clients are not yet all wired to the new policy.", "Encryption key custody and rotation require an OS-backed secret provider.", "Deletion cannot guarantee physical erasure from SSDs or immutable backups.", "No independent layer verdicts have been recorded."]
+}

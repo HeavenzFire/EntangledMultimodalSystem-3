@@ -1,0 +1,33 @@
+{
+  "contract_version": "1.0.0",
+  "author": "Zachary Dakota Hulse",
+  "worker": "7/8",
+  "worker_id": "unifiedfield-local-first-privacy-zero-telemetry",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "heavenzfire/unifiedfield-local-first-privacy-zero-telemetry-zachary-dakota-hulse",
+  "policy": {
+    "offline_default": true,
+    "telemetry_default": false,
+    "analytics_default": false,
+    "crash_upload_default": false,
+    "egress_default": "DENY",
+    "decision_values": {"-1": "DENY", "0": "ABSTAIN", "1": "ALLOW"},
+    "allow_requires": ["exact_host_allowlist", "https", "explicit_consent", "purpose_match", "destination_match", "data_category_subset", "unexpired_grant"]
+  },
+  "interfaces": {
+    "authorize_egress": {"input": ["url", "purpose", "data_categories", "consent", "now_optional"], "output": "boolean_true_or_PrivacyDenied", "side_effects": "none"},
+    "redact": {"input": ["structured_value"], "output": "redacted_copy", "side_effects": "none"},
+    "encrypt_at_rest": {"input": ["plaintext_bytes", "32_byte_key"], "output": "HF1_nonce_ciphertext", "algorithm": "AES-256-GCM"},
+    "decrypt_at_rest": {"input": ["ciphertext", "32_byte_key"], "output": "authenticated_plaintext"}
+  },
+  "connected_layers": [
+    {"layer": "authorization-security", "required_evidence": "consent and policy enforcement review", "verdict": 0, "reviewer": null},
+    {"layer": "llms-txt-discovery", "required_evidence": "discovery fetch and offline behavior review", "verdict": 0, "reviewer": null},
+    {"layer": "semantic-capability-map", "required_evidence": "data-flow and capability declaration review", "verdict": 0, "reviewer": null},
+    {"layer": "owned-webmcp-registry", "required_evidence": "tool egress and consent-boundary review", "verdict": 0, "reviewer": null},
+    {"layer": "ai-discovery-authorized-execution", "required_evidence": "execution-time authorization and no implicit upload review", "verdict": 0, "reviewer": null},
+    {"layer": "verification", "required_evidence": "independent reproducible privacy test review", "verdict": 0, "reviewer": null},
+    {"layer": "ethernet-resilience", "required_evidence": "offline and link-loss fail-closed review", "verdict": 0, "reviewer": null}
+  ],
+  "readiness": {"self_approval_permitted": false, "independent_positive_verdicts_required": 2, "unresolved_negative_verdicts_allowed": 0, "current_status": "NOT_READY"}
+}
