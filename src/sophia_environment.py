@@ -129,6 +129,15 @@ class SophiaRoom:
                 "yaw_degrees": self.presence.yaw_degrees,
                 "active": self.presence.active,
             },
+            "participants": {
+                "sophia": {"role": "avatar", "presence": "room-local"},
+                "zach": {"role": "human", "presence": "camera-preview-only",
+                         "consent_required": True},
+            },
+            "media_surfaces": [
+                {"surface_id": "webcam-screen", "owner": "zach",
+                 "mode": "local-preview", "remote_transport": False}
+            ],
             "capabilities": ["room.navigation", "room.objects", "room.webcam-display",
                              "perception.camera.optional", "perception.microphone.optional"],
             "privacy": {
