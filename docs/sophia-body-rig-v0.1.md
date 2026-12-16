@@ -95,3 +95,10 @@ The adapter also validates host bone-map completeness and uniqueness. It does no
 Dependency-free tests: `tests/test_sophia_renderer_adapter.py`; workflow: `.github/workflows/sophia-renderer-adapter-tests.yml`. The repository-wide CI failures observed on this PR are separately blocked by existing dependency setup (PyAudio wheel build, unavailable `unittest-mock`, missing NumPy in Windows test job, and lint parse errors); the new isolated standard-library workflow is intended to report this adapter contract independently.
 
 **Integration boundary:** the renderer contract now matches the handshake PR's established session ID and exact-origin model, but no live extension-to-renderer transport, Muse/Meta armature access, actual host bone map, or rendered animation is implemented.
+### Isolated renderer contract test result
+
+- Workflow run: [49910392019](https://github.com/HeavenzFire/EntangledMultimodalSystem-3/actions/runs/49910392019), exact tested head `77b637471f105f3e843db2c188c06e729c7e5cd8`.
+- Body rig: **10 tests passed, 0 failed**.
+- Renderer adapter: **9 tests passed, 0 failed**.
+- Combined: **19 tests passed, 0 failed** in the isolated dependency-free workflow, including exact expiry boundary, trusted-origin/session/consent checks, sequence monotonicity, joint limits and bone-map completeness.
+- The broader repository CI still has independent environment/dependency failures; the isolated tests do not claim full repository green.
