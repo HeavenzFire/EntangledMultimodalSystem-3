@@ -1,0 +1,41 @@
+{
+  "author": "Zachary Dakota Hulse",
+  "worker": "4/8",
+  "component": "HeavenzFire UnifiedField Owned WebMCP Tool Registry",
+  "contract_version": "1.0.0",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "heavenzfire/unifiedfield-owned-webmcp-registry-zachary-dakota-hulse",
+  "authorization_invariants": {
+    "discovery_is_not_authorization": true,
+    "signed_manifest_required": true,
+    "trusted_local_signer_required": true,
+    "semantic_capability_binding_required": true,
+    "schema_version_and_sha256_pin_required": true,
+    "explicit_permission_scopes_required": true,
+    "sandbox_network_must_be_disabled": true,
+    "local_dependency_hashes_required": true,
+    "two_distinct_plus_one_verdicts_required": true,
+    "any_minus_one_quarantines": true,
+    "revocation_blocks_execution": true,
+    "offline_local_operation": true,
+    "telemetry": false
+  },
+  "cross_layer_verdicts": {
+    "authorization_security": 0,
+    "llms_txt_discovery": 0,
+    "semantic_capability_map": 0,
+    "ai_discovery_authorized_execution": 0,
+    "verification": 0,
+    "privacy": 0,
+    "ethernet_resilience": 0,
+    "status": "ABSTAIN: no independent connected-layer evidence submitted"
+  },
+  "verification_status": "NOT_YET_EXECUTED_OR_INDEPENDENTLY_VERIFIED",
+  "known_limitations": [
+    "Runtime OS sandbox enforcement is external to this registry library.",
+    "JSON Schema validation implements a security-focused subset.",
+    "Local evidence ledger is not yet hash-chained or signed.",
+    "Ed25519 verification requires optional cryptography package and fails closed if absent."
+  ],
+  "production_ready": false
+}
