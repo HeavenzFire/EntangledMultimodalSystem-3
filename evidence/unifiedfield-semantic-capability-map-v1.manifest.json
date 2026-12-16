@@ -1,0 +1,79 @@
+{
+  "manifest": "heavenzfire.unifiedfield.semantic-capability-map.evidence",
+  "manifest_version": "1.0.0",
+  "author": "Zachary Dakota Hulse",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "heavenzfire/unifiedfield-semantic-capability-map-zachary-dakota-hulse",
+  "contract": "heavenzfire.unifiedfield.semantic-capability-map@1.0.0",
+  "security_boundary": "DESCRIPTIVE_ONLY_NEVER_AUTHORIZES_OR_EXECUTES",
+  "privacy": {
+    "local_first": true,
+    "telemetry": false,
+    "continuous_internet_required": false,
+    "network_calls": false
+  },
+  "artifacts": [
+    {
+      "path": "unifiedfield/semantic-capability-map/v1/capabilities.json",
+      "role": "canonical versioned capability data"
+    },
+    {
+      "path": "src/unifiedfield/semantic-capability-map.js",
+      "role": "dependency-free validator, deterministic local index/search, alias resolver"
+    },
+    {
+      "path": "test/unifiedfield/semantic-capability-map.test.js",
+      "role": "automated structural and security-boundary tests"
+    },
+    {
+      "path": "docs/unifiedfield-semantic-capability-map-v1.md",
+      "role": "versioned interface and integration contract"
+    }
+  ],
+  "integration_workers": {
+    "authorization_security": {
+      "status": "contract_published_pending_independent_review"
+    },
+    "llms_txt_discovery": {
+      "status": "contract_published_pending_independent_review"
+    },
+    "owned_webmcp_registry": {
+      "status": "contract_published_pending_independent_review"
+    },
+    "ai_discovery_authorized_execution": {
+      "status": "contract_published_pending_independent_review"
+    },
+    "verification": {
+      "status": "contract_published_pending_independent_review"
+    },
+    "privacy": {
+      "status": "contract_published_pending_independent_review"
+    },
+    "ethernet_resilience": {
+      "status": "contract_published_pending_independent_review"
+    }
+  },
+  "consensus": {
+    "encoding": {
+      "reject": -1,
+      "abstain_or_insufficient_evidence": 0,
+      "approve": 1
+    },
+    "self_approval": "forbidden",
+    "minimum_independent_approvals": 2,
+    "unresolved_rejects_allowed": 0,
+    "verdicts": [],
+    "readiness": "PENDING_INDEPENDENT_CROSS_VERIFICATION"
+  },
+  "test_evidence": {
+    "status": "NOT_YET_EXECUTED",
+    "command": "npx jest test/unifiedfield/semantic-capability-map.test.js --runInBand",
+    "results": null
+  },
+  "ledger_interoperability": {
+    "format": "heavenzfire.event.v1",
+    "write_performed": false,
+    "notes": "Manifest is compatible with the append-only evidence convention; no ledger mutation is claimed."
+  },
+  "authorship": "Zachary Dakota Hulse"
+}
