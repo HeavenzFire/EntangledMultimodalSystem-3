@@ -49,13 +49,13 @@ The implementation uses only Node.js built-ins. It performs no network requests,
 
 | Worker layer | Required semantic integration |
 |---|---|
-| Authorization security | Consume canonical IDs and descriptive scope metadata; independently decide authorization. Never treat map membership as permission. |
+| Authorization security | Pass the canonical `uf.*` ID as the capability claim and a caller-supplied canonical resource ID to the local PEP. Declared scope labels remain descriptive. Unknown mappings deny. |
 | `llms.txt` discovery | Publish stable canonical IDs, contract version, and local documentation references. Discovery is not a grant. The catalogue is not an advertisement allowlist; `llms.txt` must keep its executable capability allowlist empty until the authorization owner supplies current approval evidence. |
-| Owned WebMCP registry | Bind tool declarations to canonical capability IDs and typed schemas. Registry metadata must not imply invocation permission. |
-| AI discovery / authorized execution | Discovery may resolve IDs and schemas; execution must separately request authorization and obey the authorization worker's decision. |
+| Owned WebMCP registry | `capability.semantic_id` must resolve to a canonical `uf.*` ID; bind it to typed schemas and explicit permission scopes. The registry test fixture `heavenzfire.text.echo` is intentionally unresolved until an owner-reviewed mapping is added. |
+| AI discovery / authorized execution | `Capability.capability_id` must use a canonical `uf.*` ID; lexical ranking is advisory, and execution must pass the authorization-security PEP. Test-fixture IDs `notes.read` and `account.delete` are not implicitly mapped. |
 | Verification | Verify schema conformance, provenance, execution result, and independent verdict evidence. |
 | Privacy | Preserve local-first operation, no telemetry, no extraction, and no network requirement for map lookup. |
-| Ethernet resilience | Treat the map and its index as available offline; network status inspection must not change interface state. |
+| Ethernet resilience | Five explicit aliases map W08 P01–P05 identifiers to `uf.resilience.ethernet.*` canonical IDs. P01–P03 are read-only; P04/P05 declare local-state writes. WAN loss never changes authorization. |
 
 ## 7. Ternary consensus and readiness
 
