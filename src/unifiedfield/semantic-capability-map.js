@@ -58,6 +58,9 @@ function validateCapabilityMap(document) {
     } else {
       byId.set(id, capability);
     }
+    if (typeof capability.version !== 'string' || !/^\\d+\\.\\d+\\.\\d+$/.test(capability.version)) {
+      errors.push({ code: 'INVALID_CAPABILITY_VERSION', id, message: 'Capability version must be semantic version x.y.z.' });
+    }
     if (!capability.name || !capability.description || !capability.semantic_type) {
       errors.push({ code: 'INCOMPLETE_SEMANTICS', id, message: 'Name, description, and semantic_type are required.' });
     }
