@@ -35,6 +35,31 @@ class Worker5Tests(unittest.TestCase):
             authorize_and_execute(self.req(False,"pep-abstain"),self.identity,self.registry,self.grants,
                 token,self.consensus,lambda p:{"ok":True},
                 authorization_gate=lambda req,ident,grant:0,authorization_token="opaque")
+    def test_successful_execution_and_idempotent_replay(self):
+        req=self.req(False,"success-replay")
+        token=self.grants.issue("local-user","notes.read",["notes:read"]).token
+        calls=[]
+        first=authorize_and_execute(req,self.identity,self.registry,self.grants,token,self.consensus,
+            lambda p:calls.append("once") or {"ok":True},
+            authorization_gate=lambda r,i,t:1,authorization_token="pep-token")
+        second_token=self.grants.issue("local-user","notes.read",["notes:read"]).token
+        second=authorize_and_execute(req,self.identity,self.registry,self.grants,second_token,self.consensus,
+            lambda p:calls.append("duplicate") or {"ok":False},
+            authorization_gate=lambda r,i,t:1,authorization_token="pep-token")
+        self.assertEqual(first.status,"completed"); self.assertEqual(second.output,{"ok":True})
+        self.assertEqual(calls,["once"])
+    def test_scope_mismatch_denied(self):
+        token=self.grants.issue("local-user","notes.read",["notes:write"]).token
+        with self.assertRaises(AuthorizationError): self.run_exec(self.req(False,"scope-mismatch"),token)
+    def test_consequential_approval_bound_to_grant(self):
+        c=Capability("account.delete","Delete account",("account:delete",),risk="consequential",provenance_verified=True)
+        self.registry.register(Capability(**{**c.__dict__,"provenance_sha256":capability_provenance_digest(c)}))
+        req=ExecutionRequest("delete","account.delete",("account:delete",),"approved-delete",False)
+        token=self.grants.issue("local-user","account.delete",["account:delete"],approval_ref="approval-123").token
+        result=authorize_and_execute(req,self.identity,self.registry,self.grants,token,self.consensus,
+            lambda p:{"deleted":True},approval=lambda cap,request:"approval-123",
+            authorization_gate=lambda r,i,t:1,authorization_token="pep-token")
+        self.assertEqual(result.status,"completed")
     def test_missing_grant_denied(self):
         with self.assertRaises(AuthorizationError): self.run_exec(self.req(False),None)
     def test_abstain_denied(self):
