@@ -17,7 +17,7 @@ All descriptors declare `delegation: forbidden`. Scope names and scope ceilings 
 
 Each capability has a globally unique, stable `uf.*` canonical ID; semantic version validated against the versioned JSON Schema; human-readable name and meaning; semantic type; typed inputs and outputs; declared side effects; risk class (`low | moderate | high | critical` prerequisite and dependency IDs; descriptive authorization scope requirements and ceiling; aliases; and graph-root metadata (`entrypoint` / `standalone`).
 
-The canonical scope convention is `<namespace>:<verb>` (for example, `ethernet:link:read` only where a three-part scope is explicitly declared; ordinary scopes use a domain and action). Scope labels are descriptive metadata and do not themselves grant permission.
+The canonical scope convention is colon-delimited: `<namespace>:<verb>` or `<namespace>:<resource>:<verb>` (for example, `capability-map:read` and `ethernet:link:read`). Scope labels are descriptive metadata and do not themselves grant permission. The authorization binding passes the canonical capability ID, a caller-supplied canonical resource ID, and declared scope claims to the authorization-security Policy Enforcement Point; unknown mappings deny. The map never produces the authorization decision.
 
 Canonical IDs are immutable identifiers. Meaning changes require a version increment and review; breaking changes require a major version. Additive optional fields or capabilities require a minor version. Editorial corrections that do not alter semantics require a patch version. Removed IDs MUST remain represented by an explicit deprecated/tombstone record in a future migration contract; IDs MUST NOT be silently reused.
 
