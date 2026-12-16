@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Optional
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 class PrivacyDenied(PermissionError):
     """A privacy-sensitive operation lacks explicit authorization."""
@@ -82,6 +82,12 @@ class PrivacyPolicy:
             raise PrivacyDenied("Only absolute HTTPS destinations are eligible")
         if parsed.username or parsed.password or parsed.fragment:
             raise PrivacyDenied("Credentials and fragments are forbidden in egress URLs")
+        sensitive_query_names = re.compile(
+            r"^(?:key|api[_-]?key|token|access[_-]?token|auth|authorization|secret|password|signature|credential)$",
+            re.IGNORECASE,
+        )
+        if any(sensitive_query_names.match(name) for name, _ in parse_qsl(parsed.query, keep_blank_values=True)):
+            raise PrivacyDenied("Credential-like query parameters are forbidden")
         host = parsed.hostname.lower().rstrip(".")
         try:
             port = parsed.port or 443
