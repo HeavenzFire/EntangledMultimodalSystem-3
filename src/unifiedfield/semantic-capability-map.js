@@ -14,8 +14,12 @@ const RISK_CLASSES = new Set(['low', 'moderate', 'high', 'critical']);
 const DEFAULT_LIMIT = 25;
 
 function normalize(value) {
-  return String(value ?? '').normalize('NFKC').trim().toLocaleLowerCase('en-US')
+  return String(value ?? '').normalize('NFKC').trim().toLowerCase()
     .replace(/[\s_-]+/g, ' ');
+}
+
+function compareCanonicalIds(left, right) {
+  return left < right ? -1 : left > right ? 1 : 0;
 }
 
 function stableStringify(value) {
@@ -190,9 +194,17 @@ function buildLocalIndex(document) {
     semantic_type: capability.semantic_type,
     risk_class: capability.risk_class,
     aliases: [...(capability.aliases || [])],
+    inputs: capability.inputs.map(item => ({ ...item })),
+    outputs: capability.outputs.map(item => ({ ...item })),
+    side_effects: [...capability.side_effects],
+    prerequisites: [...capability.prerequisites],
+    dependencies: [...capability.dependencies],
+    authorization: { ...capability.authorization,
+      required_scopes: [...capability.authorization.required_scopes],
+      scope_ceiling: [...capability.authorization.scope_ceiling] },
     searchable: normalize([capability.id, capability.name, capability.description,
       capability.semantic_type, ...(capability.aliases || [])].join(' '))
-  })).sort((a, b) => a.id.localeCompare(b.id, 'en'));
+  })).sort((a, b) => compareCanonicalIds(a.id, b.id));
   return Object.freeze({ contract_version: document.contract_version, records });
 }
 
@@ -203,7 +215,7 @@ function searchLocalIndex(index, query, limit = DEFAULT_LIMIT) {
   return index.records
     .map(record => ({ record, score: record.searchable.includes(needle) ? 1 : 0 }))
     .filter(item => item.score > 0)
-    .sort((a, b) => b.score - a.score || a.record.id.localeCompare(b.record.id, 'en'))
+    .sort((a, b) => b.score - a.score || compareCanonicalIds(a.record.id, b.record.id))
     .slice(0, safeLimit)
     .map(item => ({ ...item.record, score: item.score }));
 }
