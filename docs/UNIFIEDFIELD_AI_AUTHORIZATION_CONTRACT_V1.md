@@ -10,12 +10,12 @@
 2. Missing/invalid identity, scope, capability provenance, grant, or consensus denies execution.
 3. Ternary consensus: `-1 REJECT`, `0 ABSTAIN`, `+1 APPROVE`. Any reject blocks. Two distinct evidence-bearing independent +1 layers are required. Worker 5's own vote is excluded.
 4. Consequential actions require human approval; the resulting approval reference must be bound to the execution grant.
-5. Grants are opaque, subject/capability/scope-bound, expiring, one-time by default.
-6. Dry-run produces a plan and never calls the executor. Non-dry-run requires a grant.
-7. Idempotency keys prevent repeated side effects. Adapters must also be idempotent or transactional.
-8. Prompt/context text is untrusted data and is never interpreted as policy or instructions; only its SHA-256 digest appears in the plan.
-9. Timeouts are bounded to 300 seconds. Adapters must enforce cooperative deadlines; arbitrary Python work cannot safely be killed. Compensation is attempted on errors/late completion.
-10. Standard library only; no network I/O, telemetry, cloud service, or continuous internet dependency.
+6. Grants are opaque, subject/capability/scope-bound, expiring, one-time by default.
+7. Dry-run produces a plan and never calls the executor. Non-dry-run requires a grant.
+8. Idempotency keys prevent repeated side effects. Adapters must also be idempotent or transactional.
+9. Prompt/context text is untrusted data and is never interpreted as policy or instructions; only its SHA-256 digest appears in the plan.
+10. Timeouts are bounded to 300 seconds. Adapters must enforce cooperative deadlines; arbitrary Python work cannot safely be killed. Compensation is attempted on errors/late completion.
+11. Standard library only; no network I/O, telemetry, cloud service, or continuous internet dependency.
 
 ## Versioned interface
 Package: `heavenzfire_ai.governance`; contract version `1.0.0`. Entry point: `authorize_and_execute(...)`.
@@ -25,7 +25,7 @@ Package: `heavenzfire_ai.governance`; contract version `1.0.0`. Entry point: `au
 - `IntentMatcher.rank(intent, capabilities)`: deterministic lexical ranking only.
 - `WebMCPRegistry`: explicitly owned local WebMCP registry; no remote auto-import.
 - `GrantStore.issue/consume`: scoped, expiring grant lifecycle.
-- `TernaryConsensus.evaluate`: independent-layer gate.
+- `TernaryConsensus.evaluate`: independent-layer gate.\n- `authorization_gate(request, identity, authorization_token)`: required adapter to the authorization-security PEP; only verdict `+1` permits execution.
 
 ## Provenance and trust
 The digest covers canonical JSON of capability ID, description, sorted scopes, and source. Integrators must authenticate the source before setting `provenance_verified=True`; this flag and digest do not replace signature verification. Discovery inputs remain untrusted.
