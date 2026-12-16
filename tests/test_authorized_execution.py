@@ -13,7 +13,8 @@ class Worker5Tests(unittest.TestCase):
     def req(self,dry=True,key="test"): return ExecutionRequest("read notes","notes.read",("notes:read",),key,dry)
     def run_exec(self,req,token,consensus=None,**kw):
         return authorize_and_execute(req,self.identity,self.registry,self.grants,token,
-            consensus or self.consensus,lambda p:{"ok":True},**kw)
+            consensus or self.consensus,lambda p:{"ok":True},
+            authorization_gate=lambda req, ident, token: 1, authorization_token="local-hmac-grant", **kw)
     def test_llms_discovery_is_not_permission(self):
         self.assertEqual(LLMsTxtDiscovery.parse("- [notes](./notes.md) - local notes")[0]["permission"],"none")
     def test_intent_match_is_only_a_rank(self):
@@ -23,6 +24,17 @@ class Worker5Tests(unittest.TestCase):
         r=authorize_and_execute(self.req(),self.identity,self.registry,self.grants,None,self.consensus,
             lambda p:calls.append(p))
         self.assertEqual(r.status,"planned"); self.assertFalse(calls)
+    def test_missing_authorization_security_gate_denied(self):
+        token=self.grants.issue("local-user","notes.read",["notes:read"]).token
+        with self.assertRaises(AuthorizationError):
+            authorize_and_execute(self.req(False,"missing-pep"),self.identity,self.registry,self.grants,
+                token,self.consensus,lambda p:{"ok":True})
+    def test_authorization_security_abstention_denied(self):
+        token=self.grants.issue("local-user","notes.read",["notes:read"]).token
+        with self.assertRaises(AuthorizationError):
+            authorize_and_execute(self.req(False,"pep-abstain"),self.identity,self.registry,self.grants,
+                token,self.consensus,lambda p:{"ok":True},
+                authorization_gate=lambda req,ident,grant:0,authorization_token="opaque")
     def test_missing_grant_denied(self):
         with self.assertRaises(AuthorizationError): self.run_exec(self.req(False),None)
     def test_abstain_denied(self):
@@ -67,7 +79,8 @@ class Worker5Tests(unittest.TestCase):
         token=self.grants.issue("local-user","notes.read",["notes:read"]).token; compensated=[]
         def fail(plan): raise RuntimeError("adapter")
         r=authorize_and_execute(self.req(False,"compensate"),self.identity,self.registry,self.grants,token,
-            self.consensus,fail,lambda p:compensated.append(True))
+            self.consensus,fail,lambda p:compensated.append(True),
+            authorization_gate=lambda req,ident,grant:1,authorization_token="opaque")
         self.assertEqual(r.status,"failed"); self.assertTrue(r.compensation_attempted); self.assertEqual(compensated,[True])
 
 if __name__=="__main__": unittest.main()
