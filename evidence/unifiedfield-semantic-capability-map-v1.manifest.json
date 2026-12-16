@@ -15,7 +15,7 @@
   "artifacts": [
     {
       "path": "unifiedfield/semantic-capability-map/v1/capabilities.json",
-      "role": "canonical versioned capability data",
+      "role": "14 canonical capability descriptors and explicit aliases",
       "git_blob_sha": "466cb3c3d29b41ab4828329ec1073a5e4b2e7f7b"
     },
     {
@@ -26,17 +26,17 @@
     {
       "path": "src/unifiedfield/semantic-capability-map.js",
       "role": "dependency-free validator, deterministic local index/search, alias resolver",
-      "git_blob_sha": "543dfecbeade1aabaa7d9b59bb529470244afffa"
+      "git_blob_sha": "949e70d37a991715f4e6452daf0189acd76bdfb2"
     },
     {
       "path": "test/unifiedfield/semantic-capability-map.test.js",
-      "role": "automated structural and security-boundary tests",
-      "git_blob_sha": "c01ed61220501e87cd5274d26f15fd39dfe87ea9"
+      "role": "11 authored structural and security-boundary test cases",
+      "git_blob_sha": "3c2d25405a8a27c78787a64e214ab24c66010ec3"
     },
     {
       "path": "docs/unifiedfield-semantic-capability-map-v1.md",
-      "role": "versioned interface and integration contract",
-      "git_blob_sha": "9df0b44e98dd5a1e7a101be1db28e00bd148c753"
+      "role": "versioned seven-layer interface and integration contract",
+      "git_blob_sha": "580570994554051361d4f0d0d910ae14f906bde5"
     }
   ],
   "integration_workers": {
@@ -97,10 +97,10 @@
   },
   "test_evidence": {
     "status": "AUTHORED_NOT_EXECUTED",
+    "authored_test_count": 11,
     "command": "npx jest test/unifiedfield/semantic-capability-map.test.js --runInBand",
     "results": null,
-    "limitation": "The connected GitHub repository interface supports file and Git operations but did not provide a command runner for executing Jest in the repository.",
-    "authored_test_count": 11
+    "limitation": "No GitHub Actions workflow run or combined status was available for the branch commit, and the connected GitHub interface did not provide a repository command runner. Jest has not been claimed as passing."
   },
   "ledger_interoperability": {
     "format": "heavenzfire.evidence.v1",
@@ -240,10 +240,11 @@
   "static_validation": {
     "status": "PASSED",
     "executed": "2026-12-15",
+    "method": "In-session structural audit of fetched branch artifacts; this is not a Jest/runtime test.",
     "checks": [
-      "JSON and schema parse",
+      "JSON and JSON Schema parse",
       "14 canonical IDs unique and pattern-conformant",
-      "capability versions and I/O semantic types declared",
+      "capability versions and input/output semantic types declared",
       "dependency references resolve",
       "dependency graph acyclic",
       "no orphan capabilities",
@@ -253,8 +254,17 @@
       "unknown WebMCP/AI fixture IDs remain unresolved",
       "discovery advertisement disabled",
       "authorization decision authority excluded from map",
-      "source has no network APIs"
+      "source contains no network APIs",
+      "locale-independent canonical ordering declared"
     ],
     "errors": []
-  }
+  },
+  "open_integration_items": [
+    "Authorization-security consumer must bind canonical uf.* capability ID and caller-supplied canonical resource ID to its PEP request; confirm the scope-claim mapping.",
+    "Owned WebMCP must require semantic_id to resolve through this map and reject its current test fixture heavenzfire.text.echo until an explicit owner-reviewed mapping exists.",
+    "AI execution must require canonical uf.* IDs; current test fixture IDs notes.read and account.delete remain unresolved and fail closed.",
+    "Owned WebMCP permission_scopes and AI Capability.scopes must be checked as subsets of the canonical descriptor's declared required_scopes.",
+    "Ethernet worker may migrate its five external identifiers through the explicit aliases; the map does not edit the Ethernet worker branch.",
+    "All seven layers must submit evidence-bearing, distinct independent +1 attestations before readiness; none are currently recorded."
+  ]
 }
