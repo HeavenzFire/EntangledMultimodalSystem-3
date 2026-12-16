@@ -17,13 +17,15 @@ All descriptors declare `delegation: forbidden`. Scope names and scope ceilings 
 
 Each capability has a globally unique, stable `uf.*` canonical ID; semantic version validated against the versioned JSON Schema; human-readable name and meaning; semantic type; typed inputs and outputs; declared side effects; risk class (`low | moderate | high | critical` prerequisite and dependency IDs; descriptive authorization scope requirements and ceiling; aliases; and graph-root metadata (`entrypoint` / `standalone`).
 
+The canonical scope convention is `<namespace>:<verb>` (for example, `ethernet:link:read` only where a three-part scope is explicitly declared; ordinary scopes use a domain and action). Scope labels are descriptive metadata and do not themselves grant permission.
+
 Canonical IDs are immutable identifiers. Meaning changes require a version increment and review; breaking changes require a major version. Additive optional fields or capabilities require a minor version. Editorial corrections that do not alter semantics require a patch version. Removed IDs MUST remain represented by an explicit deprecated/tombstone record in a future migration contract; IDs MUST NOT be silently reused.
 
 ## 3. Semantic and alias rules
 
 Semantic types are declared from the contract vocabulary: `string`, `boolean`, `integer`, `number`, `object`, `array`, `bytes`, `uri`, `timestamp`, `capability-id`, `scope-id`, `evidence-ref`, `network-interface`, and `decision-record`.
 
-Aliases are discovery conveniences only. Normalize with Unicode NFKC, trim, lowercase using en-US, and collapse whitespace/underscore/hyphen runs. Alias collisions across canonical IDs are validation errors; ambiguous aliases MUST return an ambiguous result, never select a winner. Consumers MUST persist canonical IDs, not aliases.
+Aliases are discovery conveniences only. The v1 catalogue explicitly maps W08 identifiers `ethernet.link.inspect`, `ethernet.route.inspect`, `ethernet.dns.resolve_cached`, `ethernet.continuity.checkpoint`, and `ethernet.mesh.reconcile` to their canonical `uf.resilience.ethernet.*` IDs. Test-fixture identifiers such as `heavenzfire.text.echo`, `notes.read`, and `account.delete` are not silently promoted; unknown external identifiers return `not_found` until an owner-reviewed explicit mapping is added. Normalize with Unicode NFKC, trim, lowercase using en-US, and collapse whitespace/underscore/hyphen runs. Alias collisions across canonical IDs are validation errors; ambiguous aliases MUST return an ambiguous result, never select a winner. Consumers MUST persist canonical IDs, not aliases.
 
 ## 4. Graph model and validation
 
@@ -71,6 +73,6 @@ Run from repository root:
 npx jest test/unifiedfield/semantic-capability-map.test.js --runInBand
 ```
 
-Tests cover schema validation, deterministic local indexing/search, alias resolution, cycle detection, orphan references/capabilities, ambiguous aliases, privilege-escalation paths, malformed IDs, and input immutability.
+Tests cover schema metadata, deterministic local indexing/search, explicit Ethernet alias resolution, unknown-ID rejection, cycle detection, orphan references/capabilities, ambiguous meanings/aliases, privilege-escalation paths, malformed IDs/versions, and input immutability.
 
 **Authorship:** Zachary Dakota Hulse
