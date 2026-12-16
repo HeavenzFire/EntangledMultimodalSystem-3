@@ -14,7 +14,9 @@
     "capabilities",
     "discovery_advertisement",
     "discovery_note",
-    "equivalence_policy"
+    "equivalence_policy",
+    "scope_convention",
+    "authorization_binding"
   ],
   "properties": {
     "contract": {
@@ -108,6 +110,42 @@
         },
         "rule": {
           "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "scope_convention": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authorization_binding": {
+      "type": "object",
+      "required": [
+        "capability_claim",
+        "resource_claim",
+        "scope_claims",
+        "decision_authority",
+        "unknown_mapping",
+        "map_decision_authority"
+      ],
+      "properties": {
+        "capability_claim": {
+          "const": "canonical_id"
+        },
+        "resource_claim": {
+          "const": "caller_supplied_canonical_resource_id"
+        },
+        "scope_claims": {
+          "const": "descriptor.authorization.required_scopes"
+        },
+        "decision_authority": {
+          "const": "authorization-security Policy Enforcement Point"
+        },
+        "unknown_mapping": {
+          "const": "deny"
+        },
+        "map_decision_authority": {
+          "const": false
         }
       },
       "additionalProperties": false
