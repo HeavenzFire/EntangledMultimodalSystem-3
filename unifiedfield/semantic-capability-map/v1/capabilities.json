@@ -424,5 +424,7 @@
       "entrypoint": true,
       "standalone": false
     }
-  ]
+  ],
+  "discovery_advertisement": false,
+  "discovery_note": "This is a descriptive metadata catalogue, not an llms.txt or execution allowlist. Do not advertise executable capabilities without current authorization evidence and independent verification."
 }
