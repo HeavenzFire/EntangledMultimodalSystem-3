@@ -19,7 +19,7 @@ describe('HeavenzFire UnifiedField Semantic Capability Map', () => {
     const report = validateCapabilityMap(fixture);
     expect(report.valid).toBe(true);
     expect(report.errors).toEqual([]);
-    expect(report.capability_count).toBe(9);
+    expect(report.capability_count).toBe(14);
   });
 
   test('builds deterministic local index and search ordering', () => {
@@ -88,6 +88,20 @@ describe('HeavenzFire UnifiedField Semantic Capability Map', () => {
     const duplicate = structuredClone(fixture);
     duplicate.capabilities.push(structuredClone(duplicate.capabilities[0]));
     expect(validateCapabilityMap(duplicate).errors.some(error => error.code === 'DUPLICATE_ID')).toBe(true);
+  });
+
+  test('maps Ethernet P01-P05 identifiers only through explicit aliases', () => {
+    const mappings = [
+      ['ethernet.link.inspect', 'uf.resilience.ethernet.link.inspect'],
+      ['ethernet.route.inspect', 'uf.resilience.ethernet.route.inspect'],
+      ['ethernet.dns.resolve_cached', 'uf.resilience.ethernet.dns.resolve-cached'],
+      ['ethernet.continuity.checkpoint', 'uf.resilience.ethernet.continuity.checkpoint'],
+      ['ethernet.mesh.reconcile', 'uf.resilience.ethernet.mesh.reconcile']
+    ];
+    for (const [alias, capability_id] of mappings) {
+      expect(resolveAlias(fixture, alias)).toEqual({ status: 'resolved', capability_id });
+    }
+    expect(resolveAlias(fixture, 'heavenzfire.text.echo').status).toBe('not_found');
   });
 
   test('does not mutate source descriptors during indexing', () => {
