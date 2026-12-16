@@ -62,6 +62,9 @@ class PoseCommandTests(unittest.TestCase):
         expired = command(expires_at_ms=900)
         with self.assertRaises(AdapterContractError):
             self.valid(expired)
+        boundary = command(expires_at_ms=1500)
+        with self.assertRaises(AdapterContractError):
+            self.valid(boundary)
 
     def test_rejects_long_ttl_unknown_fields_and_unknown_joint(self):
         with self.assertRaises(AdapterContractError):
