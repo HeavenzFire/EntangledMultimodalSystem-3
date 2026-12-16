@@ -89,9 +89,10 @@
     "key_provisioning": "private key supplied by operator outside repository; trusted public key provisioned out-of-band"
   },
   "privacy": {
-    "telemetry": false,
-    "data_extraction": false,
+    "this_discovery_package_telemetry": false,
+    "this_discovery_package_data_extraction": false,
     "continuous_internet_required": false,
+    "repository_wide_zero_telemetry_verified": false,
     "repository_wide_privacy_approval": false
   },
   "evidence": [
