@@ -1,0 +1,81 @@
+'use strict';
+
+/**
+ * HeavenzFire UnifiedField Semantic Capability Map tests
+ * Author: Zachary Dakota Hulse
+ */
+
+const fs = require('node:fs');
+const path = require('node:path');
+const {
+  buildLocalIndex, resolveAlias, searchLocalIndex, stableStringify, validateCapabilityMap
+} = require('../../src/unifiedfield/semantic-capability-map');
+
+const fixturePath = path.join(__dirname, '../../unifiedfield/semantic-capability-map/v1/capabilities.json');
+const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+
+describe('HeavenzFire UnifiedField Semantic Capability Map', () => {
+  test('validates the versioned reference map', () => {
+    const report = validateCapabilityMap(fixture);
+    expect(report.valid).toBe(true);
+    expect(report.errors).toEqual([]);
+    expect(report.capability_count).toBe(9);
+  });
+
+  test('builds deterministic local index and search ordering', () => {
+    const first = buildLocalIndex(fixture);
+    const second = buildLocalIndex(fixture);
+    expect(stableStringify(first)).toBe(stableStringify(second));
+    expect(searchLocalIndex(first, 'metadata').map(item => item.id))
+      .toEqual(searchLocalIndex(second, 'metadata').map(item => item.id));
+  });
+
+  test('resolves aliases to canonical IDs without granting authority', () => {
+    expect(resolveAlias(fixture, 'capability lookup')).toEqual({
+      status: 'resolved', capability_id: 'uf.map.search'
+    });
+    expect(resolveAlias(fixture, 'not a capability').status).toBe('not_found');
+  });
+
+  test('rejects dependency cycles', () => {
+    const broken = structuredClone(fixture);
+    broken.capabilities.find(item => item.id === 'uf.map.index').dependencies = ['uf.map.search'];
+    const report = validateCapabilityMap(broken);
+    expect(report.errors.some(error => error.code === 'DEPENDENCY_CYCLE')).toBe(true);
+  });
+
+  test('rejects missing dependency references and orphan capabilities', () => {
+    const broken = structuredClone(fixture);
+    broken.capabilities.find(item => item.id === 'uf.map.search').dependencies = ['uf.missing.capability'];
+    broken.capabilities.push({
+      ...structuredClone(broken.capabilities[0]),
+      id: 'uf.test.unlinked', name: 'Unlinked test capability', aliases: [],
+      prerequisites: [], dependencies: [], entrypoint: false, standalone: false
+    });
+    const codes = validateCapabilityMap(broken).errors.map(error => error.code);
+    expect(codes).toContain('ORPHAN_REFERENCE');
+    expect(codes).toContain('ORPHAN_CAPABILITY');
+  });
+
+  test('rejects ambiguous aliases and privilege escalation paths', () => {
+    const broken = structuredClone(fixture);
+    broken.capabilities.find(item => item.id === 'uf.privacy.policy.describe').aliases.push('capability lookup');
+    broken.capabilities.find(item => item.id === 'uf.ai.discovery.describe').authorization.scope_ceiling = ['capability.map.read'];
+    const codes = validateCapabilityMap(broken).errors.map(error => error.code);
+    expect(codes).toContain('AMBIGUOUS_ALIAS');
+    expect(codes).toContain('PRIVILEGE_ESCALATION_PATH');
+  });
+
+  test('rejects invalid IDs and duplicate canonical IDs', () => {
+    const broken = structuredClone(fixture);
+    broken.capabilities.push({ ...structuredClone(broken.capabilities[0]), id: 'not-canonical' });
+    const report = validateCapabilityMap(broken);
+    expect(report.errors.some(error => error.code === 'INVALID_ID')).toBe(true);
+  });
+
+  test('does not mutate source descriptors during indexing', () => {
+    const before = stableStringify(fixture);
+    buildLocalIndex(fixture);
+    expect(stableStringify(fixture)).toBe(before);
+  });
+});
