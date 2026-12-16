@@ -47,7 +47,7 @@ The implementation uses only Node.js built-ins. It performs no network requests,
 | Worker layer | Required semantic integration |
 |---|---|
 | Authorization security | Consume canonical IDs and descriptive scope metadata; independently decide authorization. Never treat map membership as permission. |
-| `llms.txt` discovery | Publish stable canonical IDs, contract version, and local documentation references. Discovery is not a grant. |
+| `llms.txt` discovery | Publish stable canonical IDs, contract version, and local documentation references. Discovery is not a grant. The catalogue is not an advertisement allowlist; `llms.txt` must keep its executable capability allowlist empty until the authorization owner supplies current approval evidence. |
 | Owned WebMCP registry | Bind tool declarations to canonical capability IDs and typed schemas. Registry metadata must not imply invocation permission. |
 | AI discovery / authorized execution | Discovery may resolve IDs and schemas; execution must separately request authorization and obey the authorization worker's decision. |
 | Verification | Verify schema conformance, provenance, execution result, and independent verdict evidence. |
@@ -60,7 +60,7 @@ Verdicts are `-1 reject`, `0 abstain/insufficient evidence`, and `+1 approve`. E
 
 ## 8. Evidence and ledger interoperability
 
-The evidence manifest records artifact hashes, validation/test evidence, and review status. It is compatible with the append-only `heavenzfire.event.v1` evidence-ledger convention but does not write to or mutate that ledger. Evidence entries must be append-only; corrections reference prior evidence rather than silently overwriting it.
+The evidence manifest records artifact hashes, validation/test evidence, and review status. The inspected verification worker contract defines the current record envelope as `heavenzfire.evidence.v1`: monotonic sequence, unique event ID, actor/author, timestamp, previous hash, payload, and SHA-256 record hash. Optional Ed25519 attestations are supported. This worker publishes a manifest only; it does not write to or mutate the ledger. Compatibility with any legacy `heavenzfire.event.v1` format remains unverified. Evidence entries must be append-only; corrections reference prior evidence rather than silently overwriting it.
 
 ## 9. Tests
 
