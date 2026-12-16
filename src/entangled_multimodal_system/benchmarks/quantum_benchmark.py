@@ -1,10 +1,8 @@
 # Copyright (c) 2026 Zachary Dakota Hulse. All rights reserved.
 """Local simulator benchmarks; no cloud runtime or telemetry export."""
-import time
-import numpy as np
 from qiskit import QuantumCircuit, transpile
 from qiskit_aer import AerSimulator
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 
 class QuantumBenchmark:
     def __init__(self, backend=None):
