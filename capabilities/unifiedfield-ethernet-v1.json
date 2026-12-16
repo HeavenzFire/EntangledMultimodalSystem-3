@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "author": "Zachary Dakota Hulse",
+  "worker": "Permanent Worker 8/8 — Ethernet Resilience",
+  "capabilities": [
+    {"id":"ethernet.link.inspect","guard":"P01-LinkGuard","effect":"read_only","offline":true,"authorization":"existing_local_policy"},
+    {"id":"ethernet.route.inspect","guard":"P02-RouteGuard","effect":"read_only","offline":true,"authorization":"existing_local_policy"},
+    {"id":"ethernet.dns.resolve_cached","guard":"P03-DNSGuard","effect":"local_cache_read","offline":true,"authorization":"existing_local_policy"},
+    {"id":"ethernet.continuity.checkpoint","guard":"P04-ContinuityGuard","effect":"local_state_write","offline":true,"authorization":"explicit_existing_local_authorization"},
+    {"id":"ethernet.mesh.reconcile","guard":"P05-MeshGuard","effect":"local_state_write","offline":true,"authorization":"trusted_peer_and_existing_local_policy"}
+  ],
+  "invariants": ["no_telemetry","no_continuous_internet_dependency","no_authorization_escalation","unknown_is_abstain","no_automatic_peer_enrollment"]
+}

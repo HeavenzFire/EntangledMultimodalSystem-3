@@ -1,0 +1,17 @@
+# HeavenzFire UnifiedField — llms.txt
+# Author: Zachary Dakota Hulse
+# Ethernet resilience contract: v1.0.0
+# Package: src/unifiedfield_ethernet
+# Worker: Permanent Worker 8/8 — P01 LinkGuard, P02 RouteGuard, P03 DNSGuard, P04 ContinuityGuard, P05 MeshGuard
+
+- Contract: docs/unifiedfield-ethernet-resilience-v1.md
+- Evidence manifest: evidence/unifiedfield-ethernet-resilience-v1.json
+- Semantic capability map: capabilities/unifiedfield-ethernet-v1.json
+- Owned WebMCP registry: webmcp/unifiedfield-ethernet-v1.json
+- Tests: tests/test_unifiedfield_ethernet_guards.py
+- Offline test command: python -m unittest tests.test_unifiedfield_ethernet_guards -v
+- Runtime dependency: Python standard library only
+- Network requirement: none for guard evaluation or offline cache/queue operations
+- Authorization: local authorization authority remains authoritative; guards never grant permissions
+- Privacy: zero telemetry; no remote health reporting or mandatory cloud dependency
+- Ternary consensus: -1 reject, 0 abstain/insufficient evidence, +1 approve; self-approval prohibited

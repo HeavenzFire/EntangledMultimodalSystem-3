@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "author": "Zachary Dakota Hulse",
+  "registry": "HeavenzFire Owned WebMCP Registry",
+  "status": "proposed_contract_not_registered_at_runtime",
+  "tools": [
+    {"id":"ethernet.link.inspect","guard":"P01-LinkGuard","mode":"read_only","requires_authorization":true,"network_side_effects":false},
+    {"id":"ethernet.route.inspect","guard":"P02-RouteGuard","mode":"read_only","requires_authorization":true,"network_side_effects":false},
+    {"id":"ethernet.dns.resolve_cached","guard":"P03-DNSGuard","mode":"read_only","requires_authorization":true,"network_side_effects":false},
+    {"id":"ethernet.continuity.checkpoint","guard":"P04-ContinuityGuard","mode":"local_write","requires_authorization":true,"network_side_effects":false},
+    {"id":"ethernet.mesh.reconcile","guard":"P05-MeshGuard","mode":"local_write","requires_authorization":true,"network_side_effects":false}
+  ],
+  "prohibited_without_separate_authorization": ["interface_reset","route_mutation","resolver_mutation","peer_enrollment","external_tool_execution"]
+}
