@@ -75,6 +75,12 @@ describe('HeavenzFire UnifiedField Semantic Capability Map', () => {
     expect(codes).toContain('PRIVILEGE_ESCALATION_PATH');
   });
 
+  test('rejects invalid capability versions', () => {
+    const broken = structuredClone(fixture);
+    broken.capabilities[0].version = 'v1';
+    expect(validateCapabilityMap(broken).errors.some(error => error.code === 'INVALID_CAPABILITY_VERSION')).toBe(true);
+  });
+
   test('rejects invalid IDs and duplicate canonical IDs', () => {
     const invalid = structuredClone(fixture);
     invalid.capabilities.push({ ...structuredClone(invalid.capabilities[0]), id: 'not-canonical' });
