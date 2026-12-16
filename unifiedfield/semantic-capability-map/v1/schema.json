@@ -21,7 +21,7 @@
     },
     "contract_version": {
       "type": "string",
-      "pattern": "^\\\\d+\\\\.\\\\d+\\\\.\\\\d+$"
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
     },
     "authorship": {
       "const": "Zachary Dakota Hulse"
@@ -87,7 +87,7 @@
   "$defs": {
     "id": {
       "type": "string",
-      "pattern": "^uf(?:\\\\.[a-z][a-z0-9-]*){2,}$"
+      "pattern": "^uf(?:\\.[a-z][a-z0-9-]*){2,}$"
     },
     "io": {
       "type": "object",
@@ -183,7 +183,7 @@
         },
         "version": {
           "type": "string",
-          "pattern": "^\\\\d+\\\\.\\\\d+\\\\.\\\\d+$"
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
         },
         "name": {
           "type": "string",
