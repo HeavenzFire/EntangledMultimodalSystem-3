@@ -26,17 +26,17 @@
     {
       "path": "src/unifiedfield/semantic-capability-map.js",
       "role": "dependency-free validator, deterministic local index/search, alias resolver",
-      "git_blob_sha": "949e70d37a991715f4e6452daf0189acd76bdfb2"
+      "git_blob_sha": "57cd026864513f778df9e33ccbce9b844af99d4d"
     },
     {
       "path": "test/unifiedfield/semantic-capability-map.test.js",
-      "role": "11 authored structural and security-boundary test cases",
-      "git_blob_sha": "3c2d25405a8a27c78787a64e214ab24c66010ec3"
+      "role": "12 authored structural and security-boundary test cases",
+      "git_blob_sha": "71fd248607d122654f4a181f091310c09a664cc3"
     },
     {
       "path": "docs/unifiedfield-semantic-capability-map-v1.md",
       "role": "versioned seven-layer interface and integration contract",
-      "git_blob_sha": "580570994554051361d4f0d0d910ae14f906bde5"
+      "git_blob_sha": "8c2a7aa2fcbeaa599ce682ca7fc774c99446a1c5"
     }
   ],
   "integration_workers": {
@@ -97,7 +97,7 @@
   },
   "test_evidence": {
     "status": "AUTHORED_NOT_EXECUTED",
-    "authored_test_count": 11,
+    "authored_test_count": 12,
     "command": "npx jest test/unifiedfield/semantic-capability-map.test.js --runInBand",
     "results": null,
     "limitation": "No GitHub Actions workflow run or combined status was available for the branch commit, and the connected GitHub interface did not provide a repository command runner. Jest has not been claimed as passing."
@@ -240,7 +240,7 @@
   "static_validation": {
     "status": "PASSED",
     "executed": "2026-12-15",
-    "method": "In-session structural audit of fetched branch artifacts; this is not a Jest/runtime test.",
+    "method": "In-session structural audit of fetched branch artifacts; not a Jest/runtime test.",
     "checks": [
       "JSON and JSON Schema parse",
       "14 canonical IDs unique and pattern-conformant",
@@ -253,7 +253,9 @@
       "all five Ethernet legacy IDs explicitly mapped",
       "unknown WebMCP/AI fixture IDs remain unresolved",
       "discovery advertisement disabled",
-      "authorization decision authority excluded from map",
+      "map authorization authority disabled",
+      "aliases explicitly non-authoritative",
+      "unknown mappings fail closed",
       "source contains no network APIs",
       "locale-independent canonical ordering declared"
     ],
