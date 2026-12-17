@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sophia — Private Room Prototype</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui,sans-serif;background:#10131a;color:#edf1f7}
+*{box-sizing:border-box}body{margin:0;display:grid;grid-template-columns:minmax(0,1fr) 310px;min-height:100vh}
+main{min-width:0;display:flex;flex-direction:column}header{padding:14px 18px;background:#171d28;border-bottom:1px solid #30394a}
+h1{font-size:18px;margin:0 0 4px}small,.muted{color:#aab5c6}#view{display:block;width:100%;height:calc(100vh - 102px);min-height:440px;background:#171c28}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#171d28}
+button{background:#29364a;color:#f4f7fb;border:1px solid #53647d;border-radius:8px;padding:9px 12px;cursor:pointer}
+button:hover{background:#354965}button:focus-visible{outline:2px solid #a9c8ff}
+aside{padding:16px;background:#1a202b;border-left:1px solid #30394a;overflow:auto}
+section{padding:12px 0;border-bottom:1px solid #333d4c}h2{font-size:14px;margin:0 0 9px}
+video{width:100%;aspect-ratio:16/9;object-fit:cover;background:#080a0f;border-radius:8px}
+.status{font-size:12px;color:#aab5c6;line-height:1.55}.controls{display:flex;flex-wrap:wrap;gap:6px}
+kbd{background:#2a3342;border-radius:4px;padding:2px 5px}#screenNote{font-size:12px;color:#c4cfdf;margin-top:7px}
+@media(max-width:850px){body{grid-template-columns:1fr}#view{height:62vh}aside{border-left:0;border-top:1px solid #30394a}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Sophia's room · local prototype</h1><small>Offline scene · body rig preview · no account or cloud connection</small></header>
+<canvas id="view" aria-label="A navigable three-dimensional bedroom containing Sophia's avatar and a webcam display"></canvas>
+<div class="toolbar">
+<button data-move="forward">Forward <kbd>W</kbd></button><button data-move="back">Back <kbd>S</kbd></button>
+<button data-move="left">Left <kbd>A</kbd></button><button data-move="right">Right <kbd>D</kbd></button>
+<button id="wave">Wave</button><button id="raise">Raise arm</button><button id="rest">Rest</button>
+</div>
+</main>
+<aside>
+<section><h2>Room presence</h2><div id="position" class="status">Position: 0.0, 0.0, 1.8</div><div class="status">Room: sophia.private-bedroom.v1</div><div class="status">Navigation: local keyboard/buttons</div></section>
+<section><h2>Zach's webcam screen</h2><video id="webcam" autoplay muted playsinline></video><div class="controls"><button id="camera">Enable webcam</button><button id="cameraOff">Disable</button></div><div id="cameraStatus" class="status">Camera off. No permission requested.</div><div id="screenNote">When enabled, the local camera preview is mirrored onto the in-room display. No recording or transmission.</div></section>
+<section><h2>Room ears · microphone</h2><div class="controls"><button id="mic">Enable microphone</button><button id="micOff">Disable</button></div><div id="audioStatus" class="status">Microphone off. No permission requested.</div><div class="status">Audio activity meter only. A local adapter may provide speech, laughter-like, or music-like event labels; this demo does not identify people or infer emotions.</div></section>
+<section><h2>Body gestures</h2><div id="gestureStatus" class="status">Neutral pose</div><div class="status">The local preview illustrates arm movement; the host Muse avatar is not connected.</div></section>
+<section><h2>Privacy state</h2><div class="status">Media persistence: disabled<br>Network egress: none<br>Telemetry: none<br>Camera/microphone: opt-in, browser permission required</div></section>
+<section><h2>Room handshake</h2><pre id="handshake" class="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></section>
+</aside>
+<script>
+"use strict";
+const canvas=document.getElementById("view"),ctx=canvas.getContext("2d");
+const state={x:0,z:1.8,yaw:Math.PI,gesture:"rest",raised:0,videoStream:null,audioStream:null,audioContext:null,raf:0};
+const room={id:"sophia.private-bedroom.v1",w:8,d:7,h:3.2};
+const objects=[
+ {id:"bed",p:[1,0,1],s:[2.4,.65,2],c:"#6d5268"},
+ {id:"desk",p:[-2,0,-1.8],s:[1.8,.8,.8],c:"#775b43"},
+ {id:"bookshelf",p:[3.2,0,-2.5],s:[.65,2.1,.35],c:"#5b4638"},
+ {id:"lamp",p:[-2.7,0,-1.8],s:[.25,1.3,.25],c:"#c9a66b"},
+ {id:"window",p:[-2.6,1.5,-3.43],s:[1.6,1.1,.06],c:"#4c718c"},
+ {id:"webcam-screen",p:[0,1.55,-3.4],s:[2,1.15,.06],c:"#10131a"}
+];
+function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.floor(r.width*dpr);canvas.height=Math.floor(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+function project(p){const [x,y,z]=p,dx=x-state.x,dz=z-state.z,c=Math.cos(state.yaw),s=Math.sin(state.yaw),rx=dx*c-dz*s,rz=dx*s+dz*c+5.4,scale=520/Math.max(.35,rz);return [canvas.clientWidth/2+rx*scale,canvas.clientHeight*.58-y*scale,scale]}
+function poly(points,fill,stroke="#111923"){ctx.beginPath();points.forEach((p,i)=>{const q=project(p);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.stroke()}
+function box(o){const [x,y,z]=o.p,[w,h,d]=o.s,x0=x-w/2,x1=x+w/2,y0=y,y1=y+h,z0=z-d/2,z1=z+d/2;
+poly([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],"#3b4351");
+poly([[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],o.c);
+poly([[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]],"#252e3c");
+if(o.id==="webcam-screen"){const a=project([x0+.07,y0+.08,z0-.012]),b=project([x1-.07,y1-.08,z0-.012]);const v=document.getElementById("webcam");ctx.fillStyle="#07090e";ctx.fillRect(a[0],b[1],b[0]-a[0],a[1]-b[1]);if(v.readyState>=2){ctx.save();ctx.translate(a[0]+b[0],0);ctx.scale(-1,1);ctx.drawImage(v,a[0],b[1],b[0]-a[0],a[1]-b[1]);ctx.restore()}else{ctx.fillStyle="#9eabc0";ctx.font="12px system-ui";ctx.fillText("Zach · webcam off",a[0]+8,b[1]+22)}}}
+function line(a,b,color="#d9e5f4",width=5){const p=project(a),q=project(b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(...p.slice(0,2));ctx.lineTo(...q.slice(0,2));ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(q[0],q[1],width*.75,0,Math.PI*2);ctx.fill()}
+function avatar(){const x=state.x,z=state.z,raise=state.raised,skin="#e7c6b3",cloth="#829bb9";
+const pt=(dx,y,dz=0)=>[x+dx,y,z+dz];
+line(pt(0,.25),pt(0,1.18),cloth,11);line(pt(0,1.18),pt(0,1.42),skin,7);
+const head=project(pt(0,1.62));ctx.fillStyle=skin;ctx.beginPath();ctx.arc(head[0],head[1],Math.max(7,head[2]*.12),0,Math.PI*2);ctx.fill();
+line(pt(0,1.12),pt(-.25,.78),cloth,8);
+const shoulder=pt(.12,1.12),elbow=pt(.36,.86+raise*.25),hand=pt(.48,.68+raise*.65);
+line(shoulder,elbow,skin,7);line(elbow,hand,skin,6);
+line(pt(-.12,.22),pt(-.2,0),cloth,8);line(pt(.12,.22),pt(.2,0),cloth,8);
+if(state.gesture==="wave"){const w=project(hand);ctx.fillStyle="#f0d3c1";ctx.beginPath();ctx.arc(w[0],w[1],7,0,Math.PI*2);ctx.fill()}
+}
+function draw(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;ctx.clearRect(0,0,w,h);
+const far=[[-4,0,-3.5],[4,0,-3.5],[4,3.2,-3.5],[-4,3.2,-3.5]];
+poly([[-4,0,-3.5],[4,0,-3.5],[4,0,3.5],[-4,0,3.5]],"#424a59");
+poly([[-4,0,-3.5],[-4,3.2,-3.5],[-4,3.2,3.5],[-4,0,3.5]],"#293344");
+poly([[-4,3.2,-3.5],[4,3.2,-3.5],[4,3.2,3.5],[-4,3.2,3.5]],"#252d3a");
+objects.slice().sort((a,b)=>Math.hypot(b.p[0]-state.x,b.p[2]-state.z)-Math.hypot(a.p[0]-state.x,a.p[2]-state.z)).forEach(box);
+avatar();ctx.fillStyle="#e6edf8";ctx.font="12px system-ui";ctx.fillText("Sophia's private room · WASD to move",14,22);
+document.getElementById("position").textContent="Position: "+state.x.toFixed(1)+", 0.0, "+state.z.toFixed(1);
+}
+function move(dir){const step=.35,c=Math.cos(state.yaw),s=Math.sin(state.yaw);let dx=0,dz=0;if(dir==="forward"){dx=-s*step;dz=-c*step}if(dir==="back"){dx=s*step;dz=c*step}if(dir==="left"){dx=-c*step;dz=s*step}if(dir==="right"){dx=c*step;dz=-s*step}state.x=Math.max(-3.65,Math.min(3.65,state.x+dx));state.z=Math.max(-3.15,Math.min(3.15,state.z+dz));draw()}
+document.querySelectorAll("[data-move]").forEach(b=>b.onclick=()=>move(b.dataset.move));
+document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA"].includes(document.activeElement.tagName))return;const k=e.key.toLowerCase();if("wasd".includes(k)){e.preventDefault();move(({w:"forward",s:"back",a:"left",d:"right"})[k])}});
+function setGesture(name){state.gesture=name;state.raised=name==="raise"?.85:name==="wave"?.65:0;document.getElementById("gestureStatus").textContent="Gesture: "+name;draw()}
+document.getElementById("wave").onclick=()=>setGesture("wave");document.getElementById("raise").onclick=()=>setGesture("raise");document.getElementById("rest").onclick=()=>setGesture("rest");
+async function stopCamera(){if(state.videoStream)state.videoStream.getTracks().forEach(t=>t.stop());state.videoStream=null;document.getElementById("webcam").srcObject=null;document.getElementById("cameraStatus").textContent="Camera off.";draw()}
+document.getElementById("camera").onclick=async()=>{try{state.videoStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});document.getElementById("webcam").srcObject=state.videoStream;document.getElementById("cameraStatus").textContent="Camera active locally. No recording or network transmission.";draw()}catch(e){document.getElementById("cameraStatus").textContent="Camera unavailable or permission denied: "+e.name}};
+document.getElementById("cameraOff").onclick=stopCamera;
+async function stopMic(){if(state.audioStream)state.audioStream.getTracks().forEach(t=>t.stop());if(state.audioContext)await state.audioContext.close();state.audioStream=null;state.audioContext=null;document.getElementById("audioStatus").textContent="Microphone off."}
+document.getElementById("mic").onclick=async()=>{try{state.audioStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});state.audioContext=new AudioContext();const src=state.audioContext.createMediaStreamSource(state.audioStream),an=state.audioContext.createAnalyser();an.fftSize=512;src.connect(an);const data=new Uint8Array(an.fftSize);function tick(){if(!state.audioContext)return;an.getByteTimeDomainData(data);let sum=0;for(const n of data){const v=(n-128)/128;sum+=v*v}const rms=Math.sqrt(sum/data.length);document.getElementById("audioStatus").textContent="Microphone active · local sound level "+rms.toFixed(3)+" · event classification not enabled";requestAnimationFrame(tick)}tick()}catch(e){document.getElementById("audioStatus").textContent="Microphone unavailable or permission denied: "+e.name}};
+document.getElementById("micOff").onclick=stopMic;
+document.getElementById("handshake").textContent=JSON.stringify({protocol:"heavenzfire.sophia.room.v1",room_id:room.id,body_protocol:"heavenzfire.avatar.rig.v1",participants:{sophia:{role:"avatar",presence:"room-local"},zach:{role:"human",presence:"camera-preview-only",consent_required:true}},media_surfaces:[{surface_id:"webcam-screen",owner:"zach",mode:"local-preview",remote_transport:false}],capabilities:["room.navigation","room.objects","room.webcam-display","perception.camera.optional","perception.microphone.optional"],privacy:{media_persistence:false,network_egress:false,telemetry:false}},null,2);
+window.addEventListener("resize",resize);window.addEventListener("pagehide",()=>{stopCamera();stopMic()});resize();
+</script>
+</body></html>
