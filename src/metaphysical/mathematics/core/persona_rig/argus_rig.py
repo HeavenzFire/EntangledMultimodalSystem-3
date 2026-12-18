@@ -218,12 +218,18 @@ class RigController:
         self.pose: Dict[str, Tuple[float, float, float]] = dict(NEUTRAL_POSE)
         self.face: Dict[str, float] = {name: 0.0 for name in FACE_CONTROLS}
         self.active_gestures: Dict[str, str] = {"L": "open", "R": "open"}
+        self.active_action: str | None = None
 
     def apply_pose(self, updates: Mapping[str, Tuple[float, float, float]]) -> None:
         errors = validate_pose(updates)
         if errors:
             raise ValueError("; ".join(errors))
         self.pose.update(updates)
+
+    def set_action(self, action: str) -> None:
+        if action not in MOVEMENT_ACTIONS:
+            raise ValueError(f"unsupported movement action: {action}")
+        self.active_action = action
 
     def set_hand_gesture(self, side: str, gesture: str) -> None:
         if side not in ("L", "R") or gesture not in HAND_GESTURES:
@@ -249,6 +255,7 @@ class RigController:
 
 
 def validate_pose(pose: Mapping[str, Tuple[float, float, float]]) -> Tuple[str, ...]:
+    """Return errors for unknown joints or rotations outside natural limits."""
     errors = []
     for name, rotation in pose.items():
         limit = JOINT_LIMITS.get(name)
