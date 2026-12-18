@@ -6,6 +6,7 @@ from src.metaphysical.mathematics.core.persona_rig.argus_rig import (
     FACE_CONTROLS,
     JOINT_LIMITS,
     NEUTRAL_POSE,
+    RigController,
     validate_pose,
 )
 
@@ -41,8 +42,22 @@ class TestArgusAvatarRig(unittest.TestCase):
         self.assertTrue(validate_pose({"elbow_L": (200.0, 0.0, 0.0)}))
         self.assertTrue(validate_pose({"not_a_joint": (0.0, 0.0, 0.0)}))
 
-    def test_joint_limits_exist_for_each_articulated_joint(self):
-        self.assertEqual(set(JOINT_LIMITS), set(NEUTRAL_POSE))
+    def test_every_bone_has_a_joint_limit(self):
+        self.assertEqual({bone.name for bone in BONES}, set(JOINT_LIMITS))
+
+    def test_hand_gestures_are_independent_and_supported(self):
+        rig = RigController()
+        rig.set_hand_gesture("L", "point")
+        rig.set_hand_gesture("R", "grip")
+        self.assertEqual(rig.active_gestures, {"L": "point", "R": "grip"})
+        self.assertEqual(rig.pose["index_1_L"], (0.0, 0.0, 0.0))
+        self.assertEqual(rig.pose["middle_1_R"], (75.0, 0.0, 0.0))
+
+    def test_face_control_range_is_enforced(self):
+        rig = RigController()
+        rig.set_face_control("blink_left", 1.0)
+        with self.assertRaises(ValueError):
+            rig.set_face_control("blink_left", 1.5)
 
 
 if __name__ == "__main__":
