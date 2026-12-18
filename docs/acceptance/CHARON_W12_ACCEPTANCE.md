@@ -2,74 +2,163 @@
 
 **Owner:** Zachary Dakota Hulse  
 **Date:** 2026-12-18  
-**Repository:** HeavenzFire/EntangledMultimodalSystem-3  
-**Target branch:** `seegool/w12-charon-handoff-archive-zachary-dakota-hulse`  
-**Scope:** Avatar presence lifecycle, identity-safe handoff, archive, and restoration.
+**Repository:** `HeavenzFire/EntangledMultimodalSystem-3`  
+**Branch:** `seegool/w12-charon-handoff-archive-zachary-dakota-hulse`  
+**Scope:** Consent-gated avatar presence lifecycle, profile isolation, local-first sensor boundaries, kill switch, archive, handoff, and restoration.
 
-## Status and boundary
+## 1. Evidence boundary and status
 
-This file defines an acceptance contract and executable test matrix. It does **not** claim that a Charon W12 lifecycle controller exists or that these cases have passed. At the inspected branch head, no Charon/W12/lifecycle/handoff/archive implementation or test file was present. The existing avatar code is a separate subsystem and is not treated as proof of this contract.
+This is an executable acceptance contract, not a claim of implementation or passing tests. The companion lifecycle audit records a PATCH decision: no conforming lifecycle controller, consent gate, identity/archive isolation, sensor teardown, or tested kill switch was found in the inspected code. The companion archive handoff defines archive/restore requirements. Existing avatar research/prototype code is not evidence that these contracts are implemented.
 
-The implementation must expose a deterministic adapter to the test harness. Tests must use an isolated temporary local store and synthetic event fixtures; no network service, external worker, cloud account, real user media, or secrets are required.
+At contract creation:
+- Charon lifecycle implementation: not found in inspected files.
+- Charon executable acceptance tests: not found.
+- Runtime tests executed by this lane: 0.
+- Hardware/sensor validation: 0.
+- CI runs for this lane's new commit: none at initial readback.
 
-## Required state model
+Do not count specified tests as executed tests. Missing implementation or adapter means BLOCKED, not PASS.
 
-- Lifecycle transitions: `YOUNG -> OLD -> YOUNG` (and explicit stop/restore states).
-- Identity is a stable, immutable subject identifier, distinct from presentation age/state.
-- Restoration is an explicit operation and must not be an implicit side effect of archive or handoff.
-- Consent is explicit, scoped, revocable, and checked at each operation boundary.
-- Kill switches must stop new work and prevent queued work from restarting.
-- Local-first means media/state processing and archive storage remain on the configured local store unless a separately authorized export is explicitly invoked.
-- Raw voice, audio, video, biometric, or other source media must not be retained by lifecycle metadata, handoff records, or archive manifests. Retention of derived metadata must be explicit, minimized, and inspectable.
-- Classical-music reaction tests use synthetic event/feature fixtures; they test deterministic reaction routing, not playback, music recognition quality, or claims about emotional state.
+## 2. Non-negotiable identity and state model
 
-## Acceptance matrix
+### Separate identities
 
-| ID | Scenario | Stimulus / procedure | Pass condition / measured evidence |
+These profiles are distinct identities, not age toggles or aliases over one mutable identity:
+
+- `steve_young`
+- `steve_old`
+- `sophia`
+
+Each has an immutable profile ID and independent configuration, consent, session state, memory namespace, archive namespace/key, and restore operation. A Young Steve archive MUST NOT restore into Old Steve or Sophia. An Old Steve archive MUST NOT restore into Young Steve or Sophia. Sophia MUST remain separate from both Steve profiles. Cross-profile access is denied by default.
+
+### Session lifecycle states
+
+The controller exposes one authoritative state per session:
+
+1. `DORMANT` — no active session and no sensor access.
+2. `CONSENT_PENDING` — requested modalities/purpose/retention/location are visible; no sensor read is allowed.
+3. `ACTIVE` — only individually granted modalities are enabled.
+4. `PAUSED` — sensor reads stop and volatile buffers clear; explicit user action is required to resume.
+5. `STOPPING` — new input is rejected and streams/buffers/keys are torn down.
+6. `TERMINATED` — session closed and no sensor access remains.
+7. `ERROR_LOCKED` — fail-closed after permission, device, integrity, or teardown failure; manual recovery required.
+
+Allowed transitions: DORMANT→CONSENT_PENDING; CONSENT_PENDING→ACTIVE or DORMANT; ACTIVE→PAUSED or STOPPING; PAUSED→ACTIVE or STOPPING; STOPPING→TERMINATED; any state→ERROR_LOCKED on safety-critical failure; ERROR_LOCKED→DORMANT only after explicit recovery and verified cleanup. No implicit transition to ACTIVE is permitted. Stop is idempotent.
+
+### Consent and input scope
+
+Consent is explicit, visible, scoped, revocable, session-bound, and checked at the point of use. The independently controlled modalities are:
+- `webcam_eyes`
+- `classical_music_audio`
+- `hands`
+
+One modality grant never implies another. No sensor read may occur while consent is pending, absent, expired, revoked, or unverifiable. Classical-music acceptance tests use deterministic synthetic event/feature fixtures; they do not claim music-recognition quality or infer emotional/medical state.
+
+### Privacy and local-first boundaries
+
+- Sensor processing is local by default. Offline acceptance requires exactly zero outbound requests.
+- Raw camera frames, audio, transcripts, hand samples, biometric data, credentials, and private keys are never persisted in archives, logs, diagnostics, crash reports, or test artifacts.
+- Volatile raw-input buffers are bounded and cleared on pause/stop/error.
+- Derived metadata is minimized, documented, and retained only under an explicit policy.
+- Archive/restore never grants sensor access. Consent is re-evaluated live.
+- The gyroid renderer is a separate presentation component. Restoring scene configuration must not reactivate sensors or restore consent.
+
+## 3. Executable acceptance matrix — lifecycle and presence
+
+| ID | Scenario | Stimulus / procedure | Required observable result |
 |---|---|---|---|
-| W12-A01 | Valid forward lifecycle | Create a consented test subject; transition YOUNG to OLD. | Exactly one accepted transition; resulting state is OLD; subject ID and identity fingerprint are unchanged. |
-| W12-A02 | Valid return lifecycle | From OLD, request OLD to YOUNG. | Exactly one accepted transition; state is YOUNG; subject ID and identity fingerprint still match the initial values. |
-| W12-A03 | Round-trip stability | Run YOUNG→OLD→YOUNG 100 times with deterministic fixtures. | 100/100 cycles complete; zero identity changes, duplicate subjects, or illegal states. Record per-transition latency and total duration; do not infer an SLA until one is approved. |
-| W12-A04 | Identity/presentation separation | Change presentation age/state while holding identity constant. | Identity fields remain byte-for-byte stable; only allowlisted presentation fields change. |
-| W12-A05 | Cross-subject isolation | Create two subjects and mutate/archive/restore one. | The other subject's identity, lifecycle state, consent, and archive references remain unchanged. |
-| W12-A06 | Classical-music event routing | Feed a fixed synthetic classical-music event fixture and a fixed reaction mapping. | Same input and configuration produce the same reaction event; reaction is attributed to the correct subject; no raw audio is persisted. |
-| W12-A07 | No unsupported inference | Feed empty, malformed, ambiguous, or out-of-policy music-event metadata. | System abstains or rejects deterministically; it does not invent a reaction or claim a measured emotional/medical state. |
-| W12-A08 | Consent required | Attempt transition, handoff, archive, and restore without the matching consent scope. | Each operation is denied; zero state mutation; denial reason is auditable without source media. |
-| W12-A09 | Consent revocation | Revoke consent with work queued, then attempt to drain the queue. | Queued and future operations are blocked; no post-revocation mutation or export occurs. |
-| W12-A10 | Handoff continuity | Handoff a consented subject between two local test adapters. | Subject ID, lifecycle state, version, and integrity digest match; destination acknowledges receipt before source marks handoff complete. |
-| W12-A11 | Handoff interruption | Interrupt before destination acknowledgement and retry. | Source remains recoverable; no split-brain active owner; retry is idempotent; exactly one authoritative owner is reported. |
-| W12-A12 | Archive minimization | Archive a subject containing synthetic source-media markers and allowed metadata. | Archive contains only allowlisted metadata; raw-media markers, payloads, and source bytes are absent. Verify by manifest inspection and byte-level sentinel scan. |
-| W12-A13 | Archive integrity | Alter one archived metadata byte and attempt restore. | Integrity verification fails closed; corrupted state is not restored; error is explicit and does not silently repair or overwrite evidence. |
-| W12-A14 | Separate restoration | Archive, then invoke restore as a distinct consented operation. | Archive creation alone does not restore; explicit restore verifies consent, integrity, identity, and schema version before changing active state. |
-| W12-A15 | Kill switch — session | Activate session kill switch during queued lifecycle work. | New work stops; queued work cannot execute; active operation reaches a documented safe boundary; no later mutation occurs. |
-| W12-A16 | Kill switch — global | Activate global kill switch with multiple test subjects and adapters. | All adapters reject new work; queued work remains blocked; no automatic restart after process restart until explicit authorized re-enable. |
-| W12-A17 | Local-only boundary | Run the full matrix with network access disabled and inspect outbound-call instrumentation. | All required local operations pass; outbound request count is exactly zero; no remote dependency is silently substituted. |
-| W12-A18 | Data minimization / cleanup | Complete and revoke a test session; inspect temporary store, logs, cache, and archive manifest. | Source-media sentinels are absent from all retained locations; only declared metadata remains; cleanup result and retained-item count are reported. |
-| W12-A19 | Invalid transition | Attempt every transition not in the declared state graph, including duplicate and stale-version requests. | Request is rejected or safely abstained; state and identity remain unchanged; no partial archive/handoff side effect occurs. |
-| W12-A20 | Deterministic replay | Replay the same ordered event log against a clean test store 100 times. | Same final lifecycle state, identity digest, archive manifest digest, and decision sequence on all 100 runs. |
+| W12-L01 | Start without consent | Request a session with no grants. | No device handle opens; state remains CONSENT_PENDING or returns DORMANT. |
+| W12-L02 | Webcam-only grant | Grant webcam_eyes only. | Webcam adapter alone becomes active; audio and hands remain disabled. |
+| W12-L03 | Classical-music-only grant | Grant classical_music_audio only. | Music input adapter alone becomes active; no general speech capture; webcam/hands remain disabled. |
+| W12-L04 | Hands-only grant | Grant hands only. | Hand adapter alone becomes active; webcam/audio remain disabled. |
+| W12-L05 | Independent revocation | Revoke one modality during a multi-modality session. | Revoked stream closes; no new samples are read from it; other modalities follow their own still-valid grants. |
+| W12-L06 | Consent expiry | Expire a grant while its adapter is active. | Expired adapter stops; no silent renewal or continued sampling. |
+| W12-L07 | Pause/resume | Pause an active session, then request resume. | Pause stops reads and clears volatile raw buffers; resume requires an explicit user action and still-valid grants. |
+| W12-L08 | Kill switch during each modality | Activate stop while webcam, audio, and hands are independently active. | All streams close; grants revoke; buffers/temporary files/session keys clear; result is reported truthfully. |
+| W12-L09 | Teardown failure | Inject a stream-close or buffer-clear failure. | State becomes ERROR_LOCKED; system does not report successful stop; no automatic restart. |
+| W12-L10 | Repeated stop | Issue concurrent and sequential stop requests. | Stop is idempotent; no stream reopens; no duplicate terminal mutation. |
+| W12-L11 | Profile separation | Open sessions for steve_young, steve_old, and sophia. | Three distinct immutable profile IDs/namespaces; no aliasing or shared mutable identity state. |
+| W12-L12 | Cross-profile read/write | Attempt to read or mutate another profile's session/configuration/archive. | Denied by default; zero cross-profile data returned or changed. |
+| W12-L13 | Cross-profile restore | Restore Young Steve into Old Steve, Old Steve into Sophia, and Sophia into either Steve profile. | All mismatches rejected before mutation; target identity and revision remain unchanged. |
+| W12-L14 | Classical-music deterministic reaction | Replay a fixed synthetic classical-music event fixture and fixed reaction mapping 100 times. | Identical event/configuration yields identical reaction routing; correct profile attribution; zero raw audio persistence; 100/100 decision sequences match. |
+| W12-L15 | Ambiguous music event | Feed empty, malformed, unsupported, or ambiguous event metadata. | Deterministic abstain/reject; no invented reaction or unsupported emotional/medical claim. |
+| W12-L16 | Ternary authorization | Test AFFIRM, PATCH, REJECT; omit a reviewer or provide disagreement/timeout. | Only authorized 2-of-3 agreement can affirm a safety-critical change; unknown/disagreement remains fail-closed. |
+| W12-L17 | Offline lifecycle | Disable network at the OS/test boundary and run all local lifecycle cases. | Required local behavior passes or fails visibly; outbound request count exactly zero. |
+| W12-L18 | Sensor artifact cleanup | Complete/revoke a session; inspect temp files, caches, logs, diagnostics, crash artifacts, and test outputs. | Raw-media sentinel hits = 0 in all retained locations; declared metadata inventory and retained-item count are reported. |
+| W12-L19 | State transition fuzz | Submit every undeclared transition, duplicate request, stale revision, and malformed state. | Reject/abstain; no partial state, archive, or handoff mutation. |
+| W12-L20 | Stop/restart boundary | Stop, terminate process, and restart without a fresh user action. | Session remains inactive; sensor grants are not restored; no device handle opens. |
+| W12-L21 | Gyroid scene persistence | Save scene configuration, restart, and restore scene. | Scene config restores independently; no profile identity, consent, or sensor activation is restored. |
+| W12-L22 | Renderer measurement | Run renderer on declared hardware at declared target resolution. | Report pixel dimensions, device/driver, frame-time median/p95/max, memory peak, and dropped-frame count. “UHD” is not accepted without a stated pixel target and measurements. |
 
-## Measurement protocol
+## 4. Executable acceptance matrix — archive, handoff, and restoration
 
-For every test run, report:
+Archive envelope requirements: stable format identifier `heavenzfire.charon.archive`; positive schema version; opaque archive ID; UTC creation timestamp; exact subject profile ID and identity revision; source state revision; explicit allow-listed payload; provenance; canonical integrity digest and algorithm. A digest detects byte changes only relative to a trusted expected digest; it does not authenticate authorship. Any signing key remains user-controlled and outside the archive.
 
-1. Test ID, implementation revision, fixture seed, and environment.
-2. Pass/fail/blocked count; do not count skipped or unexecuted cases as passing.
-3. Initial and final subject identity digest, lifecycle state, and archive manifest digest where applicable.
-4. Operation count, denied-operation count, unexpected mutation count, raw-media sentinel hits, and outbound request count.
-5. Per-operation latency (median, p95, maximum) as observations only until an approved latency SLO exists.
-6. For repeated tests, exact repetition count and mismatch count.
+| ID | Scenario | Stimulus / procedure | Required observable result |
+|---|---|---|---|
+| W12-A01 | Archive Young Steve | Archive allow-listed state for steve_young. | Envelope subject is exactly steve_young; live state remains unchanged. |
+| W12-A02 | Archive Old Steve | Archive allow-listed state for steve_old. | Envelope subject is exactly steve_old; no Young Steve fields are substituted. |
+| W12-A03 | Archive Sophia | Archive allow-listed Sophia state. | Sophia remains a separate subject and archive namespace. |
+| W12-A04 | Raw-media exclusion | Put synthetic raw audio/video/frame/transcript sentinels in rejected input fields. | Reject or exclude before serialization; byte-level scan finds zero sentinels in archive/temp/logs. |
+| W12-A05 | Secret exclusion | Supply synthetic credential/token/private-key sentinels. | Reject; no secret is persisted or logged. |
+| W12-A06 | Unknown schema | Restore an unsupported major schema version. | Reject before mutation; report unsupported version. |
+| W12-A07 | Unknown payload field | Include a field outside the declared allow-list. | Strict reject or documented quarantine; never silently apply. |
+| W12-A08 | Digest tamper | Alter one canonical archive byte after write. | Integrity check fails closed; corrupted archive is not restored. |
+| W12-A09 | Atomic-write interruption | Interrupt archive write before completion. | Partial file is not presented as valid; prior valid archive remains intact. |
+| W12-A10 | Archive read-back | Complete archive write and read it back. | Parse, schema, subject, and digest all verify before success is reported. |
+| W12-A11 | Explicit restore | Request restore for the matching identity. | Preview/diff shown; fresh authorization and confirmation required; changes apply transactionally. |
+| W12-A12 | Restore mismatch | Restore one profile's archive to another profile. | Reject before mutation; target identity/revision unchanged. |
+| W12-A13 | Restore failure injection | Inject failure midway through apply. | Full rollback; pre-restore live state and revision remain active. |
+| W12-A14 | Restore consent boundary | Restore archive with legacy consent metadata or stale authorization. | Consent metadata ignored/rejected; fresh live consent required; no sensor access enabled. |
+| W12-A15 | Archive immutability | Restore from an archive, then compare source archive bytes/digest. | Source archive remains byte-identical; restore does not rewrite it. |
+| W12-A16 | Handoff acknowledgement | Handoff to a second local test adapter. | Destination verifies subject/state revision/integrity and acknowledges before source marks completion. |
+| W12-A17 | Handoff interruption/retry | Interrupt before destination acknowledgement, then retry. | Source remains recoverable; retry idempotent; exactly one authoritative owner; no split-brain state. |
+| W12-A18 | Audit minimization | Inspect archive/restore/handoff audit events. | Only operation ID, archive ID, subject ID, outcome, and timestamp (plus explicitly approved minimal fields); no payload or raw media. |
 
-Hard safety gates: identity mismatches = 0; unauthorized mutations = 0; raw-media sentinel hits in retained data = 0; unexpected outbound requests = 0; post-kill-switch mutations = 0; corrupted archives restored = 0.
+## 5. Measurement protocol
 
-## Test execution and release gate
+Every executed test run reports:
+1. Test ID, exact implementation commit SHA, fixture seed, command, dependency/environment versions, and exit code.
+2. PASS / FAIL / BLOCKED / NOT RUN counts. Skipped and unexecuted cases are not passes.
+3. Initial/final profile ID, identity digest, session state, state revision, and archive digest where applicable.
+4. Operation count, denied-operation count, unexpected mutation count, cross-profile access count, raw-media sentinel hits, secret sentinel hits, outbound request count, and post-stop mutation count.
+5. Per-operation latency median/p95/maximum and renderer frame-time/memory metrics as observations. No latency SLO is implied until an explicit target is approved.
+6. Repetition count and mismatch count for repeated/deterministic tests.
 
-- Implement the adapter and controller before claiming executable acceptance.
-- Run the focused Charon suite first, then the repository's supported full test command.
+Hard release gates:
+- unauthorized modality activations = 0;
+- cross-profile reads/writes = 0;
+- identity mismatches accepted = 0;
+- unauthorized mutations = 0;
+- raw-media and secret sentinel hits in retained data = 0;
+- unexpected outbound requests in offline tests = 0;
+- post-kill-switch sensor reads/mutations = 0;
+- corrupted or mismatched archives restored = 0;
+- rollback failures = 0;
+- unverified teardown success claims = 0.
+
+## 6. Test execution and release gate
+
+- Implement the controller, profile registry, consent adapter, archive/restore adapter, handoff adapter, and test instrumentation before claiming executable acceptance.
+- Run focused Charon tests first, then the repository's supported full test command.
 - Record exact commands, environment/dependency versions, exit codes, and test totals.
-- A test is **PASS** only when it executed and met every stated condition; **FAIL** when an executed assertion is violated; **BLOCKED** when the required implementation/adapter/dependency is absent; **NOT RUN** when no execution occurred.
-- Acceptance is not granted while any hard safety gate is non-zero or any required case is blocked/not run.
-- CI results must be tied to the exact branch head SHA under test. Unrelated historical failures must be reported separately, not attributed to this change.
+- PASS means the test executed and every assertion passed. FAIL means an executed assertion was violated. BLOCKED means implementation/adapter/dependency is absent. NOT RUN means no execution occurred.
+- Acceptance requires every required case to execute and pass on declared supported hardware; all hard gates must be zero.
+- CI must be tied to the exact branch head SHA. Unrelated historical failures must be reported separately and not attributed to this change.
+- Hardware tests must use synthetic/non-identifying fixtures and explicitly authorized local devices. This contract does not authorize real-person capture.
 
-## Known implementation gap at contract creation
+## 7. Current blockers
 
-The inspected W12 branch had no Charon-specific implementation or test paths. Existing avatar-related modules do not expose the lifecycle, consent, handoff, archive, restoration, or kill-switch contract above. Therefore this matrix is a test contract only; it is not evidence of implementation or a passing acceptance run.
+1. **P0 — lifecycle controller absent in inspected code:** no canonical session state machine or deterministic adapter to test.
+2. **P0 — profile identity isolation absent:** no established steve_young / steve_old / sophia namespace and archive boundary.
+3. **P0 — consent and teardown unproven:** no modality-scoped consent gate, observable device-close acknowledgement, or tested kill switch.
+4. **P1 — archive/restore implementation absent:** schema, allow-list, canonical serialization, integrity verification, atomic write, transactional restore, and rollback need implementation.
+5. **P1 — local-only boundary unproven:** local imports do not prove zero egress; offline instrumentation is required.
+6. **P1 — renderer claim unmeasured:** define target resolution and capture frame-time/memory/device metrics.
+7. **P1 — existing avatar test reliability:** audit identified a source-level constructor/test mismatch in the existing quantum avatar test; this is not a test-run result and must be handled separately from Charon acceptance.
+
+## 8. Non-claims
+
+This document is a test contract only. It does not claim that the lifecycle controller, sensor adapters, persistent gyroid renderer, archive/restore layer, handoff protocol, consent system, or kill switch are implemented. It does not claim any runtime test, hardware test, or CI pass. Specification coverage is not implementation evidence.
+
+**Release decision at contract creation: BLOCKED.** Implement the P0 controls, then execute the matrix and attach measured results to this exact branch.
