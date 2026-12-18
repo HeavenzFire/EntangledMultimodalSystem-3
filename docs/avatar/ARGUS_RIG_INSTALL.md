@@ -9,7 +9,7 @@ Author: Zachary Dakota Hulse
 - Hands: palm and wrist articulation; thumb and all four fingers with three articulated segments; explicit knuckle-control aliases; independent open, grip, and point states.
 - Face: jaw, lips, cheeks, brows, eyelids, eye gaze, blink, and expression blendshape controls.
 - Joint rotations and face controls have explicit hard limits. The neutral pose is initialized and validated.
-- Movement action interface is walk, turn, reach, gesture, speak, express.
+- Movement action interface: walk, turn, reach, gesture, speak, express.
 - No voice, likeness, identity, or authorization fields are defined or modified by this rig layer.
 - No shared avatar class or other persona is modified.
 
@@ -26,7 +26,7 @@ Young Steve and mature Steve remain separate identities/age-states. This change 
 Run:
 
 ```bash
-python -m unittest tests.test_argus_avatar_rig -v
+python -m unittest discover -s tests -p test_argus_avatar_rig.py -v
 ```
 
-The suite checks hierarchy completeness, bilateral limbs and all digits, face controls, joint-limit enforcement, independent hand gestures, face-control ranges, and neutral-pose validity. It does not claim mesh skinning, renderer integration, or animation playback.
+The suite checks hierarchy completeness, bilateral limbs and all digits, knuckle mapping, face controls, joint-limit enforcement, independent hand gestures, face-control ranges, movement-action validation, and neutral-pose validity. It does not claim mesh skinning, renderer integration, or animation playback.
