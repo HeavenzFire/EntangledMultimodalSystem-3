@@ -33,9 +33,9 @@ A conforming archive envelope contains:
 | `state_revision` | Source lifecycle/state revision |
 | `payload` | Allow-listed avatar configuration/state only |
 | `provenance` | Source application/version and source revision where available |
-| `integrity` | Digest and algorithm identifier over canonical serialized content |
+| `integrity` | Digest and algorithm identifier over canonical serialized content; optional detached signature metadata |
 
-The payload allow-list must be explicit and versioned. Unknown fields are rejected by strict readers or quarantined by explicitly documented forward-compatible readers; they are never silently interpreted as trusted state.
+The payload allow-list must be explicit and versioned. Unknown fields are rejected by strict readers or quarantined by explicitly documented forward-compatible readers; they are never silently interpreted as trusted state. A digest detects accidental or unauthorized byte changes only when the expected digest is trusted; it does not authenticate the archive author. Where origin authenticity is required, sign the canonical archive digest with a user-controlled key held outside the archive and verify against a separately trusted public key. Never embed signing secrets in the archive.
 
 The archive MUST NOT contain credentials, session tokens, private keys, raw sensory data, user contact data, or hidden consent state. Consent is evaluated live at restore/use time and is not made durable by copying a prior consent flag into an archive.
 
@@ -45,7 +45,7 @@ The archive MUST NOT contain credentials, session tokens, private keys, raw sens
 2. Validate the requested field allow-list.
 3. Exclude all sensory streams, raw media, secrets, and transient session state.
 4. Serialize using the canonical format for the declared schema version.
-5. Compute integrity metadata over the canonical envelope, excluding the integrity field itself.
+5. Compute integrity metadata over the canonical envelope, excluding the integrity field itself. If origin authenticity is required, create a detached signature over that digest using a user-controlled signing key that is not stored in the archive.
 6. Write to the selected user-controlled archive destination using an atomic temporary-write/rename pattern where supported.
 7. Read the written archive back and verify parse, identity, schema, and digest before reporting success.
 8. Emit a minimal audit event containing operation ID, archive ID, identity ID, outcome, and timestamp. Do not log payload contents.
