@@ -213,7 +213,7 @@ No acceptance tests are claimed as executed. The following are release gates:
 - Files statically inspected: 5
 - Lifecycle requirements assessed: 14
 - Current-state PASS: 0
-- Current-state FAIL: 11
+- Current-state FAIL: 12
 - Current-state UNKNOWN: 2
 - Current-state partial/qualified FAIL: 1
 - Acceptance tests specified: 18
