@@ -5,6 +5,8 @@ from src.metaphysical.mathematics.core.persona_rig.argus_rig import (
     BONES,
     FACE_CONTROLS,
     JOINT_LIMITS,
+    KNUCKLE_JOINTS,
+    MOVEMENT_ACTIONS,
     NEUTRAL_POSE,
     RigController,
     validate_pose,
@@ -30,6 +32,11 @@ class TestArgusAvatarRig(unittest.TestCase):
             for finger in ("thumb", "index", "middle", "ring", "little"):
                 for segment in range(1, 4):
                     self.assertIn(f"{finger}_{segment}_{side}", names)
+
+    def test_knuckle_controls_map_to_proximal_digit_joints(self):
+        names = {bone.name for bone in BONES}
+        self.assertEqual(len(KNUCKLE_JOINTS), 10)
+        self.assertTrue(set(KNUCKLE_JOINTS.values()).issubset(names))
 
     def test_face_controls_cover_required_motion(self):
         for control in (
@@ -58,6 +65,14 @@ class TestArgusAvatarRig(unittest.TestCase):
         rig.set_face_control("blink_left", 1.0)
         with self.assertRaises(ValueError):
             rig.set_face_control("blink_left", 1.5)
+
+    def test_movement_actions_are_explicit_and_validated(self):
+        rig = RigController()
+        for action in MOVEMENT_ACTIONS:
+            rig.set_action(action)
+            self.assertEqual(rig.active_action, action)
+        with self.assertRaises(ValueError):
+            rig.set_action("identity_change")
 
 
 if __name__ == "__main__":
