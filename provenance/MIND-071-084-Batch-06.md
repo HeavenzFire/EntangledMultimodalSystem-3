@@ -64,13 +64,13 @@ Each digest is SHA-256 of the corresponding exact TSV row above, UTF-8 encoded, 
 
 | ID | SHA-256 |
 |---|---|
-| MIND-071 | ecfa10d8f0282b252e84734d18101898f56f8c8518016514a527d29becb4281a |
+| MIND-071 | 2c8ba4e68bc430720c8a0d06af3d4ec0df79d4bcc54a58eb79735cb13e1cd9f5 |
 | MIND-072 | 22500f57816a29ee622a36d1b897dadb406791451147fe44e6d492610515b5bb |
 | MIND-073 | d553a076d3e5498d269fc9ccaa48bbaf0d5c14a0c49e816feb1444751b8a3852 |
 | MIND-074 | 4b13fabdc79063b06193745bfb9da4c0b271cbea3ceb32a3192699ea69a007d4 |
-| MIND-075 | cd4bb4a901470e03d978b977096423193081db2fedd8679b3db394df46fa2725 |
+| MIND-075 | da2e1307e8d4b201ef6483fbc4027d12633dbdf56c50133df2585d588ed2b11c |
 | MIND-076 | 055cfc5d0b6d36cc56fdc4269a20c51512e50508e170a3f58661805ad6b26cda |
-| MIND-077 | 135b1c232d233127cf78b7bbf22a3b8d5c7f1718d7432d9a65288d7992f84f5c |
+| MIND-077 | 54508ece84fa65d7235153ffa48470f4d1b2584ae4561b67c997b7cd7b17e540 |
 | MIND-078 | 2db4094da723d4d427b94f3441f7d9dfa38eebd8ae6c68153d8d9bbc826e9325 |
 | MIND-079 | e60c4aaabead9e5ef751cfa408d2f722f45a91559243254212a97bd03115971d |
 | MIND-080 | 03db35a4606579739eb11e2c49d40de2abd3d9e90b8699b49c4839843f051b3d |
@@ -79,7 +79,7 @@ Each digest is SHA-256 of the corresponding exact TSV row above, UTF-8 encoded, 
 | MIND-083 | bf6f6c7a3326738dd39826fa519f391e7ea783550257171cbbbdaa42629c3ea5 |
 | MIND-084 | f7ae0041cd14a734b40036f2030e535ae2c0f143e18d4ff0b5fbf11acb212286 |
 
-Batch digest: 466716538ea7c425dfaef56f63dc438b014a5a5702c67fa83dcea1a93a88f19e  
+Batch digest: bb783d5350dda123092b1d7ea9d46cc4dd466d1a954536e4a175507e69335ea1  
 Method: SHA-256 over the concatenation of the 14 lowercase record digests in seat order, with no separator.  
 Previous-batch digest: UNKNOWN; no verified prior digest was available, so continuity is not claimed.
 
