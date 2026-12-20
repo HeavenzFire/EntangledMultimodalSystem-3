@@ -1,0 +1,28 @@
+name: Service Worker Lifecycle Tests
+run-name: Service Worker Lifecycle Tests
+on:
+  push:
+    branches:
+      - test/service-worker-lifecycle-only-20261219
+    paths:
+      - 'src/ide_system/frontend/sw.js'
+      - 'tests/service-worker.test.cjs'
+      - '.github/workflows/service-worker-lifecycle.yml'
+  pull_request:
+    paths:
+      - 'src/ide_system/frontend/sw.js'
+      - 'tests/service-worker.test.cjs'
+      - '.github/workflows/service-worker-lifecycle.yml'
+permissions:
+  contents: read
+jobs:
+  service-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run the focused lifecycle suite
+        run: npx --yes --package=jest@29.7.0 jest --runInBand --runTestsByPath tests/service-worker.test.cjs
