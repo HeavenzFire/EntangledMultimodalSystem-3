@@ -1,0 +1,47 @@
+name: Seegool Security Contracts
+
+"on":
+  push:
+    branches:
+      - seegool/compound-ab-security-zachary-20261219
+    paths:
+      - 'seegool/**'
+      - '.github/workflows/seegool-security.yml'
+  pull_request:
+    paths:
+      - 'seegool/**'
+      - '.github/workflows/seegool-security.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seegool-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: W03 typecheck + security Jest suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Syntax-check shared contracts and workers
+        run: |
+          node --check seegool/security/src/security-core.js
+          node --check seegool/security/src/workers.js
+          node --check seegool/security/tests/security-core.test.js
+      - name: Validate evidence manifest JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('seegool/security/evidence/manifest.json','utf8')); console.log('manifest.json OK')"
+      - name: Typecheck W03 Drive/Files contracts (no emit)
+        run: >-
+          npx --yes -p typescript@5.9.3 tsc --noEmit --strict --skipLibCheck
+          --target es2022 --module node16 --moduleResolution node16
+          seegool/drive/src/contracts.ts seegool/drive/src/consensus.ts
+          seegool/drive/tests/drive-core.test.ts
+      - name: Jest adversarial/regression/recovery/cross-worker suite
+        run: npx --yes jest@29.7.0 seegool/security/tests --runInBand
