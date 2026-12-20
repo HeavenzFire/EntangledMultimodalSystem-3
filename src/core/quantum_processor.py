@@ -108,13 +108,13 @@ class QuantumProcessor:
                     location=os.getenv("AZURE_LOCATION")
                 )
                 self.backend = workspace.get_backend(self.backend_name)
-                self.sampler = Sampler()
-                self.estimator = Estimator()
+                self.sampler = StatevectorSampler()
+                self.estimator = StatevectorEstimator()
             else:
                 # Use local simulator
                 self.backend = AerSimulator()
-                self.sampler = Sampler()
-                self.estimator = Estimator()
+                self.sampler = StatevectorSampler()
+                self.estimator = StatevectorEstimator()
                 
         except Exception as e:
             logging.error(f"Error initializing backend: {str(e)}")
