@@ -4,7 +4,8 @@ import torch
 from dataclasses import dataclass
 from datetime import datetime
 import logging
-from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister, execute, Aer
+from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
+from src.quantum.qiskit_compat import Aer, execute
 from qiskit.circuit.library import QFT, PhaseEstimation
 from qiskit.quantum_info import Statevector, random_statevector
 from qiskit.algorithms import VQE, QAOA
