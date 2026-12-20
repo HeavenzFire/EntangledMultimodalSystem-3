@@ -7,10 +7,10 @@ from datetime import datetime
 from qiskit import QuantumCircuit, transpile
 from src.quantum.qiskit_compat import Aer
 from qiskit_aer import AerSimulator
-from qiskit.algorithms import VQE
-from qiskit.algorithms.optimizers import COBYLA
+from qiskit_algorithms import VQE
+from qiskit_algorithms.optimizers import COBYLA
 from qiskit.circuit.library import TwoLocal
-from qiskit.primitives import Estimator
+from qiskit.primitives import StatevectorEstimator as Estimator
 import tensorflow as tf
 import time
 from src.quantum.validation.security_validator import QuantumSecurityValidator
