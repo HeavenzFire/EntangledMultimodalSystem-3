@@ -1,0 +1,24 @@
+name: Legion 14 Sophia Environment Composition
+on:
+  push:
+    branches:
+      - legion/14-sophia-environment-composition-20261214
+  pull_request:
+    branches:
+      - feat/sophia-room-engine-20261213
+    paths:
+      - "src/sophia/legion14-environment.mjs"
+      - "tests/legion14-environment.test.mjs"
+      - ".github/workflows/legion14-sophia-environment.yml"
+permissions:
+  contents: read
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check src/sophia/legion14-environment.mjs
+      - run: node --test tests/legion14-environment.test.mjs
