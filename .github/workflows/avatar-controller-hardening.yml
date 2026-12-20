@@ -1,0 +1,30 @@
+name: Avatar controller hardening
+on:
+  push:
+    branches:
+      - feat/legion-10-avatar-hardening-20261214
+      - uf-07/avatar-rig-crossverify-20261214
+  pull_request:
+    branches:
+      - agent-2/avatar-controller-20261213
+      - feat/legion-10-avatar-hardening-20261214
+    paths:
+      - "src/avatar/**"
+      - "tests/avatar-controller*.test.mjs"
+      - "tests/avatar-rig-transform.test.mjs"
+      - ".github/workflows/avatar-controller-hardening.yml"
+permissions:
+  contents: read
+jobs:
+  avatar-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax check controller
+        run: node --check src/avatar/avatar-controller.mjs
+      - name: Run avatar controller suites
+        run: node --test tests/avatar-controller.test.mjs tests/avatar-controller-hardening.test.mjs tests/avatar-rig-transform.test.mjs
