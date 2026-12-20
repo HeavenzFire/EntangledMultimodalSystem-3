@@ -5,7 +5,8 @@ from src.quantum.qiskit_compat import Aer, execute
 from qiskit_algorithms import QAOA, VQE
 from qiskit_algorithms.optimizers import COBYLA
 from qiskit.circuit.library import TwoLocal
-from qiskit_ibm_runtime import QiskitRuntimeService, Session, SamplerV2 as Sampler
+from qiskit_aer.primitives import SamplerV2
+from qiskit_ibm_runtime import QiskitRuntimeService, Session
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 import torch
 from dataclasses import dataclass
@@ -82,7 +83,7 @@ class QuantumService:
         qaoa = QAOA(
             optimizer=COBYLA(),
             reps=2,
-            quantum_instance=self.quantum_backend
+            sampler=SamplerV2()
         )
         
         # Prepare cost Hamiltonian
