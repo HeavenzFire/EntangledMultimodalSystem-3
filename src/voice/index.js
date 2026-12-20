@@ -6,5 +6,7 @@ module.exports = {
   ...require("./viseme"),
   ...require("./local-adapters"),
   ...require("./spatial-audio"),
-  ...require("./voice-controller")
+  ...require("./voice-controller"),
+  ...require("./event-ledger"),
+  ...require("./voice-session")
 };
