@@ -1,11 +1,11 @@
 name: Service Worker Tests
 
-on:
+'on':
   push:
     branches: [main, "fix/**"]
   pull_request:
     branches: [main]
-  workflow_dispatch:
+  workflow_dispatch: {}
 
 permissions:
   contents: read
