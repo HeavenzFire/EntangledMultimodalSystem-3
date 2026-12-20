@@ -151,3 +151,10 @@ scipy>=1.10.0
 prometheus-client>=0.17.0
 python-json-logger>=4.2.0
 structlog>=23.1.0
+
+# Compatibility packages required by legacy quantum tests and maintained adapters.
+scikit-learn>=1.3
+qiskit-algorithms>=0.3.1
+qiskit-optimization>=0.6.1
+qiskit-ibm-provider>=0.10.0
+qiskit-ignis>=0.7.1
