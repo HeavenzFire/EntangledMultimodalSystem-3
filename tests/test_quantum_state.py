@@ -2,7 +2,6 @@ import unittest
 import numpy as np
 from quantum_avatar_agent import QuantumAvatarAgent
 from qiskit.quantum_info import state_fidelity, purity, entropy
-from qiskit.ignis.verification.tomography import state_tomography_circuits, StateTomographyFitter
 import time
 import os
 
