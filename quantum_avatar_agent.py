@@ -163,18 +163,12 @@ class QuantumAvatarAgent:
         return AerSimulator(noise_model=noise_model)
     
     def _create_tomography_circuits(self):
-        circuits = []
-        for i in range(self.num_qubits):
-            for basis in ['x', 'y', 'z']:
-                qc = QuantumCircuit(self.num_qubits, self.num_qubits)
-                if basis == 'x':
-                    qc.h(i)
-                elif basis == 'y':
-                    qc.sdg(i)
-                    qc.h(i)
-                qc.measure(i, i)
-                circuits.append(qc)
-        return circuits
+        # Qiskit Experiments generates the preparation/measurement bases and
+        # reconstructs the density matrix from backend measurement results.
+        return state_tomography_circuits(
+            self.consciousness_circuit,
+            list(range(self.num_qubits))
+        )
     
     def _create_measurement_fitter(self):
         if complete_meas_cal is None:
@@ -294,26 +288,18 @@ class QuantumAvatarAgent:
             self.spiritual_memory.pop(0)
     
     def _create_tomography_fitter(self):
-        # Create tomography fitter
-        return StateTomographyFitter(self.tomo_circuits, self.simulator)
+        # Analysis is performed by Qiskit Experiments when the experiment runs.
+        return None
     
-    def _calculate_quantum_metrics(self, statevector):
-        # Calculate quantum metrics
-        density_matrix = DensityMatrix(statevector)
-        
-        # Calculate coherence
-        coherence = np.abs(np.trace(density_matrix @ density_matrix))
-        
-        # Calculate entanglement entropy
+    def _calculate_quantum_metrics(self, state):
+        density_matrix = state if isinstance(state, DensityMatrix) else DensityMatrix(state)
+        rho = np.asarray(density_matrix.data, dtype=np.complex128)
+        diagonal = np.diag(np.diag(rho))
+        coherence = float(np.sum(np.abs(rho - diagonal)))
+        purity = float(np.real(np.trace(rho @ rho)))
         entropy = self._calculate_entanglement_entropy(density_matrix)
-        
-        # Calculate purity
-        purity = np.trace(density_matrix @ density_matrix)
-        
-        # Calculate state fidelity
         target_state = random_statevector(2**self.num_qubits)
-        fidelity = state_fidelity(density_matrix, DensityMatrix(target_state))
-        
+        fidelity = float(state_fidelity(density_matrix, DensityMatrix(target_state)))
         return {
             'coherence': coherence,
             'entropy': entropy,
@@ -327,20 +313,21 @@ class QuantumAvatarAgent:
         for i in range(self.num_qubits):
             # Trace out all qubits except i
             reduced_density = partial_trace(density_matrix, [j for j in range(self.num_qubits) if j != i])
-            # Calculate von Neumann entropy
-            entropy = -np.trace(reduced_density @ np.log2(reduced_density))
+            eigenvalues = np.linalg.eigvalsh(np.asarray(reduced_density.data, dtype=np.complex128))
+            probabilities = eigenvalues[eigenvalues > 1e-12]
+            entropy = -float(np.sum(probabilities * np.log2(probabilities)))
             entropies.append(entropy)
         return np.mean(entropies)
     
     def _update_quantum_metrics(self):
-        # Run tomography circuits
-        result = execute(self.tomo_circuits, self.simulator, shots=self.shots).result()
-        
-        # Fit tomography data
-        rho_fit = self.tomo_fitter.fit(result)
-        
-        # Calculate quantum metrics
-        metrics = self._calculate_quantum_metrics(Statevector(rho_fit))
+        if self.tomo_circuits is None:
+            raise RuntimeError("Qiskit Experiments state tomography is unavailable")
+        experiment_data = self.tomo_circuits.run(
+            backend=self.simulator,
+            shots=self.shots
+        ).block_for_results()
+        rho_fit = experiment_data.analysis_results("state").value
+        metrics = self._calculate_quantum_metrics(rho_fit)
         
         # Update quantum metrics
         self.quantum_coherence = metrics['coherence']
@@ -448,7 +435,13 @@ class QuantumAvatarAgent:
         counts = result.get_counts()
         
         # Apply measurement error mitigation
-        mitigated_counts = self.meas_fitter.filter.apply(counts)
+        # Without a fitted calibration model, retain raw counts and do not
+        # represent them as readout-mitigated data.
+        mitigated_counts = (
+            self.meas_fitter.filter.apply(counts)
+            if self.meas_fitter is not None
+            else counts
+        )
         
         # Calculate consciousness metrics
         metrics = self._calculate_consciousness_metrics(mitigated_counts)
