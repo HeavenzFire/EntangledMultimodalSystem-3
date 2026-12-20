@@ -4,7 +4,8 @@ import numpy as np
 from scipy.stats import norm
 import logging
 from datetime import datetime
-from qiskit import QuantumCircuit, transpile, Aer
+from qiskit import QuantumCircuit, transpile
+from src.quantum.qiskit_compat import Aer
 from qiskit_aer import AerSimulator
 from qiskit.algorithms import VQE
 from qiskit.algorithms.optimizers import COBYLA
