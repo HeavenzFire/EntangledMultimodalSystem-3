@@ -373,6 +373,18 @@
             }
         }
 
+        // Register the local, same-origin offline shell. No analytics or telemetry.
+        if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js', {
+                    scope: './',
+                    updateViaCache: 'none'
+                }).then(registration => registration.update()).catch(error => {
+                    console.warn('Offline shell registration unavailable:', error);
+                });
+            }, { once: true });
+        }
+
         // Initialize on page load
         document.addEventListener('DOMContentLoaded', () => {
             initializeModel();

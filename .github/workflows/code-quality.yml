@@ -22,11 +22,11 @@ jobs:
         python -m pip install --upgrade pip
         pip install black flake8 isort mypy pylint
     - name: Run Black
-      run: black . --check
+      run: black src/ --check
     - name: Run Flake8
-      run: flake8 .
+      run: flake8 src/
     - name: Run isort
-      run: isort . --check-only
+      run: isort src/ --check-only
     - name: Run MyPy
       run: mypy src/
     - name: Run Pylint
@@ -49,7 +49,7 @@ jobs:
         cd docs
         make html
     - name: Deploy documentation
-      if: github.ref == 'refs/heads/main'
+      if: github.ref == 'refs/heads/main' && vars.ENABLE_GITHUB_PAGES_DEPLOY == 'true'
       uses: peaceiris/actions-gh-pages@v3
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
