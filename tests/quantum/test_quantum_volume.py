@@ -1,6 +1,7 @@
 import unittest
 import numpy as np
-from qiskit import QuantumCircuit, execute, Aer
+from qiskit import QuantumCircuit
+from src.quantum.qiskit_compat import Aer, execute
 from qiskit.quantum_info import random_unitary
 from qiskit.providers.aer import QasmSimulator
 
