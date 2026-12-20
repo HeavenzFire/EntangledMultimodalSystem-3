@@ -4,7 +4,7 @@ from qiskit import QuantumCircuit, transpile
 from src.quantum.qiskit_compat import Aer, execute
 from qiskit.quantum_info import Operator, average_gate_fidelity, process_fidelity
 from qiskit_aer.noise import NoiseModel, depolarizing_error
-from qiskit.ignis.verification.tomography import process_tomography_circuits, ProcessTomographyFitter
+from src.quantum.qiskit_compat import process_tomography_circuits, ProcessTomographyFitter
 
 class TestGateFidelity(unittest.TestCase):
     def setUp(self):
