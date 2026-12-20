@@ -1,11 +1,15 @@
 import numpy as np
 import tensorflow as tf
-from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister, Aer, execute
+from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
+from src.quantum.qiskit_compat import Aer, execute
 from qiskit.circuit.library import RYGate, RZGate, RXXGate, RYYGate, RZZGate, RXGate
 from qiskit.quantum_info import Statevector, DensityMatrix, partial_trace, random_statevector
 from qiskit_aer import AerSimulator
-from qiskit.providers.aer.noise import NoiseModel, depolarizing_error, thermal_relaxation_error, phase_amplitude_damping_error
-from qiskit.ignis.mitigation.measurement import complete_meas_cal, CompleteMeasFitter
+from qiskit_aer.noise import NoiseModel, depolarizing_error, thermal_relaxation_error, phase_amplitude_damping_error
+try:
+    from qiskit.ignis.mitigation.measurement import complete_meas_cal, CompleteMeasFitter
+except ImportError:
+    complete_meas_cal = CompleteMeasFitter = None
 import matplotlib.pyplot as plt
 from matplotlib.patches import RegularPolygon, Circle
 import math
@@ -21,14 +25,16 @@ import soundfile as sf
 from scipy.spatial.distance import pdist, squareform
 from scipy.linalg import expm
 from qiskit.quantum_info import state_fidelity, purity, entropy
-from qiskit.ignis.verification.tomography import state_tomography_circuits, StateTomographyFitter
-from qiskit.optimization import QuadraticProgram
-from qiskit.optimization.algorithms import MinimumEigenOptimizer
-from qiskit.algorithms import QAOA
-from qiskit.utils import QuantumInstance
-from qiskit.algorithms import VQE
+try:
+    from qiskit.ignis.verification.tomography import state_tomography_circuits, StateTomographyFitter
+except ImportError:
+    state_tomography_circuits = StateTomographyFitter = None
+from qiskit_optimization import QuadraticProgram
+from qiskit_optimization.algorithms import MinimumEigenOptimizer
+from qiskit_algorithms import QAOA
+from qiskit_algorithms import VQE
 from qiskit.circuit.library import TwoLocal
-from qiskit.algorithms.optimizers import SPSA
+from qiskit_algorithms.optimizers import SPSA
 
 class QuantumAvatarAgent:
     def __init__(self, name="Quantum Avatar", num_qubits=7, depth=5, shots=2048):
