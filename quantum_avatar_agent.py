@@ -114,8 +114,7 @@ class QuantumAvatarAgent:
         self.entanglement_entropy = 0.0
         self.purity = 0.0
         
-        # Initialize tomography circuits
-        self.tomo_circuits = self._create_tomography_circuits()
+        # Tomography experiments are constructed once and run only on request.
         self.tomo_fitter = self._create_tomography_fitter()
         
         # Add quantum optimization parameters
@@ -165,10 +164,10 @@ class QuantumAvatarAgent:
     def _create_tomography_circuits(self):
         # Qiskit Experiments generates the preparation/measurement bases and
         # reconstructs the density matrix from backend measurement results.
-        return state_tomography_circuits(
-            self.consciousness_circuit,
-            list(range(self.num_qubits))
-        )
+        return [
+            state_tomography_circuits(self.consciousness_circuit, [qubit_index])
+            for qubit_index in range(self.num_qubits)
+        ]
     
     def _create_measurement_fitter(self):
         if complete_meas_cal is None:
@@ -309,25 +308,25 @@ class QuantumAvatarAgent:
     
     def _calculate_entanglement_entropy(self, density_matrix):
         # Calculate entanglement entropy
-        entropies = []
-        for i in range(self.num_qubits):
-            # Trace out all qubits except i
-            reduced_density = partial_trace(density_matrix, [j for j in range(self.num_qubits) if j != i])
-            eigenvalues = np.linalg.eigvalsh(np.asarray(reduced_density.data, dtype=np.complex128))
-            probabilities = eigenvalues[eigenvalues > 1e-12]
-            entropy = -float(np.sum(probabilities * np.log2(probabilities)))
-            entropies.append(entropy)
-        return np.mean(entropies)
+        eigenvalues = np.linalg.eigvalsh(np.asarray(density_matrix.data, dtype=np.complex128))
+        probabilities = eigenvalues[eigenvalues > 1e-12]
+        return -float(np.sum(probabilities * np.log2(probabilities)))
     
     def _update_quantum_metrics(self):
         if self.tomo_circuits is None:
             raise RuntimeError("Qiskit Experiments state tomography is unavailable")
-        experiment_data = self.tomo_circuits.run(
-            backend=self.simulator,
-            shots=self.shots
-        ).block_for_results()
-        rho_fit = experiment_data.analysis_results("state").value
-        metrics = self._calculate_quantum_metrics(rho_fit)
+        per_qubit_metrics = []
+        for experiment in self.tomo_circuits:
+            experiment_data = experiment.run(
+                backend=self.simulator,
+                shots=self.shots
+            ).block_for_results()
+            rho_fit = experiment_data.analysis_results("state").value
+            per_qubit_metrics.append(self._calculate_quantum_metrics(rho_fit))
+        metrics = {
+            key: float(np.mean([item[key] for item in per_qubit_metrics]))
+            for key in ("coherence", "entropy", "purity", "fidelity")
+        }
         
         # Update quantum metrics
         self.quantum_coherence = metrics['coherence']
