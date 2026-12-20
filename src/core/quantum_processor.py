@@ -10,7 +10,7 @@ from qiskit.providers import Backend
 from qiskit_aer import AerSimulator
 from qiskit.primitives import StatevectorSampler as Sampler, StatevectorEstimator as Estimator
 from qiskit.quantum_info import SparsePauliOp
-from qiskit_ibm_runtime import QiskitRuntimeService, Session, Options
+from qiskit_ibm_runtime import QiskitRuntimeService, Session
 
 class QuantumProcessor:
     """Advanced Quantum Processor with hybrid quantum-classical capabilities."""
