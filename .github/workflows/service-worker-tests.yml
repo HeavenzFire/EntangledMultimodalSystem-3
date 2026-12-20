@@ -20,22 +20,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install pinned Jest runner
+      - name: Verify pinned Jest runner
         run: npx --yes --package=jest@29.7.0 jest --version
       - name: Execute service-worker tests and report counts/runtime
         run: |
           mkdir -p test-results
-          npx --yes --package=jest@29.7.0 jest tests/service-worker.test.cjs --runInBand --testRegex='.*\\.test\\.cjs
-          node -e "const r=require('./test-results/service-worker-jest.json'); const ms=r.testResults.reduce((n,t)=>n+(t.endTime-t.startTime),0); console.log(JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests,total:r.numTotalTests,runtimeMs:ms,startTime:r.startTime},null,2));"
-      - name: Retain raw Jest execution record
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: service-worker-jest-results
-          path: test-results/service-worker-jest.json
-          if-no-files-found: warn
-          retention-days: 14
- --json --outputFile=test-results/service-worker-jest.json
+          npx --yes --package=jest@29.7.0 jest --runInBand --testRegex='service-worker\.test\.cjs$' tests/service-worker.test.cjs --json --outputFile=test-results/service-worker-jest.json
           node -e "const r=require('./test-results/service-worker-jest.json'); const ms=r.testResults.reduce((n,t)=>n+(t.endTime-t.startTime),0); console.log(JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests,total:r.numTotalTests,runtimeMs:ms,startTime:r.startTime},null,2));"
       - name: Retain raw Jest execution record
         if: always()
