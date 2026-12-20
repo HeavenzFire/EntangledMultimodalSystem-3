@@ -55,7 +55,7 @@ class QuantumBeatitudesEngine:
         }
     }
     
-    def __init__(self, config: Dict):
+    def __init__(self, config: Optional[Dict] = None):
         """
         Initialize the Quantum Beatitudes Engine.
         
@@ -67,12 +67,12 @@ class QuantumBeatitudesEngine:
                 - spiritual_strength: Strength of spiritual influence
                 - temporal_resolution: Resolution of temporal processing
         """
-        self.config = config
-        self.quantum_dimensions = config.get('quantum_dimensions', 16384)
-        self.beatitude_depth = config.get('beatitude_depth', 12)
-        self.ethical_threshold = config.get('ethical_threshold', 0.95)
-        self.spiritual_strength = config.get('spiritual_strength', 0.9)
-        self.temporal_resolution = config.get('temporal_resolution', 0.01)
+        self.config = dict(config or {})
+        self.quantum_dimensions = int(self.config.get('quantum_dimensions', 128))
+        self.beatitude_depth = int(self.config.get('beatitude_depth', 2))
+        self.ethical_threshold = float(self.config.get('ethical_threshold', 0.95))
+        self.spiritual_strength = float(self.config.get('spiritual_strength', 0.9))
+        self.temporal_resolution = float(self.config.get('temporal_resolution', 0.01))
         
         # Initialize state
         self.state = {
