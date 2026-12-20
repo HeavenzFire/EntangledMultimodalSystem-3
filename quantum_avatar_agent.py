@@ -5,6 +5,7 @@ from src.quantum.qiskit_compat import Aer, execute
 from qiskit.circuit.library import RYGate, RZGate, RXXGate, RYYGate, RZZGate, RXGate
 from qiskit.quantum_info import Statevector, DensityMatrix, partial_trace, random_statevector
 from qiskit_aer import AerSimulator
+from qiskit_aer.primitives import EstimatorV2, SamplerV2
 from qiskit_aer.noise import NoiseModel, depolarizing_error, thermal_relaxation_error, phase_amplitude_damping_error
 try:
     from qiskit.ignis.mitigation.measurement import complete_meas_cal, CompleteMeasFitter
@@ -142,9 +143,9 @@ class QuantumAvatarAgent:
         
         # Initialize VQE
         self.vqe = VQE(
+            estimator=self.estimator,
             ansatz=self.ansatz,
-            optimizer=self.optimizer,
-            quantum_instance=self.quantum_instance
+            optimizer=self.optimizer
         )
         
     def _create_noisy_simulator(self):
@@ -179,6 +180,8 @@ class QuantumAvatarAgent:
         return circuits
     
     def _create_measurement_fitter(self):
+        if complete_meas_cal is None:
+            return None
         cal_circuits, state_labels = complete_meas_cal(qr=self.num_qubits)
         cal_results = execute(cal_circuits, self.simulator, shots=self.shots).result()
         return CompleteMeasFitter(cal_results, state_labels)
