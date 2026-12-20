@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   service-worker:
-    name: Jest service-worker regression suite
+    name: Node service-worker regression suite
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -20,18 +20,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Verify pinned Jest runner
-        run: npx --yes --package=jest@29.7.0 jest --version
       - name: Execute service-worker tests and report counts/runtime
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p test-results
-          npx --yes --package=jest@29.7.0 jest --runInBand --testRegex='service-worker\.test\.cjs$' tests/service-worker.test.cjs --json --outputFile=test-results/service-worker-jest.json
-          node -e "const r=require('./test-results/service-worker-jest.json'); const ms=r.testResults.reduce((n,t)=>n+(t.endTime-t.startTime),0); console.log(JSON.stringify({passed:r.numPassedTests,failed:r.numFailedTests,pending:r.numPendingTests,total:r.numTotalTests,runtimeMs:ms,startTime:r.startTime},null,2));"
-      - name: Retain raw Jest execution record
+          node --test --test-reporter=tap tests/service-worker.test.cjs | tee test-results/service-worker.tap
+          node -e "const fs=require('node:fs');const s=fs.readFileSync('test-results/service-worker.tap','utf8');const n=k=>Number((s.match(new RegExp('^# '+k+' (\\d+)$','m'))||[])[1]||0);const ms=Number((s.match(/^# duration_ms ([\\d.]+)$/m)||[])[1]||0);const out={total:n('tests'),passed:n('pass'),failed:n('fail'),cancelled:n('cancelled'),skipped:n('skipped'),runtimeMs:ms};console.log(JSON.stringify(out,null,2));if(out.failed||out.cancelled||out.passed!==7)process.exit(1);"
+      - name: Retain raw Node test execution record
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: service-worker-jest-results
-          path: test-results/service-worker-jest.json
+          name: service-worker-node-test-results
+          path: test-results/service-worker.tap
           if-no-files-found: warn
           retention-days: 14
