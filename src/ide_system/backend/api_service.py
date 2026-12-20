@@ -106,5 +106,6 @@ def generate_session_id() -> str:
     return "session_" + str(hash(str(datetime.now())))
 
 if __name__ == "__main__":
+    import os
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000) 
+    uvicorn.run(app, host=os.getenv("HF_BIND_HOST", "127.0.0.1"), port=8000) 
