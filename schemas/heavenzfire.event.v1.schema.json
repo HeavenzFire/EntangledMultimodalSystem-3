@@ -1,29 +1,166 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://heavenzfire.org/schemas/heavenzfire.event.v1.schema.json",
-  "title": "HeavenzFire Event v1 — Memory Recorded",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["schema", "event_id", "event_type", "occurred_at", "producer", "subject_ref", "data"],
-  "properties": {
-    "schema": { "const": "heavenzfire.event.v1" },
-    "event_id": { "type": "string", "format": "uuid" },
-    "event_type": { "const": "memory.recorded" },
-    "occurred_at": { "type": "string", "format": "date-time" },
-    "producer": { "type": "string", "minLength": 1 },
-    "subject_ref": { "type": "string", "minLength": 1 },
-    "data": {
+  "title": "HeavenzFire Event v1 — Memory and Append-only Events",
+  "oneOf": [
+    {
+      "title": "Memory Recorded event",
       "type": "object",
       "additionalProperties": false,
-      "required": ["entry_id", "sequence", "memory_type", "payload", "previous_hash", "entry_hash"],
+      "required": [
+        "schema",
+        "event_id",
+        "event_type",
+        "occurred_at",
+        "producer",
+        "subject_ref",
+        "data"
+      ],
       "properties": {
-        "entry_id": { "type": "string", "format": "uuid" },
-        "sequence": { "type": "integer", "minimum": 1 },
-        "memory_type": { "type": "string", "minLength": 1 },
-        "payload": { "type": "object" },
-        "previous_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "entry_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        "schema": {
+          "const": "heavenzfire.event.v1"
+        },
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_type": {
+          "const": "memory.recorded"
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "producer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subject_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entry_id",
+            "sequence",
+            "memory_type",
+            "payload",
+            "previous_hash",
+            "entry_hash"
+          ],
+          "properties": {
+            "entry_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "memory_type": {
+              "type": "string",
+              "minLength": 1
+            },
+            "payload": {
+              "type": "object"
+            },
+            "previous_hash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "entry_hash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      }
+    },
+    {
+      "title": "Generic append-only event",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "event_id",
+        "sequence",
+        "timestamp",
+        "actor",
+        "event_type",
+        "payload",
+        "evidence",
+        "prev_hash",
+        "hash"
+      ],
+      "properties": {
+        "schema": {
+          "const": "heavenzfire.event.v1"
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event_type": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "const": "memory.recorded"
+          }
+        },
+        "payload": {
+          "type": "object"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uri": {
+                "type": "string",
+                "format": "uri"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "prev_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
       }
     }
-  }
+  ]
 }
