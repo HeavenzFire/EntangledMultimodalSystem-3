@@ -4,9 +4,8 @@ import pytest
 from unittest.mock import patch, MagicMock
 import numpy as np
 from qiskit import QuantumCircuit
-from qiskit.primitives import Sampler, Estimator
 from qiskit.quantum_info import SparsePauliOp
-from qiskit_ibm_runtime import QiskitRuntimeService, Session, Options
+from qiskit_ibm_runtime import QiskitRuntimeService, Session
 from src.core.quantum_processor import QuantumProcessor, QuantumError
 from src.utils.errors import ModelError
 
