@@ -4,7 +4,8 @@ from datetime import datetime
 import tensorflow as tf
 from transformers import AutoModel, AutoTokenizer
 import torch
-from qiskit import QuantumCircuit, execute, Aer
+from qiskit import QuantumCircuit
+from src.quantum.qiskit_compat import Aer, execute
 from qiskit.quantum_info import state_fidelity, purity, entropy
 from qiskit.ignis.verification.tomography import state_tomography_circuits, StateTomographyFitter
 import pandas as pd
