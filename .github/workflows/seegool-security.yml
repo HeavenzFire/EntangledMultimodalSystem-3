@@ -30,11 +30,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Syntax-check shared contracts and workers
+      - name: Syntax-check shared contracts, workers, Sophia continuation
         run: |
           node --check seegool/security/src/security-core.js
           node --check seegool/security/src/workers.js
+          node --check seegool/security/src/sophia-continuation.js
           node --check seegool/security/tests/security-core.test.js
+          node --check seegool/security/tests/sophia-continuation.test.js
       - name: Validate evidence manifest JSON
         run: node -e "JSON.parse(require('fs').readFileSync('seegool/security/evidence/manifest.json','utf8')); console.log('manifest.json OK')"
       - name: Typecheck W03 Drive/Files contracts (no emit)
@@ -43,5 +45,5 @@ jobs:
           --target es2022 --module node16 --moduleResolution node16
           seegool/drive/src/contracts.ts seegool/drive/src/consensus.ts
           seegool/drive/tests/drive-core.test.ts
-      - name: Jest adversarial/regression/recovery/cross-worker suite
+      - name: Jest adversarial/regression/recovery/cross-worker/Sophia suite
         run: npx --yes jest@29.7.0 seegool/security/tests --runInBand
