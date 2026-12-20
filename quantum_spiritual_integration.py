@@ -1,10 +1,11 @@
 import numpy as np
 import tensorflow as tf
-from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister, Aer, execute
+from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
+from src.quantum.qiskit_compat import Aer, execute
 from qiskit.circuit.library import RYGate, RZGate, RXXGate, RYYGate, RZZGate
 from qiskit.quantum_info import Statevector, DensityMatrix
 from qiskit_aer import AerSimulator
-from qiskit.providers.aer.noise import NoiseModel, depolarizing_error, thermal_relaxation_error
+from qiskit_aer.noise import NoiseModel, depolarizing_error, thermal_relaxation_error
 import matplotlib.pyplot as plt
 from matplotlib.patches import RegularPolygon
 import math
