@@ -5,10 +5,11 @@ from typing import Dict, List, Any, Optional
 from dataclasses import dataclass
 from datetime import datetime
 import logging
-from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister, execute, Aer
-from qiskit.algorithms import VQE, QAOA
-from qiskit.optimization import QuadraticProgram
-from qiskit.optimization.algorithms import MinimumEigenOptimizer
+from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
+from src.quantum.qiskit_compat import Aer, execute
+from qiskit_algorithms import VQE, QAOA
+from qiskit_optimization import QuadraticProgram
+from qiskit_optimization.algorithms import MinimumEigenOptimizer
 import time
 import json
 import yaml
@@ -107,8 +108,8 @@ class AdvancedAgent:
     def _initialize_models(self) -> None:
         """Initialize AI/ML models"""
         # Language models
-        self.language_model = AutoModel.from_pretrained("gpt-4")
-        self.tokenizer = AutoTokenizer.from_pretrained("gpt-4")
+        self.language_model = AutoModel.from_pretrained("openai-community/gpt2", revision="607a30d783dfa663caf39e06633721c8d4cfcd7e")
+        self.tokenizer = AutoTokenizer.from_pretrained("openai-community/gpt2", revision="607a30d783dfa663caf39e06633721c8d4cfcd7e")
         self.nlp = spacy.load("en_core_web_lg")
         
         # Vision models
