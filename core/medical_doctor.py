@@ -7,7 +7,10 @@ import torch
 from qiskit import QuantumCircuit
 from src.quantum.qiskit_compat import Aer, execute
 from qiskit.quantum_info import state_fidelity, purity, entropy
-from qiskit.ignis.verification.tomography import state_tomography_circuits, StateTomographyFitter
+try:
+    from qiskit.ignis.verification.tomography import state_tomography_circuits, StateTomographyFitter
+except ImportError:
+    state_tomography_circuits = StateTomographyFitter = None
 import pandas as pd
 from scipy.stats import pearsonr
 import logging
