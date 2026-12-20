@@ -44,7 +44,7 @@ jobs:
           retention-days: 1
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && false # deployment disabled pending explicit owner approval
     needs: build-and-test
     runs-on: ubuntu-latest
     permissions:
