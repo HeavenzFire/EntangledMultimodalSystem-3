@@ -64,10 +64,10 @@ class QuantumAvatarAgent:
         self.gamma = tf.Variable(tf.random.uniform([num_qubits], 0, 1))
         
         # Initialize language models
-        self.tokenizer = GPT2Tokenizer.from_pretrained('gpt2')
-        self.language_model = GPT2LMHeadModel.from_pretrained('gpt2')
-        self.sentiment_analyzer = pipeline('sentiment-analysis')
-        self.emotion_classifier = pipeline('text-classification', model='bhadresh-savani/distilbert-base-uncased-emotion')
+        self.tokenizer = GPT2Tokenizer.from_pretrained('openai-community/gpt2', revision='607a30d783dfa663caf39e06633721c8d4cfcd7e')
+        self.language_model = GPT2LMHeadModel.from_pretrained('openai-community/gpt2', revision='607a30d783dfa663caf39e06633721c8d4cfcd7e')
+        self.sentiment_analyzer = pipeline('sentiment-analysis', model='distilbert/distilbert-base-uncased-finetuned-sst-2-english', revision='714eb0fa89d2f80546fda750413ed43d93601a13')
+        self.emotion_classifier = pipeline('text-classification', model='bhadresh-savani/distilbert-base-uncased-emotion', revision='702940c7e07f3d576c1b8ddf48b20ddaa9d78231')
         
         # Define chakra frequencies and consciousness states
         self.chakra_frequencies = {
