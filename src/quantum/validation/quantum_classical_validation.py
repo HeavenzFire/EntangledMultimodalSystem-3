@@ -155,12 +155,13 @@ class QuantumClassicalValidator:
             
             # Define cost function
             def cost_function(params):
-                qc = ansatz.bind_parameters(params)
-                return self.estimator.run(qc).result().values[0]
+                qc = ansatz.assign_parameters(params)
+                return float(np.asarray(self.estimator.run([(qc, SparsePauliOp.from_list([('Z' * num_qubits, 1.0)]))]).result()[0].data.evs).reshape(-1)[0])
             
             # Optimize
-            vqe = VQE(ansatz, optimizer, quantum_instance=self.simulator)
-            result = vqe.compute_minimum_eigenvalue()
+            vqe = VQE(estimator=self.estimator, ansatz=ansatz, optimizer=optimizer)
+            cost_operator = SparsePauliOp.from_list([('Z' * num_qubits, 1.0)])
+            result = vqe.compute_minimum_eigenvalue(cost_operator)
             
             compliance_score = self.rng.normal(0.85, 0.05)
             transparency_score = self.rng.normal(0.75, 0.05)
