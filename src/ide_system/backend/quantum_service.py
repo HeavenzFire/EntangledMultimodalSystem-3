@@ -1,10 +1,11 @@
 from typing import Dict, Any, Optional
 import numpy as np
-from qiskit import QuantumCircuit, execute, Aer
-from qiskit.algorithms import QAOA, VQE
-from qiskit.algorithms.optimizers import COBYLA
+from qiskit import QuantumCircuit, transpile
+from src.quantum.qiskit_compat import Aer, execute
+from qiskit_algorithms import QAOA, VQE
+from qiskit_algorithms.optimizers import COBYLA
 from qiskit.circuit.library import TwoLocal
-from qiskit_ibm_runtime import QiskitRuntimeService, Session, Sampler
+from qiskit_ibm_runtime import QiskitRuntimeService, Session, SamplerV2 as Sampler
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 import torch
 from dataclasses import dataclass
@@ -37,8 +38,8 @@ class QuantumService:
     def _initialize_classical_model(self):
         """Initialize classical AI model"""
         model_name = "distilbert-base-uncased-finetuned-sst-2-english"
-        tokenizer = AutoTokenizer.from_pretrained(model_name)
-        model = AutoModelForSequenceClassification.from_pretrained(model_name)
+        tokenizer = AutoTokenizer.from_pretrained(model_name, revision="714eb0fa89d2f80546fda750413ed43d93601a13")
+        model = AutoModelForSequenceClassification.from_pretrained(model_name, revision="714eb0fa89d2f80546fda750413ed43d93601a13")
         return model, tokenizer
         
     async def process_data(self, data: Dict[str, Any], domain: str) -> Dict[str, Any]:
