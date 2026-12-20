@@ -49,7 +49,7 @@ jobs:
         cd docs
         make html
     - name: Deploy documentation
-      if: github.ref == 'refs/heads/main' && vars.ENABLE_GITHUB_PAGES_DEPLOY == 'true'
+      if: github.ref == 'refs/heads/main' && false # deployment disabled pending explicit owner approval
       uses: peaceiris/actions-gh-pages@v3
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
