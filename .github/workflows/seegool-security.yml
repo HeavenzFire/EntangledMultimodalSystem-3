@@ -16,10 +16,6 @@ name: Seegool Security Contracts
 permissions:
   contents: read
 
-concurrency:
-  group: seegool-security-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   validate:
     name: W03 typecheck + security Jest suite
