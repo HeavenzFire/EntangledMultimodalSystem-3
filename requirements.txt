@@ -151,3 +151,4 @@ scipy>=1.10.0
 prometheus-client>=0.17.0
 python-json-logger>=4.2.0
 structlog>=23.1.0
+qiskit-experiments>=0.14.2,<0.15.0
