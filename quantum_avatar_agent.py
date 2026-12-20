@@ -290,15 +290,14 @@ class QuantumAvatarAgent:
         # Analysis is performed by Qiskit Experiments when the experiment runs.
         return None
     
-    def _calculate_quantum_metrics(self, state):
+    def _calculate_quantum_metrics(self, state, ideal_state):
         density_matrix = state if isinstance(state, DensityMatrix) else DensityMatrix(state)
         rho = np.asarray(density_matrix.data, dtype=np.complex128)
         diagonal = np.diag(np.diag(rho))
         coherence = float(np.sum(np.abs(rho - diagonal)))
         purity = float(np.real(np.trace(rho @ rho)))
         entropy = self._calculate_entanglement_entropy(density_matrix)
-        target_state = random_statevector(2**self.num_qubits)
-        fidelity = float(state_fidelity(density_matrix, DensityMatrix(target_state)))
+        fidelity = float(state_fidelity(density_matrix, ideal_state))
         return {
             'coherence': coherence,
             'entropy': entropy,
@@ -315,14 +314,20 @@ class QuantumAvatarAgent:
     def _update_quantum_metrics(self):
         if self.tomo_circuits is None:
             raise RuntimeError("Qiskit Experiments state tomography is unavailable")
+        ideal_circuit = self.consciousness_circuit.remove_final_measurements(inplace=False)
+        ideal_state = Statevector.from_instruction(ideal_circuit)
         per_qubit_metrics = []
-        for experiment in self.tomo_circuits:
+        for qubit_index, experiment in enumerate(self.tomo_circuits):
             experiment_data = experiment.run(
                 backend=self.simulator,
                 shots=self.shots
             ).block_for_results()
             rho_fit = experiment_data.analysis_results("state").value
-            per_qubit_metrics.append(self._calculate_quantum_metrics(rho_fit))
+            ideal_reduced = partial_trace(
+                ideal_state,
+                [index for index in range(self.num_qubits) if index != qubit_index]
+            )
+            per_qubit_metrics.append(self._calculate_quantum_metrics(rho_fit, ideal_reduced))
         metrics = {
             key: float(np.mean([item[key] for item in per_qubit_metrics]))
             for key in ("coherence", "entropy", "purity", "fidelity")
