@@ -1,6 +1,7 @@
 from typing import List, Dict, Optional
 import numpy as np
-from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister, execute, Aer
+from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
+from src.quantum.qiskit_compat import Aer, execute
 from qiskit.quantum_info import Statevector
 import logging
 
