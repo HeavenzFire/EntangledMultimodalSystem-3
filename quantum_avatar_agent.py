@@ -26,10 +26,7 @@ import soundfile as sf
 from scipy.spatial.distance import pdist, squareform
 from scipy.linalg import expm
 from qiskit.quantum_info import state_fidelity, purity, entropy
-try:
-    from qiskit.ignis.verification.tomography import state_tomography_circuits, StateTomographyFitter
-except ImportError:
-    state_tomography_circuits = StateTomographyFitter = None
+from src.quantum.qiskit_compat import state_tomography_circuits, StateTomographyFitter
 from qiskit_optimization import QuadraticProgram
 from qiskit_optimization.algorithms import MinimumEigenOptimizer
 from qiskit_algorithms import QAOA
