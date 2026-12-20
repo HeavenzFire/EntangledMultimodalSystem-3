@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           mkdir -p test-results
           node --test --test-reporter=tap tests/service-worker.test.cjs | tee test-results/service-worker.tap
-          node -e "const fs=require('node:fs');const s=fs.readFileSync('test-results/service-worker.tap','utf8');const n=k=>Number((s.match(new RegExp('^# '+k+' (\\d+)$','m'))||[])[1]||0);const ms=Number((s.match(/^# duration_ms ([\\d.]+)$/m)||[])[1]||0);const out={total:n('tests'),passed:n('pass'),failed:n('fail'),cancelled:n('cancelled'),skipped:n('skipped'),runtimeMs:ms};console.log(JSON.stringify(out,null,2));if(out.failed||out.cancelled||out.passed!==7)process.exit(1);"
+          node -e "const fs=require('node:fs');const s=fs.readFileSync('test-results/service-worker.tap','utf8');const n=k=>Number((s.match(new RegExp('^# '+k+' ([0-9]+)$','m'))||[])[1]||0);const ms=Number((s.match(/^# duration_ms ([0-9.]+)$/m)||[])[1]||0);const out={total:n('tests'),passed:n('pass'),failed:n('fail'),cancelled:n('cancelled'),skipped:n('skipped'),runtimeMs:ms};console.log(JSON.stringify(out,null,2));if(out.failed||out.cancelled||out.passed!==7)process.exit(1);"
       - name: Retain raw Node test execution record
         if: always()
         uses: actions/upload-artifact@v4
