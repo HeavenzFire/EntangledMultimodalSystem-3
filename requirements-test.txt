@@ -30,3 +30,16 @@ torch>=2.0.0
 torchvision>=0.15.0
 torchaudio>=2.0.0
 pennylane>=0.41.1
+
+# Runtime dependencies imported by the repository's collected test modules.
+# Keep these explicit: the test workflow installs this file, not requirements.txt.
+plotly>=5.18.0
+networkx>=3.2
+scikit-learn>=1.3
+SpeechRecognition>=3.10.0
+cryptography>=42.0.0
+qiskit-aer>=0.13.3
+qiskit-algorithms>=0.3.1
+qiskit-optimization>=0.6.1
+qiskit-ibm-provider>=0.10.0
+qiskit-ibm-runtime>=0.19.0
