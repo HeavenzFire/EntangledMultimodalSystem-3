@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function loadWorker() {
+function loadWorker(fetchImpl = global.fetch) {
   const handlers = {};
   const cacheStore = new Map();
   const cache = {
@@ -26,7 +26,7 @@ function loadWorker() {
     clients: { claim: jest.fn(async () => {}) }
   };
   const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'ide_system', 'frontend', 'sw.js'), 'utf8');
-  vm.runInNewContext(source, { self, caches, fetch: global.fetch, URL, Promise, Error });
+  vm.runInNewContext(source, { self, caches, fetch: fetchImpl, URL, Promise, Error });
   return { handlers, caches, cache, self, cacheStore };
 }
 
@@ -57,20 +57,43 @@ test('fetch handler bypasses non-GET, cross-origin, and API requests', () => {
 });
 
 test('same-origin static GET requests use cache-first and populate cache', async () => {
-  const worker = loadWorker();
   const response = { ok: true, clone: () => ({ copied: true }) };
-  const previousFetch = global.fetch;
-  global.fetch = jest.fn(async () => response);
-  try {
-    let pending;
-    worker.handlers.fetch({
-      request: { method: 'GET', url: 'https://example.test/app.js', mode: 'cors' },
-      respondWith: promise => { pending = promise; }
-    });
-    await expect(pending).resolves.toBe(response);
-    expect(global.fetch).toHaveBeenCalledTimes(1);
-    expect(worker.cache.put).toHaveBeenCalled();
-  } finally {
-    global.fetch = previousFetch;
-  }
+  const mockFetch = jest.fn(async () => response);
+  const worker = loadWorker(mockFetch);
+  let pending;
+  worker.handlers.fetch({
+    request: { method: 'GET', url: 'https://example.test/app.js', mode: 'cors' },
+    respondWith: promise => { pending = promise; }
+  });
+  await expect(pending).resolves.toBe(response);
+  expect(mockFetch).toHaveBeenCalledTimes(1);
+  expect(worker.cache.put).toHaveBeenCalled();
+});
+
+test('navigation falls back to the cached application shell when offline', async () => {
+  const worker = loadWorker(jest.fn(async () => { throw new Error('offline'); }));
+  const shell = { cached: 'application-shell' };
+  worker.cacheStore.set('https://example.test/ide/ide_interface.html', shell);
+  let pending;
+  worker.handlers.fetch({
+    request: { method: 'GET', url: 'https://example.test/ide/home', mode: 'navigate' },
+    respondWith: promise => { pending = promise; }
+  });
+  await expect(pending).resolves.toBe(shell);
+});
+
+test('same-origin API GET requests bypass the cache', () => {
+  const worker = loadWorker();
+  const respondWith = jest.fn();
+  worker.handlers.fetch({
+    request: { method: 'GET', url: 'https://example.test/api/status', mode: 'cors' },
+    respondWith
+  });
+  expect(respondWith).not.toHaveBeenCalled();
+});
+
+test('SKIP_WAITING update message activates the waiting worker', () => {
+  const worker = loadWorker();
+  worker.handlers.message({ data: { type: 'SKIP_WAITING' } });
+  expect(worker.self.skipWaiting).toHaveBeenCalledTimes(1);
 });
