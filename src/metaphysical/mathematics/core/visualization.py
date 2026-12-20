@@ -1,15 +1,16 @@
 import numpy as np
 import plotly.graph_objects as go
+import plotly.express as px
 from plotly.subplots import make_subplots
 import matplotlib.pyplot as plt
 from typing import List, Dict, Optional, Tuple
 from .simulation import MetaphysicalSimulator, MetaphysicalState
 
 class MetaphysicalVisualizer:
-    """Visualization tools for metaphysical simulations."""
+    """Visualization tools for metaphysical emulations."""
     
     def __init__(self, simulator: MetaphysicalSimulator):
-        """Initialize visualizer with simulation data."""
+        """Initialize visualizer with emulation data."""
         self.simulator = simulator
         self.time = np.array([state.time for state in simulator.history])
         self.T = np.array([state.transcendence for state in simulator.history])
@@ -35,6 +36,9 @@ class MetaphysicalVisualizer:
             col = i % 2 + 1
             
             # Raw data
+            if len(data) == 0:
+                continue
+            window = min(window, len(data))
             fig.add_trace(
                 go.Scatter(x=self.time, y=data, name=name, line=dict(color='blue')),
                 row=row, col=col
@@ -42,8 +46,8 @@ class MetaphysicalVisualizer:
             
             # Rolling average
             rolling_mean = np.convolve(data, np.ones(window)/window, mode='valid')
-            rolling_std = np.array([np.std(data[max(0, i-window):i+1]) 
-                                  for i in range(len(data))])
+            rolling_std = np.array([np.std(data[max(0, j-window+1):j+1])
+                                  for j in range(len(data))])
             
             fig.add_trace(
                 go.Scatter(
@@ -95,6 +99,9 @@ class MetaphysicalVisualizer:
         
         # Velocity vectors
         dt = np.diff(self.time)
+        if len(dt) == 0 or np.any(np.isclose(dt, 0.0)):
+            fig.update_layout(title="Spiritual Phase Space Projection")
+            return fig
         dT = np.diff(self.T) / dt
         dL = np.diff(self.L) / dt
         dS = np.diff(self.S) / dt
@@ -119,7 +126,7 @@ class MetaphysicalVisualizer:
                 xaxis_title='Transcendence',
                 yaxis_title='Unconditional Love',
                 zaxis_title='Synchronicity',
-                camera=dict(elevation=elev, azimuth=azim)
+                camera=dict(eye=dict(x=1.5, y=1.5, z=1.0))
             ),
             margin=dict(l=0, r=0, b=0, t=30),
             title="Spiritual Phase Space Projection"
@@ -302,6 +309,8 @@ if __name__ == "__main__":
         """Calculate Lyapunov exponents for stability analysis."""
         # Numerical Jacobian calculation
         dt = np.diff(self.time)
+        if len(dt) == 0 or np.any(np.isclose(dt, 0.0)):
+            raise ValueError("at least two emulation states with distinct times are required")
         state_diff = np.diff(np.vstack([self.T, self.L, self.S, self.U]), axis=1)
         J = state_diff / dt.reshape(-1, 1)
         
@@ -319,6 +328,8 @@ if __name__ == "__main__":
         
         for value in values:
             # Create new simulator with modified parameter
+            if not self.simulator.history:
+                raise ValueError("parameter sensitivity requires an existing emulation history")
             params = self.simulator.params.copy()
             setattr(params, param_name, value)
             new_simulator = MetaphysicalSimulator(params)
