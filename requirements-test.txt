@@ -41,3 +41,4 @@ plotly>=7.0.0
 scikit-learn>=1.5.0
 SpeechRecognition>=3.10.0
 networkx>=3.2
+qiskit-experiments>=0.14.2,<0.15.0
