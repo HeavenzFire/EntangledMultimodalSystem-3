@@ -1,7 +1,8 @@
 import unittest
 import numpy as np
-from qiskit import QuantumCircuit, execute, Aer
-from qiskit.providers.aer.noise import NoiseModel
+from qiskit import QuantumCircuit
+from src.quantum.qiskit_compat import Aer, execute
+from qiskit_aer.noise import NoiseModel
 from qiskit.quantum_info import Operator, Statevector
 from core.quantum.error_correction.surface_code import SurfaceCode
 from core.quantum.error_correction.steane_code import SteaneCode
