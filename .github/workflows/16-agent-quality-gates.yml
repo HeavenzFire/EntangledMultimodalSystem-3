@@ -1,0 +1,29 @@
+name: 16-Agent Quality Gates
+
+# Author: Zachary Dakota Hulse
+# Job 6/8: deterministic orchestration gate validation.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ["job-6-16-agent-quality-gates-zachary-dakota-hulse"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  orchestration-quality-gate:
+    name: 16-agent orchestration / ternary consensus
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run deterministic orchestration tests
+        run: python -m unittest discover -s tests -p "test_16_agent_quality_gates.py" -v
+      - name: Verify quality-gate module compiles
+        run: python -m py_compile heavenzfire_orchestrator/quality_gates.py
