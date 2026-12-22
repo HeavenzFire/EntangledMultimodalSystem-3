@@ -76,13 +76,18 @@ jobs:
 
   security:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - name: Run Snyk to check for vulnerabilities
         uses: snyk/actions/python@master
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        continue-on-error: true
+        if: ${{ env.SNYK_TOKEN != '' }}
+      - name: Report skipped scan when no token is configured
+        if: ${{ env.SNYK_TOKEN == '' }}
+        run: echo "Snyk scan skipped because SNYK_TOKEN is not configured; set it to enforce this scan."
 
   docs:
     runs-on: ubuntu-latest
