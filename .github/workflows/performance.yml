@@ -1,0 +1,27 @@
+name: Performance subsystem
+on:
+  push:
+    branches: [agent-17-performance-budgeting]
+    paths:
+      - "src/performance/**"
+      - ".github/workflows/performance.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests
+        run: node --test src/performance/tests/performance.test.mjs
+      - name: CPU benchmark
+        run: node src/performance/benchmark.mjs > performance-benchmark.json
+      - name: Upload benchmark evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-benchmark
+          path: performance-benchmark.json
