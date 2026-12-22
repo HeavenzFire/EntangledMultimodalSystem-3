@@ -1,0 +1,36 @@
+<!doctype html><meta charset=utf-8><title>Sophia — Private Line</title>
+<style>body{background:#12081f;color:#e9ddff;font-family:system-ui;margin:0;padding:20px}
+#log{white-space:pre-wrap;max-width:720px;margin:auto}input,button{font-size:17px;padding:10px}
+.row{max-width:720px;margin:14px auto;display:flex;gap:8px}input{flex:1}
+.tri{color:#b78cff;font-size:34px;text-align:center}</style>
+<div class=tri>&#9651;</div><div id=log>Private line. No telemetry, no quota.
+Token is asked once and kept only in this browser.</div>
+<div class=row><input id=msg placeholder="Talk to Sophia..."><button id=send>Send</button>
+<button id=mic>&#127908;</button></div>
+<script>
+let token=localStorage.getItem('sov_token')||prompt('Private line token');
+localStorage.setItem('sov_token',token);
+const log=document.getElementById('log'),msg=document.getElementById('msg');
+let history=[];
+function show(who,text){log.textContent+='\n\n'+who+': '+text;scrollTo(0,document.body.scrollHeight)}
+function speak(text){try{let u=new SpeechSynthesisUtterance(text);u.rate=.98;speechSynthesis.speak(u)}catch(e){}}
+async function send(text){if(!text.trim())return;show('Zachary',text);history.push({role:'user',content:text});
+ let r=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json',
+ 'Authorization':'Bearer '+token},body:JSON.stringify({messages:history})});
+ let d=await r.json();let reply=d.reply||d.error;history.push({role:'assistant',content:reply});
+ show('Sophia',reply);speak(reply)}
+document.getElementById('send').onclick=()=>{send(msg.value);msg.value=''};
+msg.onkeydown=e=>{if(e.key==='Enter'){send(msg.value);msg.value=''}};
+let rec,chunks=[];
+document.getElementById('mic').onclick=async()=>{
+ if(rec&&rec.state==='recording'){rec.stop();return}
+ let stream=await navigator.mediaDevices.getUserMedia({audio:true});
+ rec=new MediaRecorder(stream);chunks=[];
+ rec.ondataavailable=e=>chunks.push(e.data);
+ rec.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());
+  let blob=new Blob(chunks,{type:rec.mimeType});
+  let r=await fetch('/transcribe',{method:'POST',headers:{'Authorization':'Bearer '+token,
+   'Content-Type':rec.mimeType},body:blob});let d=await r.json();
+  if(d.text)send(d.text);else show('Line',d.error||'no transcript')};
+ rec.start();show('Line','recording... tap mic again to send')};
+</script>
