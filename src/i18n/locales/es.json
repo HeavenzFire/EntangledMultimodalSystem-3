@@ -1,0 +1,14 @@
+{
+  "common": {
+    "app_name": "Sistema multimodal entrelazado",
+    "loading": "Cargando…",
+    "error": "Se produjo un error inesperado."
+  },
+  "items": {
+    "count": {
+      "one": "{count} elemento",
+      "other": "{count} elementos"
+    }
+  },
+  "welcome": "Te damos la bienvenida, {name}."
+}
