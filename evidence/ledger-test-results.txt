@@ -1,0 +1,14 @@
+HEAVENZFIRE LEDGER — LOCAL ACCEPTANCE TEST EVIDENCE
+Command: node --test tests/ledger.test.mjs
+Runtime: Node.js v22.16.0 (local isolated test workspace)
+Result: 7 tests, 7 passed, 0 failed.
+
+PASS happy path: distinct proposer, verifier, coordinator
+PASS duplicate event IDs rejected
+PASS stale sequence rejected; missing attestation rejected; self-approval rejected
+PASS challenge blocks commit; RECOVER creates fresh retryable attempt ID
+PASS payload tamper detected; replay produces identical head hash and state
+PASS durable FileStore reloads exact hash; torn crash tail rejected
+PASS missing proposal fields rejected
+
+This is a local execution transcript, not a GitHub Actions run or external independent attestation.

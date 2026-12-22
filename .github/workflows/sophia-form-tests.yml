@@ -1,0 +1,30 @@
+name: Sophia Form Validation
+
+on:
+  pull_request:
+    paths:
+      - "src/form/**"
+      - "tests/sophia-form-profile.test.mjs"
+      - ".github/workflows/sophia-form-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/form/**"
+      - "tests/sophia-form-profile.test.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  profile-and-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/form/sophia-profile.mjs
+          node --check src/form/sophia-form.mjs
+          node --check tests/sophia-form-profile.test.mjs
+      - name: Run profile invariants
+        run: node --test tests/sophia-form-profile.test.mjs

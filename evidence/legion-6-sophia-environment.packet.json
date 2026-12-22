@@ -1,0 +1,44 @@
+{
+  "owner": "Zachary Dakota Hulse",
+  "work_item": "Legion 6 — Sophia Environment",
+  "branch": "legion/6-sophia-environment-20261214",
+  "scope": "host-neutral isolated Sophia workspace contract with display-only platform projection",
+  "files": [
+    "src/sophia-environment/environment.mjs",
+    "tests/sophia-environment.test.mjs",
+    "docs/LEGION-6-SOPHIA-ENVIRONMENT.md"
+  ],
+  "cross_references": {
+    "legion_3_service_workers": "PR #343",
+    "legion_5_bounded_loop": "PR #308",
+    "durable_task_queue": "PR #266",
+    "room_ledger": "PR #254",
+    "room_persistence": "PR #306",
+    "zero_telemetry_security": "PR #267",
+    "prior_legion_6_security_review": "PR #301",
+    "sophia_form_pipeline": "PR #261",
+    "avatar_controller": "PR #257",
+    "avatar_hardening": "PR #307",
+    "room_hud": "PR #258",
+    "world_variants": "PR #265"
+  },
+  "quality_gates": {
+    "authorization_must_equal_true": true,
+    "audit_acknowledgement_must_equal_true": true,
+    "max_service_workers": 16,
+    "bridge_loopback_only": true,
+    "platform_projection_display_only": true,
+    "no_implicit_os_or_network_capabilities": true
+  },
+  "verification": {
+    "tests_authored": 8,
+    "tests_executed": false,
+    "ci_passed": false,
+    "local_runtime_deployed": false,
+    "gpt_host_adapter_integrated": false,
+    "room_renderer_integrated": false
+  },
+  "deletions": 0,
+  "settings_changes": 0,
+  "merge_performed": false
+}

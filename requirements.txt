@@ -7,7 +7,7 @@ matplotlib>=3.7.0
 # Quantum computing
 qiskit>=2.2.0
 qiskit-aer>=0.12.0
-qiskit-machine-learning>=0.7.0
+qiskit-machine-learning>=0.9.1
 qiskit-nature>=0.7.0
 qiskit-ibm-runtime>=0.19.0
 qiskit-optimization>=0.7.0
@@ -15,14 +15,14 @@ qiskit-optimization>=0.7.0
 # Machine Learning
 tensorflow>=2.15.0
 torch>=2.1.0
-pennylane>=0.41.1
+pennylane>=0.42.3
 
 # AI and NLP
 transformers>=4.57.6,<5
 sentencepiece>=0.2.2
-tokenizers>=0.22.2
+tokenizers>=0.23.3
 accelerate>=1.15.0
-tokenizers>=0.15.0
+tokenizers>=0.23.3
 accelerate>=1.10.1
 bitsandbytes>=0.50.2
 optimum>=2.3.0
@@ -38,7 +38,7 @@ vtk>=9.3.0
 # Utilities
 tqdm>=4.70.1
 python-dotenv>=0.19.0
-requests>=2.26.0
+requests>=2.34.2
 
 # Web and API
 fastapi>=0.68.1
@@ -49,7 +49,7 @@ passlib>=1.7.4
 python-multipart>=0.0.31
 aiohttp>=3.8.1
 websockets>=16.1.1
-dash>=4.1.0
+dash>=4.5.0
 dash-bootstrap-components>=1.3.0
 
 # Cloud Storage
@@ -73,7 +73,7 @@ mypy>=2.4.0
 librosa>=0.10.1
 soundfile>=0.14.0
 pydub>=0.25.1
-pyaudio>=0.2.14
+# PyAudio is optional; install separately with the host PortAudio development library.
 
 # Scientific Computing
 sympy>=1.12.0
@@ -92,9 +92,9 @@ cryptography>=49.0.0
 pyOpenSSL>=23.2.0
 
 # Database
-sqlalchemy>=2.0.52
+sqlalchemy>=2.0.55
 alembic>=1.20.1
-redis>=5.0.0
+redis>=8.1.0
 motor>=3.3.1
 
 # Monitoring
