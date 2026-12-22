@@ -109,50 +109,90 @@ class MemoryLedger:
         payload: Dict[str, Any],
         created_at: Optional[str] = None,
     ) -> Dict[str, Any]:
-        if not isinstance(subject_ref, str) or not subject_ref.strip():
-            raise ValueError("subject_ref must be a non-empty string")
-        if not isinstance(memory_type, str) or not memory_type.strip():
-            raise ValueError("memory_type must be a non-empty string")
-        if not isinstance(payload, dict):
-            raise ValueError("payload must be a JSON object")
-        payload_json = _canonical_json(payload)
-        timestamp = _validate_timestamp(created_at or _utc_now())
-        entry_id = str(uuid.uuid4())
+        """Append one record using the same transaction path as append_many."""
+        return self.append_many([{
+            "subject_ref": subject_ref,
+            "memory_type": memory_type,
+            "payload": payload,
+            "created_at": created_at,
+        }])[0]
+
+    def append_many(self, records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Append an ordered batch in one SQLite transaction.
+
+        All records are validated and canonicalized before the transaction starts.
+        The batch is atomic: either every row commits or none does. A single
+        BEGIN IMMEDIATE/COMMIT amortizes transaction and durability overhead while
+        retaining the existing FULL synchronous setting and hash-chain ordering.
+        """
+        if not isinstance(records, list):
+            raise ValueError("records must be a list")
+        if not records:
+            return []
+
+        prepared: List[Dict[str, Any]] = []
+        for index, record in enumerate(records):
+            if not isinstance(record, dict):
+                raise ValueError(f"record {index} must be an object")
+            subject_ref = record.get("subject_ref")
+            memory_type = record.get("memory_type")
+            payload = record.get("payload")
+            created_at = record.get("created_at")
+            if not isinstance(subject_ref, str) or not subject_ref.strip():
+                raise ValueError(f"record {index}: subject_ref must be a non-empty string")
+            if not isinstance(memory_type, str) or not memory_type.strip():
+                raise ValueError(f"record {index}: memory_type must be a non-empty string")
+            if not isinstance(payload, dict):
+                raise ValueError(f"record {index}: payload must be a JSON object")
+            payload_json = _canonical_json(payload)
+            timestamp = _validate_timestamp(created_at or _utc_now())
+            prepared.append({
+                "entry_id": str(uuid.uuid4()),
+                "created_at": timestamp,
+                "subject_ref": subject_ref.strip(),
+                "memory_type": memory_type.strip(),
+                "payload_json": payload_json,
+            })
+
+        appended: List[Dict[str, Any]] = []
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             try:
                 row = db.execute(
-                    "SELECT entry_hash FROM memory_entries ORDER BY sequence DESC LIMIT 1"
+                    "SELECT sequence, entry_hash FROM memory_entries "
+                    "ORDER BY sequence DESC LIMIT 1"
                 ).fetchone()
                 previous_hash = row["entry_hash"] if row else GENESIS_HASH
-                material = {
-                    "entry_id": entry_id,
-                    "created_at": timestamp,
-                    "subject_ref": subject_ref.strip(),
-                    "memory_type": memory_type.strip(),
-                    "payload_json": payload_json,
-                    "previous_hash": previous_hash,
-                }
-                digest = _entry_hash(material)
-                cursor = db.execute(
-                    """INSERT INTO memory_entries
-                    (entry_id, created_at, subject_ref, memory_type, payload_json,
-                     previous_hash, entry_hash)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                    (
-                        entry_id, timestamp, material["subject_ref"], material["memory_type"],
-                        payload_json, previous_hash, digest,
-                    ),
-                )
-                sequence = cursor.lastrowid
+                next_sequence = (row["sequence"] + 1) if row else 1
+                for item in prepared:
+                    material = {
+                        **item,
+                        "previous_hash": previous_hash,
+                    }
+                    digest = _entry_hash(material)
+                    cursor = db.execute(
+                        """INSERT INTO memory_entries
+                        (entry_id, created_at, subject_ref, memory_type, payload_json,
+                         previous_hash, entry_hash)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                        (
+                            item["entry_id"], item["created_at"], item["subject_ref"],
+                            item["memory_type"], item["payload_json"], previous_hash, digest,
+                        ),
+                    )
+                    appended.append({
+                        "sequence": cursor.lastrowid or next_sequence,
+                        **material,
+                        "payload": json.loads(item["payload_json"]),
+                        "entry_hash": digest,
+                    })
+                    previous_hash = digest
+                    next_sequence += 1
                 db.commit()
             except Exception:
                 db.rollback()
                 raise
-        return {
-            "sequence": sequence, **material, "payload": json.loads(payload_json),
-            "entry_hash": digest,
-        }
+        return appended
 
     def entries(
         self, *, subject_ref: Optional[str] = None, limit: Optional[int] = None
