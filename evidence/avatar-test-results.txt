@@ -1,0 +1,17 @@
+TAP version 13
+# Subtest: state machine distinguishes idle, walk, run, turn and gesture
+ok 1 - state machine distinguishes idle, walk, run, turn and gesture
+# Subtest: diagonal movement is normalized and position is integrated
+ok 2 - diagonal movement is normalized and position is integrated
+# Subtest: room collider clamps capsule center and resolves obstacle penetration
+ok 3 - room collider clamps capsule center and resolves obstacle penetration
+# Subtest: controller delegates collision response and clears blocked velocity
+ok 4 - controller delegates collision response and clears blocked velocity
+# Subtest: IK targets are maintained for hands and feet
+ok 5 - IK targets are maintained for hands and feet
+# Subtest: invalid rig fails fast and dispose is idempotent
+ok 6 - invalid rig fails fast and dispose is idempotent
+
+Tests: 6
+Pass: 6
+Fail: 0

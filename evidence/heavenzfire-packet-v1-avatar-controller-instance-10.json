@@ -1,0 +1,60 @@
+{
+  "schema": "heavenzfire.packet.v1",
+  "packet_id": "HF-SOPHIA-ROOM-20261213-V1-LEGION-10-AVATAR",
+  "token": "HF-SOPHIA-ROOM-20261213-V1",
+  "instance": 10,
+  "component": "avatar-controller-hardening",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "feat/legion-10-avatar-hardening-20261214",
+  "base_branch": "agent-2/avatar-controller-20261213",
+  "status": "IMPLEMENTED_STATIC_VERIFICATION_ONLY",
+  "summary": "Harden Agent 2's avatar controller input, configuration and collision boundaries without duplicating the avatar subsystem.",
+  "artifacts": [
+    "src/avatar/avatar-controller.mjs",
+    "tests/avatar-controller-hardening.test.mjs",
+    "docs/avatar-controller-hardening.md",
+    "evidence/heavenzfire-packet-v1-avatar-controller-instance-10.json"
+  ],
+  "verification": {
+    "existing_tests": "AUTHORED_BY_INSTANCE_2; not rerun in this session",
+    "hardening_tests": "AUTHORED; runtime execution pending",
+    "static_review": "VERIFIED_FETCHED_BACK",
+    "browser_rendering": "NOT_TESTED",
+    "pointer_lock": "NOT_TESTED",
+    "room_physics": "NOT_TESTED",
+    "ci": "QUEUED",
+    "workflow_run_id": 49241664288,
+    "workflow_run_url": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/actions/runs/49241664288"
+  },
+  "role_verdicts": {
+    "builder": "IMPLEMENTED — focused hardening patch applied to the existing controller.",
+    "tester": "PENDING_EXECUTION — tests authored; no Node runtime was available in this session.",
+    "adversary": "CONDITIONAL — collision adapter exceptions/malformed output now stop motion; remaining host trust and browser boundaries are documented.",
+    "documenter": "PASS — integration boundary, limitations and verification commands documented."
+  },
+  "cross_verification": {
+    "sibling": "Legion Instance 9, PR #302",
+    "verdict": "LIMITED STATIC REVIEW — event-bus documentation and tests establish producer authorization, envelope validation, sequence/logical-clock checks, durable append-before-delivery and in-process-only semantics. Avatar must delegate envelope creation and persistence to host composition; no wire-level integration was executed."
+  },
+  "dependencies": [
+    "Agent 2 avatar subsystem / PR #257",
+    "Instance 9 event contract and bus / PR #302",
+    "Host composition root and authorized collision world"
+  ],
+  "security_boundaries": [
+    "No network or telemetry",
+    "No media acquisition or recording",
+    "No raw media or secrets in events",
+    "Malformed collision adapter fails closed",
+    "No merge or deployment without Zach"
+  ],
+  "next_gates": [
+    "Run both avatar test suites under supported Node version",
+    "Review branch diff independently",
+    "Run browser pointer-lock and visual smoke test",
+    "Integrate with host composition root and event bus using authenticated producer",
+    "Run room physics integration and adversarial movement tests"
+  ],
+  "pull_request": 307,
+  "pull_request_url": "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/pull/307"
+}
