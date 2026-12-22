@@ -252,8 +252,8 @@ from typing import List, Tuple, Dict, Optional
 from dataclasses import dataclass
 from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
 from qiskit.circuit import Parameter
-from qiskit.algorithms import VQE
-from qiskit.algorithms.optimizers import COBYLA
+from qiskit_algorithms import VQE
+from qiskit_algorithms.optimizers import COBYLA
 from qiskit.circuit.library import TwoLocal
 from qiskit.opflow import PauliSumOp
 

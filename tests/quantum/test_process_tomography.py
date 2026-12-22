@@ -1,9 +1,10 @@
 import unittest
 import numpy as np
-from qiskit import QuantumCircuit, transpile, Aer, execute
+from qiskit import QuantumCircuit, transpile
+from src.quantum.qiskit_compat import Aer, execute
 from qiskit.quantum_info import Operator, process_fidelity, state_fidelity
-from qiskit.providers.aer.noise import NoiseModel, depolarizing_error
-from qiskit.ignis.verification.tomography import (
+from qiskit_aer.noise import NoiseModel, depolarizing_error
+from src.quantum.qiskit_compat import (
     process_tomography_circuits,
     ProcessTomographyFitter,
     state_tomography_circuits,

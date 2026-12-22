@@ -28,4 +28,17 @@ requests>=2.34.2
 flask>=2.0.0
 torch>=2.0.0
 torchvision>=0.15.0
-torchaudio>=2.0.0 
+torchaudio>=2.0.0
+
+# Runtime dependencies imported by the full test collection
+qiskit-aer>=0.17.0
+qiskit-algorithms>=0.4.0
+qiskit-optimization>=0.7.0
+qiskit-ibm-runtime>=0.40.0
+cryptography>=49.0.0
+pennylane>=0.41.1
+plotly>=7.0.0
+scikit-learn>=1.5.0
+SpeechRecognition>=3.10.0
+networkx>=3.2
+qiskit-experiments>=0.14.2,<0.15.0

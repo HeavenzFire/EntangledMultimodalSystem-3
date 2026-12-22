@@ -7,11 +7,11 @@ from dotenv import load_dotenv
 import numpy as np
 from qiskit import QuantumCircuit, transpile
 from qiskit.providers import Backend
-from qiskit.providers.ibmq import IBMQ
-from qiskit.providers.aer import AerSimulator
-from qiskit.primitives import Sampler, Estimator
+from qiskit_aer import AerSimulator
+from qiskit.primitives import StatevectorSampler, StatevectorEstimator
+from qiskit_ibm_runtime import SamplerV2, EstimatorV2
 from qiskit.quantum_info import SparsePauliOp
-from qiskit_ibm_runtime import QiskitRuntimeService, Session, Options
+from qiskit_ibm_runtime import QiskitRuntimeService, Session
 
 class QuantumProcessor:
     """Advanced Quantum Processor with hybrid quantum-classical capabilities."""
@@ -90,14 +90,14 @@ class QuantumProcessor:
                 self.backend = self.service.backend(self.backend_name)
                 # Initialize primitives with session
                 self.session = Session(service=self.service, backend=self.backend_name)
-                self.sampler = Sampler(session=self.session)
-                self.estimator = Estimator(session=self.session)
+                self.sampler = SamplerV2(mode=self.session)
+                self.estimator = EstimatorV2(mode=self.session)
             elif self.cloud_provider == "aws":
                 # Initialize AWS Braket backend
                 from braket.aws import AwsDevice
                 self.backend = AwsDevice(self.backend_name)
-                self.sampler = Sampler()
-                self.estimator = Estimator()
+                self.sampler = StatevectorSampler()
+                self.estimator = StatevectorEstimator()
             elif self.cloud_provider == "azure":
                 # Initialize Azure Quantum backend
                 from azure.quantum import Workspace
@@ -108,13 +108,13 @@ class QuantumProcessor:
                     location=os.getenv("AZURE_LOCATION")
                 )
                 self.backend = workspace.get_backend(self.backend_name)
-                self.sampler = Sampler()
-                self.estimator = Estimator()
+                self.sampler = StatevectorSampler()
+                self.estimator = StatevectorEstimator()
             else:
                 # Use local simulator
                 self.backend = AerSimulator()
-                self.sampler = Sampler()
-                self.estimator = Estimator()
+                self.sampler = StatevectorSampler()
+                self.estimator = StatevectorEstimator()
                 
         except Exception as e:
             logging.error(f"Error initializing backend: {str(e)}")
@@ -209,21 +209,29 @@ class QuantumProcessor:
 
     def _execute_sampling(self, circuit: QuantumCircuit) -> Dict[str, Any]:
         """Execute circuit using Sampler primitive."""
-        job = self.sampler.run(circuit, shots=self.quantum_params["shots"])
+        job = self.sampler.run([circuit], shots=self.quantum_params["shots"])
         result = job.result()
+        publication = result[0]
+        measurement = getattr(publication.data, "meas", None)
+        counts = measurement.get_counts() if measurement is not None else {}
         return {
-            "quasi_dists": result.quasi_dists,
-            "metadata": result.metadata
+            "counts": counts,
+            "metadata": publication.metadata,
+            "success": bool(counts)
         }
 
     def _execute_optimization(self, circuit: QuantumCircuit, data: Dict[str, Any]) -> Dict[str, Any]:
         """Execute optimization task using Estimator primitive."""
         observables = [SparsePauliOp.from_list(obs) for obs in data.get("observables", [])]
-        job = self.estimator.run(circuit, observables)
+        if not observables:
+            raise QuantumError("optimization requires at least one observable")
+        measured_circuit = circuit.remove_final_measurements(inplace=False)
+        job = self.estimator.run([(measured_circuit, observables[0])])
         result = job.result()
+        publication = result[0]
         return {
-            "values": result.values,
-            "metadata": result.metadata
+            "values": publication.data.evs,
+            "metadata": publication.metadata
         }
 
     def _execute_default(self, circuit: QuantumCircuit) -> Dict[str, Any]:

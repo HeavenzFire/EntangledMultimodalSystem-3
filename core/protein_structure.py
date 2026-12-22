@@ -1,8 +1,8 @@
 import numpy as np
 from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
-from qiskit.algorithms import VQE
+from qiskit_algorithms import VQE
 from qiskit.circuit.library import TwoLocal
-from qiskit.algorithms.optimizers import SPSA
+from qiskit_algorithms.optimizers import SPSA
 from qiskit_machine_learning.neural_networks import SamplerQNN
 from qiskit_machine_learning.algorithms import NeuralNetworkRegressor
 import torch

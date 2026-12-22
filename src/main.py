@@ -1,3 +1,4 @@
+import os
 import asyncio
 import logging
 import uvicorn
@@ -61,7 +62,7 @@ async def main():
         # Start FastAPI server
         config = uvicorn.Config(
             app,
-            host="0.0.0.0",
+            host=os.getenv("HF_BIND_HOST", "127.0.0.1"),
             port=8000,
             log_level="info"
         )

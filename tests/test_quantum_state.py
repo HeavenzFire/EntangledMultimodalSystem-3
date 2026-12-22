@@ -2,7 +2,7 @@ import unittest
 import numpy as np
 from quantum_avatar_agent import QuantumAvatarAgent
 from qiskit.quantum_info import state_fidelity, purity, entropy
-from qiskit.ignis.verification.tomography import state_tomography_circuits, StateTomographyFitter
+from qiskit_experiments.library import StateTomography
 import time
 import os
 
@@ -53,18 +53,16 @@ class TestQuantumState(unittest.TestCase):
         
     def test_quantum_state_tomography(self):
         """Test quantum state tomography"""
-        # Create tomography circuits
-        tomo_circuits = state_tomography_circuits(self.agent.consciousness_circuit, [0, 1, 2])
-        
-        # Run tomography
-        tomo_results = []
-        for circuit in tomo_circuits:
-            result = self.agent.simulator.run(circuit).result()
-            tomo_results.append(result)
-            
-        # Fit tomography data
-        tomo_fitter = StateTomographyFitter(tomo_results, tomo_circuits)
-        rho_fit = tomo_fitter.fit()
+        # Run modern Qiskit Experiments state tomography on the selected qubits.
+        experiment = StateTomography(
+            self.agent.consciousness_circuit,
+            physical_qubits=[0, 1, 2]
+        )
+        experiment_data = experiment.run(
+            backend=self.agent.simulator,
+            shots=self.agent.shots
+        ).block_for_results()
+        rho_fit = experiment_data.analysis_results("state").value
         
         # Verify reconstruction
         self.assertIsNotNone(rho_fit)

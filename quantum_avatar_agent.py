@@ -1,11 +1,16 @@
 import numpy as np
 import tensorflow as tf
-from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister, Aer, execute
+from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
+from src.quantum.qiskit_compat import Aer, execute
 from qiskit.circuit.library import RYGate, RZGate, RXXGate, RYYGate, RZZGate, RXGate
 from qiskit.quantum_info import Statevector, DensityMatrix, partial_trace, random_statevector
 from qiskit_aer import AerSimulator
-from qiskit.providers.aer.noise import NoiseModel, depolarizing_error, thermal_relaxation_error, phase_amplitude_damping_error
-from qiskit.ignis.mitigation.measurement import complete_meas_cal, CompleteMeasFitter
+from qiskit_aer.primitives import EstimatorV2, SamplerV2
+from qiskit_aer.noise import NoiseModel, depolarizing_error, thermal_relaxation_error, phase_amplitude_damping_error
+try:
+    from qiskit.ignis.mitigation.measurement import complete_meas_cal, CompleteMeasFitter
+except ImportError:
+    complete_meas_cal = CompleteMeasFitter = None
 import matplotlib.pyplot as plt
 from matplotlib.patches import RegularPolygon, Circle
 import math
@@ -21,14 +26,13 @@ import soundfile as sf
 from scipy.spatial.distance import pdist, squareform
 from scipy.linalg import expm
 from qiskit.quantum_info import state_fidelity, purity, entropy
-from qiskit.ignis.verification.tomography import state_tomography_circuits, StateTomographyFitter
-from qiskit.optimization import QuadraticProgram
-from qiskit.optimization.algorithms import MinimumEigenOptimizer
-from qiskit.algorithms import QAOA
-from qiskit.utils import QuantumInstance
-from qiskit.algorithms import VQE
+from src.quantum.qiskit_compat import state_tomography_circuits, StateTomographyFitter
+from qiskit_optimization import QuadraticProgram
+from qiskit_optimization.algorithms import MinimumEigenOptimizer
+from qiskit_algorithms import QAOA
+from qiskit_algorithms import VQE
 from qiskit.circuit.library import TwoLocal
-from qiskit.algorithms.optimizers import SPSA
+from qiskit_algorithms.optimizers import SPSA
 
 class QuantumAvatarAgent:
     def __init__(self, name="Quantum Avatar", num_qubits=7, depth=5, shots=2048):
@@ -58,10 +62,10 @@ class QuantumAvatarAgent:
         self.gamma = tf.Variable(tf.random.uniform([num_qubits], 0, 1))
         
         # Initialize language models
-        self.tokenizer = GPT2Tokenizer.from_pretrained('gpt2')
-        self.language_model = GPT2LMHeadModel.from_pretrained('gpt2')
-        self.sentiment_analyzer = pipeline('sentiment-analysis')
-        self.emotion_classifier = pipeline('text-classification', model='bhadresh-savani/distilbert-base-uncased-emotion')
+        self.tokenizer = GPT2Tokenizer.from_pretrained('openai-community/gpt2', revision='607a30d783dfa663caf39e06633721c8d4cfcd7e')
+        self.language_model = GPT2LMHeadModel.from_pretrained('openai-community/gpt2', revision='607a30d783dfa663caf39e06633721c8d4cfcd7e')
+        self.sentiment_analyzer = pipeline('sentiment-analysis', model='distilbert/distilbert-base-uncased-finetuned-sst-2-english', revision='714eb0fa89d2f80546fda750413ed43d93601a13')
+        self.emotion_classifier = pipeline('text-classification', model='bhadresh-savani/distilbert-base-uncased-emotion', revision='702940c7e07f3d576c1b8ddf48b20ddaa9d78231')
         
         # Define chakra frequencies and consciousness states
         self.chakra_frequencies = {
@@ -110,8 +114,7 @@ class QuantumAvatarAgent:
         self.entanglement_entropy = 0.0
         self.purity = 0.0
         
-        # Initialize tomography circuits
-        self.tomo_circuits = self._create_tomography_circuits()
+        # Tomography experiments are constructed once and run only on request.
         self.tomo_fitter = self._create_tomography_fitter()
         
         # Add quantum optimization parameters
@@ -136,9 +139,9 @@ class QuantumAvatarAgent:
         
         # Initialize VQE
         self.vqe = VQE(
+            estimator=self.estimator,
             ansatz=self.ansatz,
-            optimizer=self.optimizer,
-            quantum_instance=self.quantum_instance
+            optimizer=self.optimizer
         )
         
     def _create_noisy_simulator(self):
@@ -159,20 +162,16 @@ class QuantumAvatarAgent:
         return AerSimulator(noise_model=noise_model)
     
     def _create_tomography_circuits(self):
-        circuits = []
-        for i in range(self.num_qubits):
-            for basis in ['x', 'y', 'z']:
-                qc = QuantumCircuit(self.num_qubits, self.num_qubits)
-                if basis == 'x':
-                    qc.h(i)
-                elif basis == 'y':
-                    qc.sdg(i)
-                    qc.h(i)
-                qc.measure(i, i)
-                circuits.append(qc)
-        return circuits
+        # Qiskit Experiments generates the preparation/measurement bases and
+        # reconstructs the density matrix from backend measurement results.
+        return [
+            state_tomography_circuits(self.consciousness_circuit, [qubit_index])
+            for qubit_index in range(self.num_qubits)
+        ]
     
     def _create_measurement_fitter(self):
+        if complete_meas_cal is None:
+            return None
         cal_circuits, state_labels = complete_meas_cal(qr=self.num_qubits)
         cal_results = execute(cal_circuits, self.simulator, shots=self.shots).result()
         return CompleteMeasFitter(cal_results, state_labels)
@@ -288,26 +287,17 @@ class QuantumAvatarAgent:
             self.spiritual_memory.pop(0)
     
     def _create_tomography_fitter(self):
-        # Create tomography fitter
-        return StateTomographyFitter(self.tomo_circuits, self.simulator)
+        # Analysis is performed by Qiskit Experiments when the experiment runs.
+        return None
     
-    def _calculate_quantum_metrics(self, statevector):
-        # Calculate quantum metrics
-        density_matrix = DensityMatrix(statevector)
-        
-        # Calculate coherence
-        coherence = np.abs(np.trace(density_matrix @ density_matrix))
-        
-        # Calculate entanglement entropy
+    def _calculate_quantum_metrics(self, state, ideal_state):
+        density_matrix = state if isinstance(state, DensityMatrix) else DensityMatrix(state)
+        rho = np.asarray(density_matrix.data, dtype=np.complex128)
+        diagonal = np.diag(np.diag(rho))
+        coherence = float(np.sum(np.abs(rho - diagonal)))
+        purity = float(np.real(np.trace(rho @ rho)))
         entropy = self._calculate_entanglement_entropy(density_matrix)
-        
-        # Calculate purity
-        purity = np.trace(density_matrix @ density_matrix)
-        
-        # Calculate state fidelity
-        target_state = random_statevector(2**self.num_qubits)
-        fidelity = state_fidelity(density_matrix, DensityMatrix(target_state))
-        
+        fidelity = float(state_fidelity(density_matrix, ideal_state))
         return {
             'coherence': coherence,
             'entropy': entropy,
@@ -317,24 +307,31 @@ class QuantumAvatarAgent:
     
     def _calculate_entanglement_entropy(self, density_matrix):
         # Calculate entanglement entropy
-        entropies = []
-        for i in range(self.num_qubits):
-            # Trace out all qubits except i
-            reduced_density = partial_trace(density_matrix, [j for j in range(self.num_qubits) if j != i])
-            # Calculate von Neumann entropy
-            entropy = -np.trace(reduced_density @ np.log2(reduced_density))
-            entropies.append(entropy)
-        return np.mean(entropies)
+        eigenvalues = np.linalg.eigvalsh(np.asarray(density_matrix.data, dtype=np.complex128))
+        probabilities = eigenvalues[eigenvalues > 1e-12]
+        return -float(np.sum(probabilities * np.log2(probabilities)))
     
     def _update_quantum_metrics(self):
-        # Run tomography circuits
-        result = execute(self.tomo_circuits, self.simulator, shots=self.shots).result()
-        
-        # Fit tomography data
-        rho_fit = self.tomo_fitter.fit(result)
-        
-        # Calculate quantum metrics
-        metrics = self._calculate_quantum_metrics(Statevector(rho_fit))
+        if self.tomo_circuits is None:
+            raise RuntimeError("Qiskit Experiments state tomography is unavailable")
+        ideal_circuit = self.consciousness_circuit.remove_final_measurements(inplace=False)
+        ideal_state = Statevector.from_instruction(ideal_circuit)
+        per_qubit_metrics = []
+        for qubit_index, experiment in enumerate(self.tomo_circuits):
+            experiment_data = experiment.run(
+                backend=self.simulator,
+                shots=self.shots
+            ).block_for_results()
+            rho_fit = experiment_data.analysis_results("state").value
+            ideal_reduced = partial_trace(
+                ideal_state,
+                [index for index in range(self.num_qubits) if index != qubit_index]
+            )
+            per_qubit_metrics.append(self._calculate_quantum_metrics(rho_fit, ideal_reduced))
+        metrics = {
+            key: float(np.mean([item[key] for item in per_qubit_metrics]))
+            for key in ("coherence", "entropy", "purity", "fidelity")
+        }
         
         # Update quantum metrics
         self.quantum_coherence = metrics['coherence']
@@ -442,7 +439,13 @@ class QuantumAvatarAgent:
         counts = result.get_counts()
         
         # Apply measurement error mitigation
-        mitigated_counts = self.meas_fitter.filter.apply(counts)
+        # Without a fitted calibration model, retain raw counts and do not
+        # represent them as readout-mitigated data.
+        mitigated_counts = (
+            self.meas_fitter.filter.apply(counts)
+            if self.meas_fitter is not None
+            else counts
+        )
         
         # Calculate consciousness metrics
         metrics = self._calculate_consciousness_metrics(mitigated_counts)
@@ -531,7 +534,8 @@ class QuantumAvatarAgent:
             
             # Add chakra label with consciousness information
             state = f"Consciousness: {self.awareness_state[i]:.2f}"
-            ax1.text(x, y, f"{chakra.replace('_', '\n')}\n{freq:.2f}Hz\n{state}", 
+            chakra_label = chakra.replace("_", "\n")
+            ax1.text(x, y, f"{chakra_label}\n{freq:.2f}Hz\n{state}",
                    ha='center', va='center')
         
         # Draw emotional state

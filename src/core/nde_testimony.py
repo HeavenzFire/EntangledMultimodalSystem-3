@@ -2,9 +2,9 @@ import numpy as np
 from typing import List, Dict, Any
 from datetime import datetime
 import hashlib
-from quantum_beatitudes_engine import QuantumBeatitudesEngine
-from temporal_quantum_state_projector import TemporalQuantumStateProjector
-from spiritual_metrics_analyzer import SpiritualMetricsAnalyzer
+from src.core.quantum_beatitudes_engine import QuantumBeatitudesEngine
+from src.core.temporal_quantum_state_projector import TemporalQuantumStateProjector
+from src.core.spiritual_metrics_analyzer import SpiritualMetricsAnalyzer
 
 class NDETestimony:
     """Class representing a Near-Death Experience testimony with quantum-spiritual integration."""

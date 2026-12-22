@@ -1,6 +1,7 @@
 import unittest
 import numpy as np
-from qiskit import QuantumCircuit, Aer
+from qiskit import QuantumCircuit
+from src.quantum.qiskit_compat import Aer, execute
 from core.quantum.quantum_algorithms import QuantumAlgorithms
 from core.quantum.quantum_benchmarking import QuantumBenchmarking
 

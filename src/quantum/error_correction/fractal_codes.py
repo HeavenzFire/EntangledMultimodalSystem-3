@@ -115,13 +115,28 @@ class FractalSurfaceCode:
 class QuantumProphecy:
     """Implements conscious error prediction using transformer models"""
     
-    def __init__(self, model_name: str = "quantum-error-prediction"):
-        """Initialize quantum prophecy"""
-        self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-        self.model = AutoModelForSequenceClassification.from_pretrained(model_name)
+    def __init__(self, model_name: str = None, model_revision: str = None):
+        """Initialize only from an explicitly pinned local model revision."""
+        import re
+
+        self.tokenizer = None
+        self.model = None
+        if model_name is None:
+            return
+        if not model_revision or not re.fullmatch(r"[0-9a-f]{40}", model_revision):
+            raise ValueError("model_revision must be an immutable 40-character Hugging Face commit SHA")
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            model_name, revision=model_revision, local_files_only=True
+        )
+        self.model = AutoModelForSequenceClassification.from_pretrained(
+            model_name, revision=model_revision, local_files_only=True
+        )
         
     def predict_errors(self, circuit_qasm: str, consciousness_stream: str) -> Dict[str, float]:
         """Predict quantum errors using consciousness stream"""
+        if self.model is None or self.tokenizer is None:
+            raise RuntimeError("QuantumProphecy requires an explicitly configured, locally cached model revision")
+
         # Combine circuit and consciousness data
         input_text = f"{circuit_qasm}\n{consciousness_stream}"
         

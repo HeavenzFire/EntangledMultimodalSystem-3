@@ -4,12 +4,13 @@ import numpy as np
 from scipy.stats import norm
 import logging
 from datetime import datetime
-from qiskit import QuantumCircuit, transpile, Aer
+from qiskit import QuantumCircuit, transpile
+from src.quantum.qiskit_compat import Aer
 from qiskit_aer import AerSimulator
-from qiskit.algorithms import VQE
-from qiskit.algorithms.optimizers import COBYLA
+from qiskit_algorithms import VQE
+from qiskit_algorithms.optimizers import COBYLA
 from qiskit.circuit.library import TwoLocal
-from qiskit.primitives import Estimator
+from qiskit.primitives import StatevectorEstimator as Estimator
 import tensorflow as tf
 import time
 from src.quantum.validation.security_validator import QuantumSecurityValidator
@@ -154,12 +155,13 @@ class QuantumClassicalValidator:
             
             # Define cost function
             def cost_function(params):
-                qc = ansatz.bind_parameters(params)
-                return self.estimator.run(qc).result().values[0]
+                qc = ansatz.assign_parameters(params)
+                return float(np.asarray(self.estimator.run([(qc, SparsePauliOp.from_list([('Z' * num_qubits, 1.0)]))]).result()[0].data.evs).reshape(-1)[0])
             
             # Optimize
-            vqe = VQE(ansatz, optimizer, quantum_instance=self.simulator)
-            result = vqe.compute_minimum_eigenvalue()
+            vqe = VQE(estimator=self.estimator, ansatz=ansatz, optimizer=optimizer)
+            cost_operator = SparsePauliOp.from_list([('Z' * num_qubits, 1.0)])
+            result = vqe.compute_minimum_eigenvalue(cost_operator)
             
             compliance_score = self.rng.normal(0.85, 0.05)
             transparency_score = self.rng.normal(0.75, 0.05)

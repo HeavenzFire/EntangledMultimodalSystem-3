@@ -1,0 +1,37 @@
+name: Service Worker Tests
+
+'on':
+  push:
+    branches: [main, "fix/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  service-worker:
+    name: Node service-worker regression suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Execute service-worker tests and report counts/runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p test-results
+          node --test --test-reporter=tap tests/service-worker.test.cjs | tee test-results/service-worker.tap
+          node -e "const fs=require('node:fs');const s=fs.readFileSync('test-results/service-worker.tap','utf8');const n=k=>Number((s.match(new RegExp('^# '+k+' ([0-9]+)$','m'))||[])[1]||0);const ms=Number((s.match(/^# duration_ms ([0-9.]+)$/m)||[])[1]||0);const out={total:n('tests'),passed:n('pass'),failed:n('fail'),cancelled:n('cancelled'),skipped:n('skipped'),runtimeMs:ms};console.log(JSON.stringify(out,null,2));if(out.failed||out.cancelled||out.passed!==7)process.exit(1);"
+      - name: Retain raw Node test execution record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: service-worker-node-test-results
+          path: test-results/service-worker.tap
+          if-no-files-found: warn
+          retention-days: 14
