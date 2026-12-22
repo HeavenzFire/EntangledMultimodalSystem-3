@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.org/schemas/portability/state-export-1.0.0.json",
+  "title": "HeavenzFire Portable State Export",
+  "description": "Versioned state export with SHA-256 state integrity.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifest", "state", "integrity"],
+  "properties": {
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_id", "schema_version", "exported_at", "producer"],
+      "properties": {
+        "schema_id": {"const": "https://heavenzfire.org/schemas/portability/state-export-1.0.0.json"},
+        "schema_version": {"const": "1.0.0"},
+        "exported_at": {"type": "string", "format": "date-time"},
+        "producer": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "name": {"type": "string", "minLength": 1},
+            "version": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "state": {"type": "object", "description": "Application-defined JSON state; nested values are preserved."},
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "digest"],
+      "properties": {
+        "algorithm": {"const": "sha-256"},
+        "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    }
+  }
+}
