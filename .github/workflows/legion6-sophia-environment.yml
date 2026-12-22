@@ -1,0 +1,26 @@
+name: Legion 6 Sophia Environment
+on:
+  push:
+    branches: [legion/6-sophia-environment-20261214]
+    paths:
+      - "src/sophia-environment/**"
+      - "tests/sophia-environment.test.mjs"
+      - ".github/workflows/legion6-sophia-environment.yml"
+  pull_request:
+    paths:
+      - "src/sophia-environment/**"
+      - "tests/sophia-environment.test.mjs"
+      - ".github/workflows/legion6-sophia-environment.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run focused environment tests
+        run: node --test tests/sophia-environment.test.mjs
