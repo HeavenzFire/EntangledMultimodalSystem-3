@@ -1,0 +1,78 @@
+{
+  "schema": "seegool.evidence-manifest/v1",
+  "date": "2026-12-19",
+  "repository": "HeavenzFire/EntangledMultimodalSystem-3",
+  "branch": "seegool/compound-ab-security-zachary-20261219",
+  "base": {
+    "worker": "W03 Drive/Files foundation",
+    "branch": "seegool/w03-drive-files-zachary-dakota-hulse",
+    "headShort": "95c8d7a",
+    "commitsAheadOfMainAtAudit": 6,
+    "commitsBehindMainAtAudit": 14,
+    "filesChangedVsMain": 6,
+    "files": [
+      "seegool/drive/CONSENSUS.md",
+      "seegool/drive/README.md",
+      "seegool/drive/docs/contracts.md",
+      "seegool/drive/src/consensus.ts",
+      "seegool/drive/src/contracts.ts",
+      "seegool/drive/tests/drive-core.test.ts"
+    ],
+    "validation": "GitHub Actions: TypeScript strict no-emit typecheck of contracts.ts, consensus.ts, drive-core.test.ts; Jest suite for shared contracts",
+    "honestNegative": "W03 ships contracts/docs/tests only: 0 storage engine, 0 encryption-at-rest implementation, 0 runnable Jest harness for its TypeScript tests before this compound branch"
+  },
+  "workstreamA": {
+    "objectives": 10,
+    "implementedAsContracts": 10,
+    "productionComplete": 0,
+    "items": [
+      {"id":"A1","name":"persistent browser-session security","status":"contract+tests"},
+      {"id":"A2","name":"tamper-evident crawl journal/event streaming","status":"contract+tests"},
+      {"id":"A3","name":"authorized bounded scheduled monitoring","status":"contract+tests"},
+      {"id":"A4","name":"prompt-injection defenses","status":"contract+tests"},
+      {"id":"A5","name":"ReDoS-resistant regex","status":"heuristic-rejection+input-bounds; not a proof"},
+      {"id":"A6","name":"restricted subdomain/private-network protection","status":"contract+tests; deployment must inject DNS resolver and pin validated addresses"},
+      {"id":"A7","name":"secure PDF char-map extraction","status":"ToUnicode CMap contract+tests; full PDF parser not included"},
+      {"id":"A8","name":"sandboxed local OCR","status":"NEEDS-EVIDENCE: 0 OCR engine configured; injected-engine sandbox contract+tests only"},
+      {"id":"A9","name":"authenticated Firecrawl-compatible API","status":"contract+tests; NEEDS-EVIDENCE live fetcher (501 until configured)"},
+      {"id":"A10","name":"adversarial/regression/recovery testing","status":"Jest suite in CI"}
+    ]
+  },
+  "workstreamB": {
+    "workersBoundToSharedContracts": 11,
+    "crossWorkerMatrix": {"workers": 11, "crossAttempts": 110, "allowed": 0},
+    "auditAt2026_12_19": [
+      {"worker":"W03","name":"Drive/Files","branch":"seegool/w03-drive-files-zachary-dakota-hulse","ahead":6,"behind":14},
+      {"worker":"W04","name":"Docs","branch":"seegool/w04-docs-zachary-dakota-hulse","ahead":3,"behind":14},
+      {"worker":"W05","name":"Maps","branch":"seegool/w05-maps-zachary-dakota-hulse","ahead":7,"behind":14},
+      {"worker":"W06","name":"Video","branch":"seegool/w06-video-zachary-dakota-hulse","ahead":6,"behind":14},
+      {"worker":"W07","name":"Calendar","branch":"seegool/w07-calendar-zachary-dakota-hulse","ahead":10,"behind":14},
+      {"worker":"W08","name":"Identity","branch":"seegool/w08-identity-zachary-dakota-hulse","ahead":11,"behind":14},
+      {"worker":"W09","name":"Sophia AI","branch":"seegool/w09-sophia-ai-zachary-dakota-hulse","ahead":5,"behind":14},
+      {"worker":"W10","name":"Browser","branch":"seegool/w10-browser-zachary-dakota-hulse","ahead":6,"behind":14},
+      {"worker":"W11","name":"App Store","branch":"seegool/w11-app-store-zachary-dakota-hulse","ahead":7,"behind":14,"ambiguity":"second W11 branch seegool/w11-argus-monitoring-zachary-dakota-hulse is 14 ahead; assignment names W11 App Store"},
+      {"worker":"W12","name":"Payments-Free Tier","branch":"seegool/w12-payments-free-tier-zachary-dakota-hulse","ahead":5,"behind":14,"ambiguity":"second W12 branch seegool/w12-charon-zachary-dakota-hulse is 6 ahead; assignment names W12 Payments-Free Tier"},
+      {"worker":"W13","name":"Privacy","branch":"seegool/w13-privacy-zachary-dakota-hulse","ahead":7,"behind":14}
+    ],
+    "honestNegative": "Worker branches were audited and bound by registry contract; their branch contents were not merged into this compound branch and are not claimed as integrated"
+  },
+  "integrationGate": {
+    "status": "BLOCKED",
+    "affirmationsReceived": 0,
+    "affirmationsRequired": 2,
+    "rejects": 0,
+    "needsEvidenceVotes": 0,
+    "zacharyWorkstreamApproval": true,
+    "zacharyMergeApproval": false,
+    "mergedToMain": false,
+    "rule": "Two independent +1 AFFIRM (not author, not a worker), zero REJECT, zero NEEDS-EVIDENCE, passing test evidence, and Zachary merge approval are all required before integration. This gate never merges."
+  },
+  "scopeGuards": {
+    "telemetry": 0,
+    "hiddenExtraction": 0,
+    "unauthorizedExecution": 0,
+    "credentialsOrPrivateDataUsed": 0,
+    "consoleAiGrant": "public project scope only, per Zachary 2026-12-19",
+    "desktopCommanderConstraint": "noted at 96%; work done via GitHub branch/PR/Actions in one tab"
+  }
+}
