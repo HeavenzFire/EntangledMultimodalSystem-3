@@ -1,0 +1,34 @@
+name: autonomous-loop
+
+on:
+  pull_request:
+    paths:
+      - "src/autonomous-loop/**"
+      - "tests/autonomous-loop.test.mjs"
+      - ".github/workflows/autonomous-loop.yml"
+  push:
+    branches:
+      - "feat/legion-5-autonomous-loop-20261214"
+    paths:
+      - "src/autonomous-loop/**"
+      - "tests/autonomous-loop.test.mjs"
+      - ".github/workflows/autonomous-loop.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autonomous-loop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run autonomous loop tests
+        run: node --test tests/autonomous-loop.test.mjs
