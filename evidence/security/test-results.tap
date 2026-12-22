@@ -1,0 +1,84 @@
+TAP version 13
+# Subtest: default deny, exact origin and method
+ok 1 - default deny, exact origin and method
+  ---
+  duration_ms: 5.927
+  type: 'test'
+  ...
+# Subtest: fetch guard blocks before transport and restores
+ok 2 - fetch guard blocks before transport and restores
+  ---
+  duration_ms: 6.0688
+  type: 'test'
+  ...
+# Subtest: audit entries form a verifiable hash chain
+ok 3 - audit entries form a verifiable hash chain
+  ---
+  duration_ms: 85.8596
+  type: 'test'
+  ...
+# Subtest: media guardian explicitly requests and verifies track shutdown
+ok 4 - media guardian explicitly requests and verifies track shutdown
+  ---
+  duration_ms: 5.4976
+  type: 'test'
+  ...
+# Subtest: media permission denial is surfaced
+ok 5 - media permission denial is surfaced
+  ---
+  duration_ms: 2.1397
+  type: 'test'
+  ...
+# Subtest: AES-256-GCM rejects tampering and wrong passphrase
+ok 6 - AES-256-GCM rejects tampering and wrong passphrase
+  ---
+  duration_ms: 651.559
+  type: 'test'
+  ...
+# Subtest: vault stores encrypted JSON locally
+ok 7 - vault stores encrypted JSON locally
+  ---
+  duration_ms: 294.6645
+  type: 'test'
+  ...
+# Subtest: resource audit reports every observed undeclared origin
+ok 8 - resource audit reports every observed undeclared origin
+  ---
+  duration_ms: 3.7595
+  type: 'test'
+  ...
+# Subtest: fetch guard disables automatic redirects to prevent allowlist escape
+ok 9 - fetch guard disables automatic redirects to prevent allowlist escape
+  ---
+  duration_ms: 2.4086
+  type: 'test'
+  ...
+# Subtest: URL credentials cannot borrow an allowlisted origin
+ok 10 - URL credentials cannot borrow an allowlisted origin
+  ---
+  duration_ms: 1.565
+  type: 'test'
+  ...
+# Subtest: late camera permission grant after disconnect is immediately stopped
+ok 11 - late camera permission grant after disconnect is immediately stopped
+  ---
+  duration_ms: 0.7423
+  type: 'test'
+  ...
+# Subtest: media fails closed and stops acquired tracks if audit sink fails
+ok 12 - media fails closed and stops acquired tracks if audit sink fails
+  ---
+  duration_ms: 0.6945
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1446.8641
+
+[executed on device: ZDH (abdeb9bd-0f47-4f7f-bb39-37b9c1f443b5)]
