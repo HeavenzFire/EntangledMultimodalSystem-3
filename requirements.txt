@@ -42,7 +42,7 @@ requests>=2.34.2
 
 # Web and API
 fastapi>=0.68.1
-uvicorn>=0.15.0
+uvicorn>=0.54.0
 pydantic>=2.13.5
 python-jose>=3.3.0
 passlib>=1.7.4
