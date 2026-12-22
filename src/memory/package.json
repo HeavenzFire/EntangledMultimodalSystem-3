@@ -1,0 +1,13 @@
+{
+  "name": "@heavenzfire/memory-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local-first append-only hash-chained memory ledger",
+  "main": "index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test ../../test/memory/memory-ledger.test.js"
+  }
+}
